@@ -51,7 +51,13 @@ import { effectiveMessageTimestampMs } from '../shared/messageTimestampSkew';
 import { sanitizeUnicodeReactionScalar } from '../shared/reactionEmoji';
 import type { ReticulumSidecarStatus } from '../shared/reticulum-types';
 import { findLxmUrlInArgv, isForwardableSARMeshOpenUrl } from '../shared/sarMeshDeepLink';
-import type { TAKServerStatus, TAKSettings } from '../shared/tak-types';
+import {
+  isValidTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '../shared/tak-types';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '../shared/timeConstants';
 import { AprsBridgeManager } from './aprs-bridge-manager';
 import {
@@ -994,6 +1000,11 @@ function validateTakSettings(settings: unknown): asserts settings is TAKSettings
   if (typeof s.requireClientCert !== 'boolean')
     throw new Error('tak:start: requireClientCert must be boolean');
   if (typeof s.autoStart !== 'boolean') throw new Error('tak:start: autoStart must be boolean');
+  // Optional: settings saved before the stale-time setting existed omit it.
+  if (s.staleMinutes !== undefined && !isValidTakStaleMinutes(s.staleMinutes))
+    throw new Error(
+      `tak:start: staleMinutes must be an integer ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+    );
 }
 
 function validateMqttSettings(settings: unknown): void {

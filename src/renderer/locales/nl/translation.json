@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Laadvermogen niet herkend als een TAK-pakket"
+    "atakUndecodable": "Laadvermogen niet herkend als een TAK-pakket",
+    "staleLabel": "Verouderde tijd, minuten ({{min}}–{{max}})",
+    "staleHelp": "Hoe lang een eenheid op TAK-kaarten blijft nadat deze voor het laatst is gehoord. Elk pakketje van de eenheid telt, niet alleen een positie. 720 = 12 uur. Een wijziging wordt in één keer doorgevoerd, zonder dat de server opnieuw wordt opgestart.",
+    "staleError": "Verouderde tijd moet een geheel aantal minuten zijn, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetrie",

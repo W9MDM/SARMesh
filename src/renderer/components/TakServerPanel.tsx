@@ -6,7 +6,13 @@ import { decodeTakPacket, type TakPacketSummary } from '@/renderer/lib/meshtasti
 import type { ProtocolCapabilities } from '@/renderer/lib/radio/BaseRadioProvider';
 import { MS_PER_MINUTE } from '@/renderer/lib/timeConstants';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
-import type { TAKSettings } from '@/shared/tak-types';
+import {
+  isValidTakStaleMinutes,
+  resolveTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TAKSettings,
+} from '@/shared/tak-types';
 
 import { useTakServer } from '../hooks/useTakServer';
 
@@ -65,6 +71,7 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     error,
     start,
     stop,
+    setStaleMinutes,
     generateDataPackage,
     regenerateCertificates,
   } = useTakServer();
@@ -73,6 +80,20 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
   const [localServerName, setLocalServerName] = useState(settings.serverName);
   const [localRequireCert, setLocalRequireCert] = useState(settings.requireClientCert);
   const [localAutoStart, setLocalAutoStart] = useState(settings.autoStart);
+  const [localStaleMinutes, setLocalStaleMinutes] = useState(
+    String(resolveTakStaleMinutes(settings.staleMinutes)),
+  );
+  // Saved settings load after the first render; copy them into the form when
+  // they arrive (adjusting state during render, per the React docs).
+  const [shownSettings, setShownSettings] = useState(settings);
+  if (settings !== shownSettings) {
+    setShownSettings(settings);
+    setLocalPort(String(settings.port));
+    setLocalServerName(settings.serverName);
+    setLocalRequireCert(settings.requireClientCert);
+    setLocalAutoStart(settings.autoStart);
+    setLocalStaleMinutes(String(resolveTakStaleMinutes(settings.staleMinutes)));
+  }
   const [packageGenerated, setPackageGenerated] = useState(false);
 
   /** Decode only the newest packet per node; the buffer holds up to 100 per sender. */
@@ -87,6 +108,14 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
 
   const portNum = parseInt(localPort, 10);
   const portValid = Number.isInteger(portNum) && portNum >= 1024 && portNum <= 65535;
+  const staleNum = Number(localStaleMinutes);
+  const staleValid = localStaleMinutes.trim() !== '' && isValidTakStaleMinutes(staleNum);
+
+  /** Applies a changed stale time at once; the server keeps running. */
+  const applyStaleMinutes = () => {
+    if (!staleValid || staleNum === resolveTakStaleMinutes(settings.staleMinutes)) return;
+    void setStaleMinutes(staleNum);
+  };
 
   const buildSettings = (): TAKSettings => ({
     enabled: true,
@@ -94,10 +123,11 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     serverName: localServerName.trim() || 'sarmesh',
     requireClientCert: localRequireCert,
     autoStart: localAutoStart,
+    staleMinutes: staleValid ? staleNum : resolveTakStaleMinutes(settings.staleMinutes),
   });
 
   const handleStart = async () => {
-    if (!portValid) return;
+    if (!portValid || !staleValid) return;
     await start(buildSettings());
   };
 
@@ -200,6 +230,44 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             />
           </div>
 
+          <div>
+            <label htmlFor={`${id}-stale`} className="mb-1 block text-xs text-gray-400">
+              {t('takServerPanel.staleLabel', {
+                min: TAK_STALE_MINUTES_MIN,
+                max: TAK_STALE_MINUTES_MAX,
+              })}
+            </label>
+            <input
+              id={`${id}-stale`}
+              type="number"
+              min={TAK_STALE_MINUTES_MIN}
+              max={TAK_STALE_MINUTES_MAX}
+              step={1}
+              value={localStaleMinutes}
+              onChange={(e) => {
+                setLocalStaleMinutes(e.target.value);
+              }}
+              onBlur={applyStaleMinutes}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') applyStaleMinutes();
+              }}
+              disabled={isLoading}
+              aria-describedby={`${id}-stale-help`}
+              className="bg-deep-black focus:border-brand-green w-32 rounded border border-gray-600 px-2 py-1.5 text-sm text-gray-200 focus:outline-none disabled:opacity-50"
+            />
+            <p id={`${id}-stale-help`} className="mt-1 text-xs text-gray-500">
+              {t('takServerPanel.staleHelp')}
+            </p>
+            {localStaleMinutes !== '' && !staleValid && (
+              <p className="mt-1 text-xs text-red-400">
+                {t('takServerPanel.staleError', {
+                  min: TAK_STALE_MINUTES_MIN,
+                  max: TAK_STALE_MINUTES_MAX,
+                })}
+              </p>
+            )}
+          </div>
+
           <div className="flex items-center gap-2">
             <input
               id={`${id}-cert`}
@@ -237,7 +305,9 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             <button
               type="button"
               onClick={handleStart}
-              disabled={isLoading || !portValid || localServerName.trim().length === 0}
+              disabled={
+                isLoading || !portValid || !staleValid || localServerName.trim().length === 0
+              }
               className="bg-readable-green hover:bg-readable-green/90 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50"
             >
               {isLoading ? t('takServerPanel.starting') : t('takServerPanel.startServer')}

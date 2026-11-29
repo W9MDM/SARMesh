@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Carga útil no reconocida como paquete TAK"
+    "atakUndecodable": "Carga útil no reconocida como paquete TAK",
+    "staleLabel": "Tiempo obsoleto, minutos ({{min}}–{{max}})",
+    "staleHelp": "Cuánto tiempo permanece una unidad en los mapas TAK después de haber sido escuchada por última vez. Cualquier paquete de la unidad cuenta, no sólo una posición. 720 = 12 horas. Un cambio se aplica de inmediato, sin reiniciar el servidor.",
+    "staleError": "El tiempo obsoleto debe ser un número entero de minutos, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetría",

@@ -1287,6 +1287,10 @@ export interface ElectronAPI {
     start: (settings: TAKSettings) => Promise<void>;
     stop: () => Promise<void>;
     getStatus: () => Promise<TAKServerStatus>;
+    /** Saved TAK settings, or null when none are saved yet. */
+    getSettings: () => Promise<TAKSettings | null>;
+    /** Changes the TAK stale window; applies at once without a restart. */
+    setStaleMinutes: (minutes: number) => Promise<void>;
     getConnectedClients: () => Promise<TAKClientInfo[]>;
     generateDataPackage: () => Promise<void>;
     regenerateCertificates: () => Promise<void>;

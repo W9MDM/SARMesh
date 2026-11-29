@@ -923,6 +923,19 @@ If a module section stays on **Waiting for … settings from the device** with A
 
 When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts matched `console.error` / `console.warn` lines via `meshtasticSdkRoutingErrorConsoleHook.ts`, logs them at `console.debug`, and applies `applyMeshtasticOutboundRoutingErrorFromLog` (or `FromRejection`) so the outbound Chat row shows **Failed**. Unmatched queue rejections may still appear as `[meshtasticSdkRoutingErrorLog]`.
 
+### TAK: units drop off ATAK / WinTAK maps
+
+**Symptoms**: A unit that is not moving (for example, parked in staging) disappears from ATAK, WinTAK, or iTAK, or a marker deleted by hand in the TAK client does not come back.
+
+**How it works**: Every CoT event SARMesh sends carries a stale time of **last heard + Stale time** (TAK tab → Server Settings, default **720 minutes = 12 hours**, range 10–1440). Any packet from the unit counts as heard: position, node info, or telemetry, over RF or MQTT. SARMesh re-sends every known unit with a position to connected TAK clients **every 60 seconds** until its stale time passes, so a deleted marker returns within a minute.
+
+**Fix**:
+
+- Set **Stale time** to cover how long units may sit without reporting. A change applies at once, without restarting the TAK server.
+- A unit drops off only when SARMesh has heard **nothing** from it for longer than Stale time. Check that its radio is on and in range.
+- Builds before this setting used a fixed 10-minute stale time counted from each send, so units that report less often than every 10 minutes went stale between reports.
+- Builds before this fix put a newline in front of every CoT event after the first. WinTAK logged those events as malformed and kept only a bare grey point with no callsign or detail, stale on arrival, so units greyed out or never appeared. SARMesh now writes events back to back with nothing between them.
+
 ## MeshCore
 
 ### MeshCore TCP connect stuck or reconnect loop on OpenHop

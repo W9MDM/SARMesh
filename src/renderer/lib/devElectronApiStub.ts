@@ -404,6 +404,8 @@ export function createDevElectronApiStub(): typeof window.electronAPI {
       start: noopAsync,
       stop: noopAsync,
       getStatus: async () => ({ running: false, port: 8089, clientCount: 0 }),
+      getSettings: async () => null,
+      setStaleMinutes: noopAsync,
       getConnectedClients: async () => [],
       generateDataPackage: noopAsync,
       regenerateCertificates: noopAsync,

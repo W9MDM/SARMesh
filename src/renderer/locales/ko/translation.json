@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "페이로드가 TAK 패킷으로 인식되지 않음"
+    "atakUndecodable": "페이로드가 TAK 패킷으로 인식되지 않음",
+    "staleLabel": "오래된 시간, 분({{min}}~{{max}})",
+    "staleHelp": "마지막으로 들은 후 유닛이 TAK 지도에 머무르는 기간입니다. 위치뿐만 아니라 장치의 모든 패킷도 중요합니다. 720 = 12시간. 서버를 다시 시작하지 않고도 변경 사항이 한 번에 적용됩니다.",
+    "staleError": "오래된 시간은 {{min}}~{{max}}(분)의 정수여야 합니다."
   },
   "telemetryPanel": {
     "title": "원격 측정",

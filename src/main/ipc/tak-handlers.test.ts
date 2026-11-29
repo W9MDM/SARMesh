@@ -34,6 +34,8 @@ describe('tak-handlers', () => {
         'tak:start',
         'tak:stop',
         'tak:getStatus',
+        'tak:getSettings',
+        'tak:setStaleMinutes',
         'tak:getConnectedClients',
         'tak:generateDataPackage',
         'tak:regenerateCertificates',

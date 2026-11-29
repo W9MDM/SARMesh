@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}米",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "有效负载未识别为TAK数据包"
+    "atakUndecodable": "有效负载未识别为TAK数据包",
+    "staleLabel": "陈旧时间，分钟 ({{min}}–{{max}})",
+    "staleHelp": "最后一次听到某个单位在 TAK 地图上停留的时间。来自该单元的任何数据包都会计入，而不仅仅是一个位置。 720 = 12 小时。更改会立即应用，无需重新启动服务器。",
+    "staleError": "过时时间必须是整数分钟，{{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "遥测",

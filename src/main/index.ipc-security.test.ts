@@ -415,6 +415,8 @@ describe('GPS/TAK IPC sender validation (source contract)', () => {
     'tak:start',
     'tak:stop',
     'tak:getStatus',
+    'tak:getSettings',
+    'tak:setStaleMinutes',
     'tak:getConnectedClients',
     'tak:generateDataPackage',
     'tak:regenerateCertificates',
