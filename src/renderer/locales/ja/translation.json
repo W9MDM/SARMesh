@@ -5991,12 +5991,12 @@
     "stop": "ストップブリッジ",
     "up": "投稿",
     "down": "ダウン",
-    "localHint": "127.0.0.1: {{port}}のCalTopo Desktop、または任意のAPRSクライアントをAPRS - ISサーバーとしてポイントします。RFや公共のAPRSネットワークには何も送信されないため、アマチュアライセンスは関係ありません。",
     "sinkStats": "{{clients}}クライアント· {{emitted}}ビーコンが送信されました",
     "sink": {
       "aprs-is-server": "ローカルAPRS - ISサーバー",
       "aprs-is-upstream": "公開APRS - IS",
-      "kiss-tcp": "TCPを介したキス"
+      "kiss-tcp": "TCPを介したキス",
+      "caltopo-desktop": "CalTopo デスクトップ"
     },
     "rosterTitle": "追跡された無線",
     "rosterHint": "このリストの無線のみがビーコンされます。メッシュ上の他のすべてが無視されるため、ビジーメッシュがインシデントマップに表示されることはありません。",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "まだ何も送信されていません。",
     "rosterSearch": "追跡中の無線機を検索",
     "rosterSearchPlaceholder": "コールサイン、チーム、ノード ID、種別で検索",
-    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。"
+    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。",
+    "localHintAprsIs": "APRS-IS クライアント (APRSIS32、YAAC、Xastir) を 127.0.0.1:{{port}} で APRS-IS サーバーとして指定します。 CalTopo Desktop の場合は、以下の CalTopo Desktop 出力を使用します。 RF 経由やパブリック APRS ネットワークには何も送信されないため、アマチュア ライセンスは必要ありません。",
+    "caltopoTitle": "CalTopo デスクトップ出力",
+    "caltopoHint": "各ラジオスターの位置とトラックを CalTopo デスクトップで開いているマップに直接投稿します。マップの URL からマップ ID をコピーします。変更は次回ブリッジを開始するときに適用されます。",
+    "caltopoEnabled": "CalTopo デスクトップに送信する",
+    "caltopoMapId": "マップID",
+    "caltopoHost": "CalTopo デスクトップ ホスト",
+    "caltopoTrackClass": "トラックの種類",
+    "caltopoTrackShape": "形状 (デフォルト)",
+    "caltopoTrackTrack": "追跡"
   },
   "inventoryPanel": {
     "title": "ラジオインベントリ",

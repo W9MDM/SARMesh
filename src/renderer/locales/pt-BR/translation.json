@@ -5991,12 +5991,12 @@
     "stop": "Ponte de parada",
     "up": "Para cima",
     "down": "Baixo",
-    "localHint": "Point CalTopo Desktop, ou qualquer cliente APRS, em 127.0.0.1:{{port}} como um servidor APRS-IS. Nada é enviado por RF ou para a rede pública da APRs, portanto, nenhuma licença amadora está envolvida.",
     "sinkStats": "{{clients}} cliente(s) · {{emitted}} beacon(s) enviado (s)",
     "sink": {
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
-      "kiss-tcp": "BEIJO sobre TCP"
+      "kiss-tcp": "BEIJO sobre TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Rádios rastreados",
     "rosterHint": "Apenas os rádios desta lista são sinalizados. Todo o resto na malha é ignorado, então uma malha ocupada não acaba no seu mapa de incidentes.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Nada foi enviado ainda.",
     "rosterSearch": "Pesquisar rádios rastreados",
     "rosterSearchPlaceholder": "Pesquisar por indicativo, equipe, ID do nó ou tipo",
-    "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”."
+    "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”.",
+    "localHintAprsIs": "Aponte qualquer cliente APRS-IS (APRSIS32, YAAC, Xastir) para 127.0.0.1:{{port}} como um servidor APRS-IS. Para CalTopo Desktop, use a saída do CalTopo Desktop abaixo. Nada é enviado por RF ou para a rede pública APRS, portanto não há licença de amador envolvida.",
+    "caltopoTitle": "Saída do CalTopo Desktop",
+    "caltopoHint": "Publica a posição de cada rádio da escalação e rastreia diretamente em um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações serão aplicadas na próxima vez que você iniciar a ponte.",
+    "caltopoEnabled": "Enviar para CalTopo Desktop",
+    "caltopoMapId": "ID do mapa",
+    "caltopoHost": "Host do CalTopo Desktop",
+    "caltopoTrackClass": "Tipo de trilha",
+    "caltopoTrackShape": "Forma (padrão)",
+    "caltopoTrackTrack": "Acompanhar"
   },
   "inventoryPanel": {
     "title": "Inventário de Rádio",

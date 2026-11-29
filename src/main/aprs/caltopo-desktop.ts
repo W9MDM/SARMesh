@@ -1,0 +1,298 @@
+/**
+ * CalTopo Desktop output — posts roster positions straight into a map open in
+ * CalTopo Desktop through its local HTTP API.
+ *
+ * CalTopo Desktop's built-in APRS input reads a TNC on a serial port; it does
+ * not connect to an APRS-IS server. So rather than asking the operator to wire
+ * up a TNC, this writes one marker (last known position) and one line (the
+ * breadcrumb track) per callsign:
+ *
+ *   POST http://{host}:{port}/api/v1/map/{mapId}/Marker/{CALL}-marker
+ *   POST http://{host}:{port}/api/v1/map/{mapId}/{Shape|Track}/{CALL}-track
+ *
+ * Each body is form-encoded with the GeoJSON feature under `json`. Posting the
+ * same id again updates the feature in place.
+ *
+ * Failure handling: a failed post is logged, surfaced as the sink's `error`,
+ * and the sink is marked unreachable; the track history is kept, so the next
+ * successful post redraws the full line. Nothing is retried in the background.
+ */
+import { EventEmitter } from 'node:events';
+
+import type { AprsCaltopoSettings } from '../../shared/aprs-types';
+
+/** Points kept per track, so a radio left on for days cannot grow unbounded. */
+export const CALTOPO_MAX_TRACK_POINTS = 5000;
+const REQUEST_TIMEOUT_MS = 5_000;
+/** CalTopo stores coordinates; six decimals is ~0.1 m, plenty for a team. */
+const COORD_DECIMALS = 6;
+const MAP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Team colours by team number, so TEAM-01 is always red and TEAM-02 blue. */
+const TEAM_PALETTE = [
+  '#FF0000',
+  '#0000FF',
+  '#00AA00',
+  '#FF8800',
+  '#8800CC',
+  '#00AAAA',
+  '#CC0066',
+  '#666600',
+  '#0066FF',
+  '#996633',
+  '#FF00FF',
+  '#000000',
+] as const;
+const TEAM_SYMBOLS = ['circle', 'square', 'triangle'] as const;
+const OTHER_COLOR = '#00FF00';
+const OTHER_SYMBOL = 'triangle';
+const TEAM_RE = /^TEAM-?(\d{1,2})$/;
+
+export interface CaltopoPosition {
+  /** Sanitized APRS callsign; becomes the feature title and id. */
+  callsign: string;
+  latitude: number;
+  longitude: number;
+  /** Team / assignment label from the roster, shown in the marker comments. */
+  team?: string;
+}
+
+export interface CaltopoFeature {
+  type: 'Feature';
+  id: string;
+  properties: Record<string, string | number>;
+  geometry:
+    | { type: 'Point'; coordinates: [number, number] }
+    | { type: 'LineString'; coordinates: [number, number][] };
+}
+
+export interface CaltopoFetchInit {
+  method: 'POST';
+  headers: Record<string, string>;
+  body: string;
+  signal: AbortSignal;
+}
+
+/** The slice of `fetch` the sink uses; injectable for tests. */
+export type CaltopoFetch = (
+  url: string,
+  init: CaltopoFetchInit,
+) => Promise<{ ok: boolean; status: number }>;
+
+/**
+ * Stable feature name for a callsign. `TEAM1` and `TEAM-01` collapse to one
+ * name so a roster edit does not split a team's track in two.
+ */
+export function caltopoFeatureName(callsign: string): string {
+  const match = TEAM_RE.exec(callsign);
+  if (!match?.[1]) return callsign;
+  return `TEAM-${match[1].padStart(2, '0')}`;
+}
+
+/** Marker colour and symbol: by team number for TEAM-nn, otherwise green. */
+export function caltopoStyle(name: string): { color: string; symbol: string } {
+  const match = TEAM_RE.exec(name);
+  if (!match?.[1]) return { color: OTHER_COLOR, symbol: OTHER_SYMBOL };
+  const n = Number.parseInt(match[1], 10);
+  const colorIndex = (((n - 1) % TEAM_PALETTE.length) + TEAM_PALETTE.length) % TEAM_PALETTE.length;
+  const symbolIndex = (((n - 1) % TEAM_SYMBOLS.length) + TEAM_SYMBOLS.length) % TEAM_SYMBOLS.length;
+  return { color: TEAM_PALETTE[colorIndex], symbol: TEAM_SYMBOLS[symbolIndex] };
+}
+
+function roundCoord(value: number): number {
+  return Number(value.toFixed(COORD_DECIMALS));
+}
+
+export function buildCaltopoMarker(
+  name: string,
+  position: CaltopoPosition,
+): CaltopoFeature & { geometry: { type: 'Point' } } {
+  const { color, symbol } = caltopoStyle(name);
+  const team = position.team?.trim();
+  return {
+    type: 'Feature',
+    id: `${name}-marker`,
+    properties: {
+      title: name,
+      comments: team ? `Last Known Position (${team})` : 'Last Known Position',
+      marker_id: name,
+      'marker-color': color,
+      'marker-symbol': symbol,
+      'marker-size': 'medium',
+    },
+    geometry: {
+      type: 'Point',
+      coordinates: [roundCoord(position.longitude), roundCoord(position.latitude)],
+    },
+  };
+}
+
+export function buildCaltopoTrack(
+  name: string,
+  points: readonly [number, number][],
+): CaltopoFeature & { geometry: { type: 'LineString' } } {
+  const { color } = caltopoStyle(name);
+  // A LineString needs two points; a first fix draws as a zero-length line.
+  const coordinates: [number, number][] =
+    points.length === 1 && points[0] ? [points[0], points[0]] : [...points];
+  return {
+    type: 'Feature',
+    id: `${name}-track`,
+    properties: {
+      title: `${name} Track`,
+      label: name,
+      stroke: color,
+      'stroke-width': 3,
+    },
+    geometry: { type: 'LineString', coordinates },
+  };
+}
+
+/** CalTopo's local API takes `application/x-www-form-urlencoded` `json=<feature>`. */
+export function caltopoFormBody(feature: CaltopoFeature): string {
+  return new URLSearchParams({ json: JSON.stringify(feature) }).toString();
+}
+
+export function caltopoFeatureUrl(
+  settings: Pick<AprsCaltopoSettings, 'host' | 'port' | 'mapId'>,
+  featureClass: string,
+  featureId: string,
+): string {
+  const host = settings.host.includes(':') ? `[${settings.host}]` : settings.host;
+  return (
+    `http://${host}:${settings.port}/api/v1/map/${encodeURIComponent(settings.mapId)}` +
+    `/${featureClass}/${encodeURIComponent(featureId)}`
+  );
+}
+
+const defaultFetch: CaltopoFetch = (url, init) => fetch(url, init);
+
+export class CaltopoDesktopSink extends EventEmitter {
+  private settings: AprsCaltopoSettings | null = null;
+  /** feature name -> [lon, lat] breadcrumb, oldest first. */
+  private readonly tracks = new Map<string, [number, number][]>();
+  /**
+   * Newest unsent marker per feature name. A burst of fixes while a post is in
+   * flight coalesces to one post of the latest position and full track.
+   */
+  private readonly pending = new Map<string, CaltopoFeature>();
+  /** Serializes posts so a slow request cannot land after a newer one. */
+  private chain: Promise<void> = Promise.resolve();
+  private emitted = 0;
+  private reachable = false;
+  private lastError: string | undefined;
+
+  constructor(private readonly fetchImpl: CaltopoFetch = defaultFetch) {
+    super();
+  }
+
+  get running(): boolean {
+    return this.settings !== null;
+  }
+
+  /** 1 once CalTopo Desktop has accepted a post, 0 before that or after a failure. */
+  get clientCount(): number {
+    return this.running && this.reachable ? 1 : 0;
+  }
+
+  get emittedCount(): number {
+    return this.emitted;
+  }
+
+  get error(): string | undefined {
+    return this.lastError;
+  }
+
+  start(settings: AprsCaltopoSettings): void {
+    if (!MAP_ID_RE.test(settings.mapId.trim())) {
+      throw new Error(
+        'CalTopo Desktop needs the map ID from the map URL (letters, digits, - or _).',
+      );
+    }
+    this.settings = { ...settings, mapId: settings.mapId.trim() };
+    this.tracks.clear();
+    this.pending.clear();
+    this.reachable = false;
+    this.lastError = undefined;
+    this.emit('log', `CalTopo Desktop output to map ${this.settings.mapId}`);
+  }
+
+  /** Stops posting. Features already on the map are left for the operator. */
+  stop(): void {
+    this.settings = null;
+    this.pending.clear();
+    this.reachable = false;
+  }
+
+  /**
+   * Queue a position for CalTopo. Returns false when the output is off. The
+   * HTTP result arrives later through status and the `error` event.
+   */
+  send(position: CaltopoPosition): boolean {
+    const settings = this.settings;
+    if (!settings) return false;
+
+    const name = caltopoFeatureName(position.callsign);
+    const marker = buildCaltopoMarker(name, position);
+    const track = this.tracks.get(name) ?? [];
+    track.push(marker.geometry.coordinates);
+    if (track.length > CALTOPO_MAX_TRACK_POINTS) track.shift();
+    this.tracks.set(name, track);
+
+    const alreadyQueued = this.pending.has(name);
+    this.pending.set(name, marker);
+    if (!alreadyQueued) {
+      this.chain = this.chain.then(() => this.postLatest(settings, name));
+    }
+    return true;
+  }
+
+  /** Resolves once every queued post has settled. */
+  flush(): Promise<void> {
+    return this.chain;
+  }
+
+  private async postLatest(settings: AprsCaltopoSettings, name: string): Promise<void> {
+    const marker = this.pending.get(name);
+    this.pending.delete(name);
+    // Stopped or restarted since this was queued: drop it.
+    if (!marker || this.settings !== settings) return;
+    const line = buildCaltopoTrack(name, this.tracks.get(name) ?? []);
+
+    const wasReachable = this.reachable;
+    const hadError = this.lastError;
+    try {
+      await this.request(settings, 'Marker', marker);
+      await this.request(settings, settings.trackClass, line);
+      this.emitted += 1;
+      this.reachable = true;
+      this.lastError = undefined;
+    } catch (err) {
+      // catch-no-log-ok: re-emitted as 'error', which the bridge logs
+      const message = err instanceof Error ? err.message : String(err);
+      this.reachable = false;
+      this.lastError = message;
+      this.emit('error', new Error(`CalTopo Desktop: ${message}`));
+    }
+    if (wasReachable !== this.reachable || hadError !== this.lastError) {
+      this.emit('statusChanged');
+    }
+  }
+
+  private async request(
+    settings: AprsCaltopoSettings,
+    featureClass: string,
+    feature: CaltopoFeature,
+  ): Promise<void> {
+    const url = caltopoFeatureUrl(settings, featureClass, feature.id);
+    const response = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: caltopoFormBody(feature),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      throw new Error(`${featureClass} ${feature.id} rejected with HTTP ${response.status}`);
+    }
+  }
+}

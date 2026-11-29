@@ -5991,12 +5991,12 @@
     "stop": "Puente de parada",
     "up": "Subir",
     "down": "Abajo",
-    "localHint": "Apunte a CalTopo Desktop, o cualquier cliente APRS, a 127.0.0.1:{{port}} como servidor APRS-IS. No se envía nada a través de RF o a la red pública de APRS, por lo que no se trata de una licencia de aficionado.",
     "sinkStats": "{{clients}} cliente(s) · {{emitted}} baliza(s) enviada (s)",
     "sink": {
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
-      "kiss-tcp": "BESO sobre TCP"
+      "kiss-tcp": "BESO sobre TCP",
+      "caltopo-desktop": "Escritorio CalTopo"
     },
     "rosterTitle": "Radios de seguimiento",
     "rosterHint": "Solo las radios de esta lista tienen balizas. Todo lo demás en la malla se ignora, por lo que una malla ocupada no termina en su mapa de incidentes.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Aún no se ha enviado nada.",
     "rosterSearch": "Buscar radios rastreadas",
     "rosterSearchPlaceholder": "Buscar por indicativo, equipo, ID de nodo o tipo",
-    "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}»."
+    "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}».",
+    "localHintAprsIs": "Apunte cualquier cliente APRS-IS (APRSIS32, YAAC, Xastir) a 127.0.0.1:{{port}} como servidor APRS-IS. Para CalTopo Desktop, utilice el resultado de CalTopo Desktop a continuación. No se envía nada por RF ni a la red pública APRS, por lo que no se requiere ninguna licencia de aficionado.",
+    "caltopoTitle": "Salida de escritorio CalTopo",
+    "caltopoHint": "Publica la posición de cada radio de la lista y rastrea directamente en un mapa abierto en CalTopo Desktop. Copie el ID del mapa de la URL del mapa. Los cambios se aplican la próxima vez que inicie el puente.",
+    "caltopoEnabled": "Enviar al escritorio CalTopo",
+    "caltopoMapId": "ID del mapa",
+    "caltopoHost": "Host de escritorio CalTopo",
+    "caltopoTrackClass": "Tipo de pista",
+    "caltopoTrackShape": "Forma (predeterminada)",
+    "caltopoTrackTrack": "Pista"
   },
   "inventoryPanel": {
     "title": "Inventario de radio",

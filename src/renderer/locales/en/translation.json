@@ -5991,12 +5991,13 @@
     "stop": "Stop bridge",
     "up": "Up",
     "down": "Down",
-    "localHint": "Point CalTopo Desktop, or any APRS client, at 127.0.0.1:{{port}} as an APRS-IS server. Nothing is sent over RF or to the public APRS network, so no amateur licence is involved.",
+    "localHintAprsIs": "Point any APRS-IS client (APRSIS32, YAAC, Xastir) at 127.0.0.1:{{port}} as an APRS-IS server. For CalTopo Desktop, use the CalTopo Desktop output below. Nothing is sent over RF or to the public APRS network, so no amateur licence is involved.",
     "sinkStats": "{{clients}} client(s) · {{emitted}} beacon(s) sent",
     "sink": {
       "aprs-is-server": "Local APRS-IS server",
       "aprs-is-upstream": "Public APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Tracked radios",
     "rosterHint": "Only radios on this list are beaconed. Everything else on the mesh is ignored, so a busy mesh does not end up on your incident map.",
@@ -6041,7 +6042,15 @@
     "longitude": "Longitude",
     "sendTest": "Send test beacon",
     "recentTitle": "Recent beacons",
-    "recentEmpty": "Nothing sent yet."
+    "recentEmpty": "Nothing sent yet.",
+    "caltopoTitle": "CalTopo Desktop output",
+    "caltopoHint": "Posts each roster radio’s position and track straight to a map open in CalTopo Desktop. Copy the map ID from the map’s URL. Changes apply the next time you start the bridge.",
+    "caltopoEnabled": "Send to CalTopo Desktop",
+    "caltopoMapId": "Map ID",
+    "caltopoHost": "CalTopo Desktop host",
+    "caltopoTrackClass": "Track type",
+    "caltopoTrackShape": "Shape (default)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radio Inventory",

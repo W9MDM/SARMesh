@@ -1,7 +1,13 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AprsSettings, AprsTrackedClient } from '@/shared/aprs-types';
+import type {
+  AprsCaltopoSettings,
+  AprsSettings,
+  AprsTrackedClient,
+  CaltopoTrackClass,
+} from '@/shared/aprs-types';
+import { CALTOPO_TRACK_CLASSES } from '@/shared/aprs-types';
 import { sortByNodeLabel } from '@/shared/nodeListSort';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
 import { getTrackerType, TRACKER_TYPES, type TrackerTypeId } from '@/shared/tracker-types';
@@ -55,6 +61,14 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
   };
   const commit = async (): Promise<void> => {
     await saveSettings(form);
+    setDraft(null);
+  };
+  const editCaltopo = (patch: Partial<AprsCaltopoSettings>): void => {
+    edit({ caltopo: { ...form.caltopo, ...patch } });
+  };
+  /** Checkbox and select changes save at once; there is no blur to wait for. */
+  const commitCaltopo = async (patch: Partial<AprsCaltopoSettings>): Promise<void> => {
+    await saveSettings({ ...form, caltopo: { ...form.caltopo, ...patch } });
     setDraft(null);
   };
 
@@ -147,7 +161,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
       </header>
 
       <p className="text-muted text-sm">
-        {t('aprsPanel.localHint', { port: form.localServer.port })}
+        {t('aprsPanel.localHintAprsIs', { port: form.localServer.port })}
       </p>
 
       {error ? (
@@ -174,6 +188,9 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
             <p className="text-muted mt-1 text-xs">
               {t('aprsPanel.sinkStats', { clients: sink.clients, emitted: sink.emitted })}
             </p>
+            {sink.error ? (
+              <p className="mt-1 text-xs break-all text-amber-300">{sink.error}</p>
+            ) : null}
           </div>
         ))}
       </div>
@@ -407,6 +424,87 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               }}
               onBlur={() => void commit()}
             />
+          </div>
+        </div>
+      </section>
+
+      {/* ── CalTopo Desktop ─────────────────────────────────────────── */}
+      <section className={CARD}>
+        <h3 className="mb-1 text-sm font-semibold">{t('aprsPanel.caltopoTitle')}</h3>
+        <p className="text-muted mb-3 text-xs">{t('aprsPanel.caltopoHint')}</p>
+        <label className="mb-3 flex items-center gap-2 text-sm" htmlFor={`${ids}-ct-on`}>
+          <input
+            id={`${ids}-ct-on`}
+            type="checkbox"
+            checked={form.caltopo.enabled}
+            onChange={(e) => void commitCaltopo({ enabled: e.target.checked })}
+          />
+          {t('aprsPanel.caltopoEnabled')}
+        </label>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <div>
+            <label className={LABEL} htmlFor={`${ids}-ct-map`}>
+              {t('aprsPanel.caltopoMapId')}
+            </label>
+            <input
+              id={`${ids}-ct-map`}
+              className={FIELD}
+              value={form.caltopo.mapId}
+              onChange={(e) => {
+                editCaltopo({ mapId: e.target.value.trim() });
+              }}
+              onBlur={() => void commit()}
+            />
+          </div>
+          <div>
+            <label className={LABEL} htmlFor={`${ids}-ct-host`}>
+              {t('aprsPanel.caltopoHost')}
+            </label>
+            <input
+              id={`${ids}-ct-host`}
+              className={FIELD}
+              value={form.caltopo.host}
+              onChange={(e) => {
+                editCaltopo({ host: e.target.value });
+              }}
+              onBlur={() => void commit()}
+            />
+          </div>
+          <div>
+            <label className={LABEL} htmlFor={`${ids}-ct-port`}>
+              {t('aprsPanel.port')}
+            </label>
+            <input
+              id={`${ids}-ct-port`}
+              className={FIELD}
+              type="number"
+              value={form.caltopo.port}
+              onChange={(e) => {
+                editCaltopo({ port: Number.parseInt(e.target.value, 10) || 8080 });
+              }}
+              onBlur={() => void commit()}
+            />
+          </div>
+          <div>
+            <label className={LABEL} htmlFor={`${ids}-ct-class`}>
+              {t('aprsPanel.caltopoTrackClass')}
+            </label>
+            <select
+              id={`${ids}-ct-class`}
+              className={FIELD}
+              value={form.caltopo.trackClass}
+              onChange={(e) =>
+                void commitCaltopo({ trackClass: e.target.value as CaltopoTrackClass })
+              }
+            >
+              {CALTOPO_TRACK_CLASSES.map((value) => (
+                <option key={value} value={value}>
+                  {value === 'Shape'
+                    ? t('aprsPanel.caltopoTrackShape')
+                    : t('aprsPanel.caltopoTrackTrack')}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </section>

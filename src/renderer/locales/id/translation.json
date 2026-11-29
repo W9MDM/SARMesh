@@ -5991,12 +5991,12 @@
     "stop": "Hentikan jembatan",
     "up": "Atas",
     "down": "Turun",
-    "localHint": "Point CalTopo Desktop, atau klien APRS, di 127.0.0.1:{{port}} sebagai server APRS - IS. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi tidak ada lisensi amatir yang terlibat.",
     "sinkStats": "{{clients}} klien· {{emitted}} suar terkirim",
     "sink": {
       "aprs-is-server": "Server APRS - IS lokal",
       "aprs-is-upstream": "Public APRS - IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "Desktop CalTopo"
     },
     "rosterTitle": "Radio terlacak",
     "rosterHint": "Hanya radio dalam daftar ini yang disorot. Semua hal lain di jala diabaikan, sehingga jala yang sibuk tidak berakhir di peta insiden Anda.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Belum ada yang terkirim.",
     "rosterSearch": "Cari radio yang dilacak",
     "rosterSearchPlaceholder": "Cari berdasarkan tanda panggil, tim, ID node, atau jenis",
-    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”."
+    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
+    "localHintAprsIs": "Arahkan klien APRS-IS mana pun (APRSIS32, YAAC, Xastir) di 127.0.0.1:{{port}} sebagai server APRS-IS. Untuk CalTopo Desktop, gunakan keluaran CalTopo Desktop di bawah ini. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi tidak ada lisensi amatir yang terlibat.",
+    "caltopoTitle": "Keluaran CalTopo Desktop",
+    "caltopoHint": "Posting posisi setiap daftar radio dan lacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat berikutnya Anda memulai jembatan.",
+    "caltopoEnabled": "Kirim ke CalTopo Desktop",
+    "caltopoMapId": "ID Peta",
+    "caltopoHost": "Tuan rumah CalTopo Desktop",
+    "caltopoTrackClass": "Jenis trek",
+    "caltopoTrackShape": "Bentuk (standar)",
+    "caltopoTrackTrack": "Melacak"
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",
