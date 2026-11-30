@@ -5161,7 +5161,9 @@
     "atakUndecodable": "TAKパケットとして認識されないペイロード",
     "staleLabel": "古い時間、分 ({{min}}–{{max}})",
     "staleHelp": "ユニットが最後に聞こえてから TAK マップ上に留まる時間。位置だけでなく、ユニットからのパケットもカウントされます。 720 = 12 時間。変更はサーバーを再起動せずにすぐに適用されます。",
-    "staleError": "失効時間は整数の分である必要があります ({{min}}–{{max}})"
+    "staleError": "失効時間は整数の分である必要があります ({{min}}–{{max}})",
+    "onlyListedUnits": "リストされたユニットのみを送信する",
+    "onlyListedUnitsHelp": "APRS トラッカー リストにある (そしてそこでスイッチがオンになっている) ユニットのみを TAK に送信します。他の RF ノードと MQTT ノードは TAK マップから外れたままになります。リストから外されたユニットは、失効時間が経過すると削除されます。"
   },
   "telemetryPanel": {
     "title": "テレメトリー",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "まだ何も送信されていません。",
     "rosterSearch": "追跡中の無線機を検索",
     "rosterSearchPlaceholder": "コールサイン、チーム、ノード ID、種別で検索",
-    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。"
+    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。",
+    "colTakColor": "TAKカラー",
+    "colTakRole": "TAKの役割",
+    "takStyleHelp": "タイプは、TAK マップ上にユニットのマーカーも設定します。 TAKカラーとTAKロールはそこにチームカラーと役割を設定します。"
   },
   "inventoryPanel": {
     "title": "ラジオインベントリ",

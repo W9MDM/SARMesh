@@ -1,3 +1,4 @@
+import type { TakTeamColor, TakTeamRole } from './tak-types';
 import type { TrackerTypeId } from './tracker-types';
 
 /**
@@ -64,6 +65,10 @@ export interface AprsTrackedClient {
   symbolCode: string;
   enabled: boolean;
   comment?: string;
+  /** Team color on TAK maps (`<__group name>`); missing means Cyan. */
+  takColor?: TakTeamColor;
+  /** Team role on TAK maps (`<__group role>`); missing means Team Member. */
+  takRole?: TakTeamRole;
 }
 
 export interface AprsSinkStatus {

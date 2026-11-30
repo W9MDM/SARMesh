@@ -5161,7 +5161,9 @@
     "atakUndecodable": "Yük, TAK paketi olarak tanınmıyor",
     "staleLabel": "Eski zaman, dakika ({{min}}–{{max}})",
     "staleHelp": "Bir birimin son duyulmasının ardından TAK haritalarında ne kadar süre kalacağı. Yalnızca konum değil, birimden gelen her paket sayılır. 720 = 12 saat. Değişiklik, sunucuyu yeniden başlatmaya gerek kalmadan hemen uygulanır.",
-    "staleError": "Eski süre tam sayıda dakika olmalıdır, {{min}}–{{max}}"
+    "staleError": "Eski süre tam sayıda dakika olmalıdır, {{min}}–{{max}}",
+    "onlyListedUnits": "Yalnızca listelenen birimleri gönder",
+    "onlyListedUnitsHelp": "Yalnızca APRS takip listesindeki (ve orada açık olan) birimleri TAK'a gönderin. Diğer RF ve MQTT düğümleri TAK haritalarının dışında kalır. Listeden çıkarılan bir birim, eski süresi bittiğinde listeden düşer."
   },
   "telemetryPanel": {
     "title": "Telemetri",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "Henüz bir şey gönderilmedi.",
     "rosterSearch": "Takip edilen telsizleri ara",
     "rosterSearchPlaceholder": "Çağrı işareti, ekip, düğüm kimliği veya türüne göre ara",
-    "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok."
+    "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok.",
+    "colTakColor": "TAK rengi",
+    "colTakRole": "TAK rolü",
+    "takStyleHelp": "Tip aynı zamanda birimin TAK haritalarındaki işaretini de belirler. TAK rengi ve TAK rolü, takımın rengini ve rolünü orada belirler."
   },
   "inventoryPanel": {
     "title": "Radyo Envanteri",

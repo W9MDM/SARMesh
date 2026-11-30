@@ -5243,7 +5243,9 @@
     "atakUndecodable": "Ładunek nie został rozpoznany jako pakiet TAK",
     "staleLabel": "Czas przestygnięcia, minuty ({{min}}–{{max}})",
     "staleHelp": "Jak długo jednostka pozostaje na mapach TAK od chwili, gdy ją ostatni raz usłyszano. Liczy się każdy pakiet z jednostki, a nie tylko pozycja. 720 = 12 godzin. Zmiana zostanie zastosowana natychmiast, bez ponownego uruchamiania serwera.",
-    "staleError": "Czas przestygnięcia musi być liczbą całkowitą minut, {{min}}–{{max}}"
+    "staleError": "Czas przestygnięcia musi być liczbą całkowitą minut, {{min}}–{{max}}",
+    "onlyListedUnits": "Wysyłaj tylko wymienione jednostki",
+    "onlyListedUnitsHelp": "Wysyłaj do TAK tylko jednostki znajdujące się na liście trackerów APRS (i tam włączone). Inne węzły RF i MQTT pozostają poza mapami TAK. Jednostka usunięta z listy odpada, gdy upłynie jej czas przestarzały."
   },
   "telemetryPanel": {
     "title": "Telemetria",
@@ -6138,7 +6140,10 @@
     "recentEmpty": "Nic nie wysłano.",
     "rosterSearch": "Szukaj śledzonych radiotelefonów",
     "rosterSearchPlaceholder": "Szukaj według znaku wywoławczego, zespołu, identyfikatora węzła lub typu",
-    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”."
+    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”.",
+    "colTakColor": "TAK kolor",
+    "colTakRole": "Rola TAK",
+    "takStyleHelp": "Typ ustawia również znacznik jednostki na mapach TAK. Kolor TAK i rola TAK wyznaczają kolor i rolę drużyny."
   },
   "inventoryPanel": {
     "title": "Inwentaryzacja radiowa",

@@ -153,4 +153,20 @@ describe('meshNodeToCot', () => {
     const cot = meshNodeToCot(node);
     expect(cot).toContain('callsign="42"');
   });
+  describe('unit style (marker, team color, role)', () => {
+    it('draws a unit with no style as a Cyan team member', () => {
+      const cot = meshNodeToCot(makeNode());
+      expect(cot).toContain('type="a-f-G-U-C"');
+      expect(cot).toContain('<__group name="Cyan" role="Team Member"/>');
+    });
+
+    it('uses the marker type, team color and role it is given', () => {
+      const cot = meshNodeToCot(makeNode(), {
+        style: { cotType: 'a-f-G-U-i-s-cwi', color: 'Dark Green', role: 'K9' },
+      });
+      expect(cot).toContain('type="a-f-G-U-i-s-cwi"');
+      expect(cot).toContain('<__group name="Dark Green" role="K9"/>');
+      expect(cot).not.toContain('Cyan');
+    });
+  });
 });

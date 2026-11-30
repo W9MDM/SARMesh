@@ -4,6 +4,14 @@ import { useTranslation } from 'react-i18next';
 import type { AprsSettings, AprsTrackedClient } from '@/shared/aprs-types';
 import { sortByNodeLabel } from '@/shared/nodeListSort';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
+import {
+  TAK_TEAM_COLOR_DEFAULT,
+  TAK_TEAM_COLORS,
+  TAK_TEAM_ROLE_DEFAULT,
+  TAK_TEAM_ROLES,
+  type TakTeamColor,
+  type TakTeamRole,
+} from '@/shared/tak-types';
 import { getTrackerType, TRACKER_TYPES, type TrackerTypeId } from '@/shared/tracker-types';
 
 import { useAprsBridge } from '../hooks/useAprsBridge';
@@ -248,6 +256,8 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                   <th className="py-1 pr-2">{t('aprsPanel.colCallsign')}</th>
                   <th className="py-1 pr-2">{t('aprsPanel.colTeam')}</th>
                   <th className="py-1 pr-2">{t('aprsPanel.colType')}</th>
+                  <th className="py-1 pr-2">{t('aprsPanel.colTakColor')}</th>
+                  <th className="py-1 pr-2">{t('aprsPanel.colTakRole')}</th>
                   <th className="py-1 pr-2">{t('aprsPanel.colOn')}</th>
                   <th />
                 </tr>
@@ -300,6 +310,40 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                       </select>
                     </td>
                     <td className="py-1 pr-2">
+                      {/* TAK's own color names: CoT carries them as written. */}
+                      <select
+                        className={FIELD}
+                        aria-label={t('aprsPanel.colTakColor')}
+                        value={client.takColor ?? TAK_TEAM_COLOR_DEFAULT}
+                        onChange={(e) => {
+                          patchClient(client, { takColor: e.target.value as TakTeamColor });
+                        }}
+                      >
+                        {TAK_TEAM_COLORS.map((color) => (
+                          <option key={color} value={color}>
+                            {color}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-1 pr-2">
+                      {/* TAK's own role names: CoT carries them as written. */}
+                      <select
+                        className={FIELD}
+                        aria-label={t('aprsPanel.colTakRole')}
+                        value={client.takRole ?? TAK_TEAM_ROLE_DEFAULT}
+                        onChange={(e) => {
+                          patchClient(client, { takRole: e.target.value as TakTeamRole });
+                        }}
+                      >
+                        {TAK_TEAM_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {role}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-1 pr-2">
                       <input
                         type="checkbox"
                         checked={client.enabled}
@@ -322,6 +366,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                 ))}
               </tbody>
             </table>
+            <p className="text-muted mt-2 text-xs">{t('aprsPanel.takStyleHelp')}</p>
           </div>
         )}
       </section>

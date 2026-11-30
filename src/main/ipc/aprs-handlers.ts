@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 
 import type { AprsSettings, AprsTrackedClient } from '../../shared/aprs-types';
+import { isTakTeamColor, isTakTeamRole } from '../../shared/tak-types';
 import {
   DEFAULT_TRACKER_TYPE_ID,
   getTrackerType,
@@ -99,6 +100,10 @@ function validateRoster(roster: unknown, channel: string): AprsTrackedClient[] {
         e.comment === undefined
           ? undefined
           : requireBoundedString(e.comment, channel, 'comment', 120),
+      // An unknown TAK color or role is dropped, so the unit falls back to
+      // the default rather than the whole roster being rejected.
+      takColor: isTakTeamColor(e.takColor) ? e.takColor : undefined,
+      takRole: isTakTeamRole(e.takRole) ? e.takRole : undefined,
     } satisfies AprsTrackedClient;
   });
 }

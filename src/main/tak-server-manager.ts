@@ -6,15 +6,21 @@ import path from 'path';
 import tls from 'tls';
 
 import type { MeshNode } from '../renderer/lib/types';
+import type { AprsTrackedClient } from '../shared/aprs-types';
 import {
   isValidTakStaleMinutes,
+  resolveTakOnlyListedUnits,
   resolveTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
+  TAK_TEAM_COLOR_DEFAULT,
+  TAK_TEAM_ROLE_DEFAULT,
   type TAKClientInfo,
   type TAKServerStatus,
   type TAKSettings,
+  type TakUnitStyle,
 } from '../shared/tak-types';
+import { getTrackerType } from '../shared/tracker-types';
 import { sanitizeLogMessage } from './log-service';
 import { type CertBundle, loadOrGenerateCerts, regenerateCerts } from './tak/certificate-manager';
 import { meshNodeToCot } from './tak/cot-converter';
@@ -70,6 +76,8 @@ export class TakServerManager extends EventEmitter {
   private _status: TAKServerStatus = { running: false, port: 8089, clientCount: 0 };
   private staleMinutes = resolveTakStaleMinutes(undefined);
   private resendTimer: ReturnType<typeof setInterval> | null = null;
+  private onlyListedUnits = resolveTakOnlyListedUnits(undefined);
+  private listedUnitsSource: () => readonly AprsTrackedClient[] = () => [];
 
   private get staleMs(): number {
     return this.staleMinutes * MS_PER_MINUTE;
@@ -93,7 +101,12 @@ export class TakServerManager extends EventEmitter {
     }
 
     this.staleMinutes = resolveTakStaleMinutes(settings.staleMinutes);
-    this.settings = { ...settings, staleMinutes: this.staleMinutes };
+    this.onlyListedUnits = resolveTakOnlyListedUnits(settings.onlyListedUnits);
+    this.settings = {
+      ...settings,
+      staleMinutes: this.staleMinutes,
+      onlyListedUnits: this.onlyListedUnits,
+    };
     fs.writeFileSync(this.settingsPath, JSON.stringify(this.settings, null, 2));
 
     try {
@@ -229,12 +242,51 @@ export class TakServerManager extends EventEmitter {
    * detail and stale = time.
    */
   private currentCotEvents(): string[] {
+    const units = this.listedUnitsById();
     const events: string[] = [];
     for (const node of this.nodeCache.values()) {
-      const cot = meshNodeToCot(node, { staleMs: this.staleMs });
+      const cot = this.cotFor(node, units);
       if (cot) events.push(cot);
     }
     return events;
+  }
+
+  /**
+   * Where the tracker list (the APRS roster) comes from. Each unit on it can
+   * carry its own TAK marker, team color and role, and when "only listed
+   * units" is on, nodes that are not on it are never sent.
+   */
+  setListedUnitsSource(source: () => readonly AprsTrackedClient[]): void {
+    this.listedUnitsSource = source;
+  }
+
+  private listedUnitsById(): Map<number, AprsTrackedClient> {
+    const units = new Map<number, AprsTrackedClient>();
+    let list: readonly AprsTrackedClient[] = [];
+    try {
+      list = this.listedUnitsSource();
+    } catch (err) {
+      console.warn('[TakServer] Could not read the tracker list:', sanitizeLogMessage(String(err)));
+    }
+    for (const unit of list) units.set(unit.nodeId, unit);
+    return units;
+  }
+
+  /**
+   * CoT for one node, or null when it must not be sent: no position, stale,
+   * or (with "only listed units" on) not on the tracker list or disabled there.
+   */
+  private cotFor(node: MeshNode, units: Map<number, AprsTrackedClient>): string | null {
+    const unit = units.get(node.node_id);
+    if (this.onlyListedUnits && !unit?.enabled) return null;
+    const style: TakUnitStyle | undefined = unit
+      ? {
+          cotType: getTrackerType(unit.trackerType).cotType,
+          color: unit.takColor ?? TAK_TEAM_COLOR_DEFAULT,
+          role: unit.takRole ?? TAK_TEAM_ROLE_DEFAULT,
+        }
+      : undefined;
+    return meshNodeToCot(node, { staleMs: this.staleMs, style });
   }
 
   /** Re-sends every cached node to every connected client. */
@@ -271,7 +323,7 @@ export class TakServerManager extends EventEmitter {
     if (merged.latitude == null || merged.longitude == null) return;
     if (this.clients.size === 0) return;
 
-    const cot = meshNodeToCot(merged, { staleMs: this.staleMs });
+    const cot = this.cotFor(merged, this.listedUnitsById());
     if (!cot) return;
 
     const data = cot;

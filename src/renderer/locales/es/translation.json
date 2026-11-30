@@ -5161,7 +5161,9 @@
     "atakUndecodable": "Carga útil no reconocida como paquete TAK",
     "staleLabel": "Tiempo obsoleto, minutos ({{min}}–{{max}})",
     "staleHelp": "Cuánto tiempo permanece una unidad en los mapas TAK después de haber sido escuchada por última vez. Cualquier paquete de la unidad cuenta, no sólo una posición. 720 = 12 horas. Un cambio se aplica de inmediato, sin reiniciar el servidor.",
-    "staleError": "El tiempo obsoleto debe ser un número entero de minutos, {{min}}–{{max}}"
+    "staleError": "El tiempo obsoleto debe ser un número entero de minutos, {{min}}–{{max}}",
+    "onlyListedUnits": "Enviar solo unidades listadas",
+    "onlyListedUnitsHelp": "Envíe solo las unidades en la lista de rastreadores APRS (y activadas allí) a TAK. Otros nodos RF y MQTT permanecen fuera de los mapas TAK. Una unidad eliminada de la lista se retira cuando se acaba su tiempo de espera."
   },
   "telemetryPanel": {
     "title": "Telemetría",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "Aún no se ha enviado nada.",
     "rosterSearch": "Buscar radios rastreadas",
     "rosterSearchPlaceholder": "Buscar por indicativo, equipo, ID de nodo o tipo",
-    "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}»."
+    "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}».",
+    "colTakColor": "color TAK",
+    "colTakRole": "rol de TAK",
+    "takStyleHelp": "El tipo también establece el marcador de la unidad en los mapas TAK. El color TAK y el rol TAK establecen allí el color y el rol de su equipo."
   },
   "inventoryPanel": {
     "title": "Inventario de radio",

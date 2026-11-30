@@ -59,6 +59,12 @@ export interface TrackerType {
   icon: TrackerIconName;
   /** i18n key under `aprsPanel.trackerType`. */
   labelKey: TrackerTypeId;
+  /**
+   * CoT event type sent to TAK clients, which picks the TAK map marker.
+   * Each is a friendly (`a-f-`) entry of MITRE's CoTtypes.xml (v1.80); the
+   * entry's own name is in the comment beside it.
+   */
+  cotType: string;
 }
 
 export const TRACKER_TYPES: readonly TrackerType[] = [
@@ -69,35 +75,109 @@ export const TRACKER_TYPES: readonly TrackerType[] = [
     symbolCode: '[',
     icon: 'PersonStanding',
     labelKey: 'ground-team',
+    cotType: 'a-f-G-U-C', // Gnd/Combat
   },
   // `p` is "rover (puppy)", the conventional APRS symbol for a dog team.
-  { id: 'k9-team', symbolTable: '/', symbolCode: 'p', icon: 'Dog', labelKey: 'k9-team' },
+  {
+    id: 'k9-team',
+    symbolTable: '/',
+    symbolCode: 'p',
+    icon: 'Dog',
+    labelKey: 'k9-team',
+    cotType: 'a-f-G-U-i-s-cwi', // Canine SAR Team Wilderness
+  },
   {
     id: 'hasty-team',
     symbolTable: '/',
     symbolCode: 'b',
     icon: 'Footprints',
     labelKey: 'hasty-team',
+    cotType: 'a-f-G-U-C', // Gnd/Combat; CoTtypes has no hasty team
   },
   // `j` is "jeep"; the closest standard symbol for a UTV/ATV.
-  { id: 'utv', symbolTable: '/', symbolCode: 'j', icon: 'Tractor', labelKey: 'utv' },
-  { id: 'vehicle', symbolTable: '/', symbolCode: '>', icon: 'Car', labelKey: 'vehicle' },
-  { id: 'truck', symbolTable: '/', symbolCode: 'k', icon: 'Truck', labelKey: 'truck' },
-  { id: 'ambulance', symbolTable: '/', symbolCode: 'a', icon: 'Ambulance', labelKey: 'ambulance' },
+  {
+    id: 'utv',
+    symbolTable: '/',
+    symbolCode: 'j',
+    icon: 'Tractor',
+    labelKey: 'utv',
+    cotType: 'a-f-G-E-V-U', // Gnd/Equip/Vehic/Utility
+  },
+  {
+    id: 'vehicle',
+    symbolTable: '/',
+    symbolCode: '>',
+    icon: 'Car',
+    labelKey: 'vehicle',
+    cotType: 'a-f-G-E-V-C', // Gnd/Equip/Vehic/Civilian
+  },
+  {
+    id: 'truck',
+    symbolTable: '/',
+    symbolCode: 'k',
+    icon: 'Truck',
+    labelKey: 'truck',
+    cotType: 'a-f-G-E-V-U-X', // Gnd/Equip/Vehic/Cross Country Truck
+  },
+  {
+    id: 'ambulance',
+    symbolTable: '/',
+    symbolCode: 'a',
+    icon: 'Ambulance',
+    labelKey: 'ambulance',
+    cotType: 'a-f-G-E-V-m', // Gnd/Equip/Vehic/Ambulance
+  },
   {
     id: 'helicopter',
     symbolTable: '/',
     symbolCode: 'X',
     icon: 'Helicopter',
     labelKey: 'helicopter',
+    cotType: 'a-f-A-C-H', // Air/Civ/rotary
   },
-  { id: 'aircraft', symbolTable: '/', symbolCode: "'", icon: 'Plane', labelKey: 'aircraft' },
-  { id: 'boat', symbolTable: '/', symbolCode: 's', icon: 'Ship', labelKey: 'boat' },
-  { id: 'command-post', symbolTable: '/', symbolCode: 'W', icon: 'Flag', labelKey: 'command-post' },
+  {
+    id: 'aircraft',
+    symbolTable: '/',
+    symbolCode: "'",
+    icon: 'Plane',
+    labelKey: 'aircraft',
+    cotType: 'a-f-A-C-F', // Air/Civ/fixed
+  },
+  {
+    id: 'boat',
+    symbolTable: '/',
+    symbolCode: 's',
+    icon: 'Ship',
+    labelKey: 'boat',
+    cotType: 'a-f-G-E-V-U-R', // Gnd/Equip/Vehic/Boat
+  },
+  {
+    id: 'command-post',
+    symbolTable: '/',
+    symbolCode: 'W',
+    icon: 'Flag',
+    labelKey: 'command-post',
+    // Gnd/Structure/IM Facilities/Emergency Management/Incident Command Post
+    cotType: 'a-f-G-I-i-e-icp',
+  },
   // `-` is "house / QTH", which is how a fixed incident base is normally shown.
-  { id: 'base', symbolTable: '/', symbolCode: '-', icon: 'House', labelKey: 'base' },
+  {
+    id: 'base',
+    symbolTable: '/',
+    symbolCode: '-',
+    icon: 'House',
+    labelKey: 'base',
+    cotType: 'a-f-G-I', // Gnd/Building
+  },
   // `#` is "digipeater", the right symbol for a deployed relay node.
-  { id: 'repeater', symbolTable: '/', symbolCode: '#', icon: 'RadioTower', labelKey: 'repeater' },
+  {
+    id: 'repeater',
+    symbolTable: '/',
+    symbolCode: '#',
+    icon: 'RadioTower',
+    labelKey: 'repeater',
+    cotType: 'a-f-G-I-U-T-r', // Gnd/Structure/Utility/Telecommunications/Radio
+  },
 ];
 
 const BY_ID = new Map<TrackerTypeId, TrackerType>(TRACKER_TYPES.map((type) => [type.id, type]));

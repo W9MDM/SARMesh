@@ -54,7 +54,21 @@ describe('TakServerPanel', () => {
       requireClientCert: true,
       autoStart: false,
       staleMinutes: 720,
+      onlyListedUnits: true,
     });
+  });
+
+  it('sends only listed units by default and can send every unit instead', async () => {
+    const user = userEvent.setup();
+    render(<TakServerPanel />);
+    await act(async () => {});
+    const onlyListed = screen.getByRole('checkbox', { name: /only send listed units/i });
+    expect(onlyListed).toBeChecked();
+    await user.click(onlyListed);
+    await user.click(screen.getByRole('button', { name: /start server/i }));
+    expect(window.electronAPI.tak.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ onlyListedUnits: false }),
+    );
   });
 
   it('shows an error and disables Start for an out-of-range stale time', async () => {

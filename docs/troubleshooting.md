@@ -936,6 +936,19 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 - Builds before this setting used a fixed 10-minute stale time counted from each send, so units that report less often than every 10 minutes went stale between reports.
 - Builds before this fix put a newline in front of every CoT event after the first. WinTAK logged those events as malformed and kept only a bare grey point with no callsign or detail, stale on arrival, so units greyed out or never appeared. SARMesh now writes events back to back with nothing between them.
 
+### TAK: a unit is missing, or an unwanted node shows, on TAK maps
+
+**Symptoms**: A team radio never appears on ATAK, WinTAK, or iTAK; or public MQTT nodes crowd the map.
+
+**How it works**: With **Only send listed units** on (TAK tab → Server Settings, the default), SARMesh sends TAK clients only the units on the APRS tab's **tracker list** that are switched **On** there. Every other node, RF or MQTT, is never sent. Each listed unit is drawn with the marker its **Type** picks, and the **TAK color** and **TAK role** set beside it (defaults Cyan and Team Member). The list is read on every send, so a change reaches connected clients within 60 seconds.
+
+**Fix**:
+
+- Missing unit: add its radio to the tracker list (APRS tab) and make sure **On** is ticked. It must also have a position.
+- Unwanted nodes: leave **Only send listed units** on. A node taken off the list stops being sent and drops off when its stale time runs out; delete it by hand in the TAK client to clear it sooner.
+- To send every node with a position (the old behaviour), stop the TAK server, untick **Only send listed units**, and start it again. Unlisted nodes are then drawn as Cyan team members.
+- A marker that shows as a plain friendly symbol: the TAK client may not draw that CoT type. Pick another **Type** for the unit.
+
 ## MeshCore
 
 ### MeshCore TCP connect stuck or reconnect loop on OpenHop

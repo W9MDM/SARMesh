@@ -9,6 +9,11 @@
  * than its time. Both feeds are driven the way index.ts drives them:
  * RF saves through offerNodeToTak (db:saveNode) and MQTT nodes through
  * takServerManager.onNodeUpdate (mqttManager 'nodeUpdate').
+ *
+ * "Only send listed units" is on (the default), with the tracker list wired
+ * in as index.ts wires it. Units that are not listed, or listed but switched
+ * off, must never reach the client; each listed unit must arrive with the
+ * marker type, team color and role set for it on the list.
  */
 import fs from 'fs';
 import type { AddressInfo } from 'net';
@@ -28,6 +33,7 @@ vi.mock('./log-service', async () => {
   return { sanitizeLogMessage };
 });
 
+import type { AprsTrackedClient } from '../shared/aprs-types';
 import { offerNodeToTak } from './tak/tak-node-feed';
 import { TakServerManager } from './tak-server-manager';
 
@@ -36,6 +42,42 @@ const HOUR = 60 * MIN;
 const TEAM1 = 1111;
 const TEAM2 = 2222;
 const MQTT1 = 3333;
+/** A public MQTT node heard on the broker but not on the tracker list. */
+const PUBLIC_MQTT = 4444;
+/** A radio on the tracker list but switched off there. */
+const OFF_UNIT = 5555;
+
+/** The tracker list, as the APRS roster holds it. */
+function listedUnit(
+  nodeId: number,
+  callsign: string,
+  trackerType: AprsTrackedClient['trackerType'],
+  extra: Partial<AprsTrackedClient> = {},
+): AprsTrackedClient {
+  return {
+    nodeId,
+    callsign,
+    trackerType,
+    symbolTable: '/',
+    symbolCode: '[',
+    enabled: true,
+    ...extra,
+  };
+}
+const ROSTER: AprsTrackedClient[] = [
+  // No TAK color or role set: the defaults apply.
+  listedUnit(TEAM1, 'TEAM1', 'ground-team'),
+  listedUnit(TEAM2, 'TEAM2', 'k9-team', { takColor: 'Red', takRole: 'K9' }),
+  listedUnit(MQTT1, 'E247', 'utv', { takColor: 'Orange', takRole: 'Team Lead' }),
+  listedUnit(OFF_UNIT, 'OFF1', 'vehicle', { enabled: false }),
+];
+
+/** What each listed unit must look like on a TAK map, keyed by callsign. */
+const EXPECTED: Record<string, { type: string; color: string; role: string }> = {
+  TEAM1: { type: 'a-f-G-U-C', color: 'Cyan', role: 'Team Member' },
+  TEAM2: { type: 'a-f-G-U-i-s-cwi', color: 'Red', role: 'K9' },
+  E247: { type: 'a-f-G-E-V-U', color: 'Orange', role: 'Team Lead' },
+};
 
 /** A WinTAK 5.8 keepalive, as captured from a live session. */
 const WINTAK_PING =
@@ -58,6 +100,8 @@ interface ParsedEvent {
   how: string;
   hasDetail: boolean;
   callsign: string | null;
+  groupName: string | null;
+  groupRole: string | null;
 }
 
 /** Cuts a byte stream into events at `</event>`, as a TAK stream reader does. */
@@ -88,6 +132,8 @@ function parseEvent(raw: string): ParsedEvent {
     how: event.getAttribute('how') ?? '',
     hasDetail: detail !== undefined,
     callsign: event.getElementsByTagName('contact')[0]?.getAttribute('callsign') ?? null,
+    groupName: event.getElementsByTagName('__group')[0]?.getAttribute('name') ?? null,
+    groupRole: event.getElementsByTagName('__group')[0]?.getAttribute('role') ?? null,
   };
 }
 
@@ -153,10 +199,16 @@ async function until(check: () => void): Promise<void> {
   }
 }
 
-/** Every rule a TAK client needs from a SARMesh node event. */
+/**
+ * Every rule a TAK client needs from a SARMesh node event, plus the marker
+ * type, team color and role the tracker list sets for that unit.
+ */
 function expectGoodNodeEvent(e: ParsedEvent, callsign: string): void {
+  const style = EXPECTED[callsign];
   expect(e.raw.startsWith('<?xml')).toBe(true);
-  expect(e.type).toBe('a-f-G-U-C');
+  expect(e.type).toBe(style.type);
+  expect(e.groupName).toBe(style.color);
+  expect(e.groupRole).toBe(style.role);
   expect(e.how).toBe('m-g');
   expect(e.hasDetail).toBe(true);
   expect(e.callsign).toBe(callsign);
@@ -201,6 +253,7 @@ function feedMqtt(manager: TakServerManager, n: ReturnType<typeof mqttNode>): vo
 describe('TAK feed end to end (real TLS client, exact bytes)', () => {
   let manager: TakServerManager;
   let port: number;
+  let roster: AprsTrackedClient[] = [...ROSTER];
   const clients: Client[] = [];
 
   async function connect(): Promise<Client> {
@@ -214,6 +267,8 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
 
   beforeAll(async () => {
     manager = new TakServerManager();
+    // As index.ts: the tracker list is read on every send.
+    manager.setListedUnitsSource(() => roster);
     await manager.start({
       port: 0,
       serverName: 'sarmesh-test',
@@ -236,20 +291,29 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
     fs.rmSync(userData, { recursive: true, force: true });
   });
 
-  it('delivers RF and MQTT units, every event parsing on its own', async () => {
+  it('delivers listed RF and MQTT units, every event parsing on its own', async () => {
     const client = await connect();
     const now = Date.now();
     offerNodeToTak(manager, rfNode(TEAM1, 'TEAM1', now));
     offerNodeToTak(manager, rfNode(TEAM2, 'TEAM2', now));
     feedMqtt(manager, mqttNode(MQTT1, 'E247', now));
+    feedMqtt(manager, mqttNode(PUBLIC_MQTT, 'PUB1', now));
+    offerNodeToTak(manager, rfNode(OFF_UNIT, 'OFF1', now));
     // A second update for each, as each new packet produces.
     offerNodeToTak(manager, rfNode(TEAM1, 'TEAM1', now));
     offerNodeToTak(manager, rfNode(TEAM2, 'TEAM2', now));
     feedMqtt(manager, mqttNode(MQTT1, 'E247', now));
+    feedMqtt(manager, mqttNode(PUBLIC_MQTT, 'PUB1', now));
+    offerNodeToTak(manager, rfNode(OFF_UNIT, 'OFF1', now));
 
     await until(() => {
       expect(splitEvents(client.bytes)).toHaveLength(6);
     });
+    // Let any stray bytes arrive before checking nothing else was sent.
+    await new Promise((r) => setTimeout(r, 200));
+    expect(splitEvents(client.bytes)).toHaveLength(6);
+    expect(client.nodeEvents(PUBLIC_MQTT)).toHaveLength(0);
+    expect(client.nodeEvents(OFF_UNIT)).toHaveLength(0);
     expect(client.nodeEvents(TEAM1)).toHaveLength(2);
     expect(client.nodeEvents(TEAM2)).toHaveLength(2);
     expect(client.nodeEvents(MQTT1)).toHaveLength(2);
@@ -275,6 +339,8 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
     expectGoodNodeEvent(again.nodeEvents(TEAM1)[0], 'TEAM1');
     expectGoodNodeEvent(again.nodeEvents(TEAM2)[0], 'TEAM2');
     expectGoodNodeEvent(again.nodeEvents(MQTT1)[0], 'E247');
+    expect(again.nodeEvents(PUBLIC_MQTT)).toHaveLength(0);
+    expect(again.nodeEvents(OFF_UNIT)).toHaveLength(0);
   });
 
   it('keeps a connected client current with the 60 s resend', async () => {
@@ -290,6 +356,47 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
     expectGoodNodeEvent(client.nodeEvents(TEAM1)[0], 'TEAM1');
     expectGoodNodeEvent(client.nodeEvents(TEAM2)[0], 'TEAM2');
     expectGoodNodeEvent(client.nodeEvents(MQTT1)[0], 'E247');
+    expect(client.nodeEvents(PUBLIC_MQTT)).toHaveLength(0);
+    expect(client.nodeEvents(OFF_UNIT)).toHaveLength(0);
+  });
+
+  it('applies a changed color, role or type from the tracker list on the next send', async () => {
+    const client = await connect();
+    await until(() => {
+      expect(client.nodeEvents(TEAM1)).toHaveLength(1);
+    });
+    client.clear();
+    roster = roster.map((u) =>
+      u.nodeId === TEAM1
+        ? { ...u, trackerType: 'ambulance', takColor: 'Dark Blue', takRole: 'Medic' }
+        : u,
+    );
+    manager.resendAllNodes(); // what the 60 s timer calls
+    await until(() => {
+      expect(client.nodeEvents(TEAM1)).toHaveLength(1);
+    });
+    const e = client.nodeEvents(TEAM1)[0];
+    expect(e.type).toBe('a-f-G-E-V-m');
+    expect(e.groupName).toBe('Dark Blue');
+    expect(e.groupRole).toBe('Medic');
+    roster = [...ROSTER];
+  });
+
+  it('stops sending a unit taken off the tracker list', async () => {
+    const client = await connect();
+    await until(() => {
+      expect(client.nodeEvents(TEAM2)).toHaveLength(1);
+    });
+    client.clear();
+    roster = ROSTER.filter((u) => u.nodeId !== TEAM2);
+    manager.resendAllNodes();
+    offerNodeToTak(manager, rfNode(TEAM2, 'TEAM2', Date.now()));
+    await until(() => {
+      expect(client.nodeEvents(TEAM1)).toHaveLength(1);
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(client.nodeEvents(TEAM2)).toHaveLength(0);
+    roster = [...ROSTER];
   });
 
   it('keeps a parked unit that is still heard on the map past the stale setting', async () => {

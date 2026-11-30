@@ -5161,7 +5161,9 @@
     "atakUndecodable": "Muatan tidak dikenali sebagai paket TAK",
     "staleLabel": "Waktu basi, menit ({{min}}–{{max}})",
     "staleHelp": "Berapa lama suatu unit bertahan di peta TAK setelah terakhir kali didengar. Paket apa pun dari unit itu penting, bukan hanya posisinya. 720 = 12 jam. Perubahan berlaku sekaligus, tanpa me-restart server.",
-    "staleError": "Waktu basi harus dalam jumlah menit, {{min}}–{{max}}"
+    "staleError": "Waktu basi harus dalam jumlah menit, {{min}}–{{max}}",
+    "onlyListedUnits": "Hanya kirim unit yang terdaftar",
+    "onlyListedUnitsHelp": "Kirim hanya unit pada daftar pelacak APRS (dan diaktifkan di sana) ke TAK. Node RF dan MQTT lainnya tidak termasuk dalam peta TAK. Unit yang diambil dari daftar akan hilang ketika waktu basi habis."
   },
   "telemetryPanel": {
     "title": "Telemetri",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "Belum ada yang terkirim.",
     "rosterSearch": "Cari radio yang dilacak",
     "rosterSearchPlaceholder": "Cari berdasarkan tanda panggil, tim, ID node, atau jenis",
-    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”."
+    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
+    "colTakColor": "warna TAK",
+    "colTakRole": "peran TAK",
+    "takStyleHelp": "Type juga menetapkan penanda unit pada peta TAK. Warna TAK dan peran TAK menentukan warna dan peran tim di sana."
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",

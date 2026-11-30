@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  TAK_ONLY_LISTED_UNITS_DEFAULT,
   TAK_STALE_MINUTES_DEFAULT,
   type TAKClientInfo,
   type TAKServerStatus,
@@ -14,6 +15,7 @@ const DEFAULT_SETTINGS: TAKSettings = {
   requireClientCert: true,
   autoStart: false,
   staleMinutes: TAK_STALE_MINUTES_DEFAULT,
+  onlyListedUnits: TAK_ONLY_LISTED_UNITS_DEFAULT,
 };
 
 interface UseTakServerResult {

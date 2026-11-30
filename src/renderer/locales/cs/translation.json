@@ -5203,7 +5203,9 @@
     "atakUndecodable": "Užitečné zatížení nebylo rozpoznáno jako paket TAK",
     "staleLabel": "Zastaraný čas, minuty ({{min}}–{{max}})",
     "staleHelp": "Jak dlouho jednotka zůstane na mapách TAK poté, co byla naposledy slyšena. Počítá se jakýkoli paket z jednotky, nejen pozice. 720 = 12 hodin. Změna se projeví okamžitě, bez restartování serveru.",
-    "staleError": "Doba nečinnosti musí být celý počet minut, {{min}}–{{max}}"
+    "staleError": "Doba nečinnosti musí být celý počet minut, {{min}}–{{max}}",
+    "onlyListedUnits": "Posílejte pouze uvedené jednotky",
+    "onlyListedUnitsHelp": "Do TAK posílejte pouze jednotky na seznamu APRS trackerů (a tam zapnuté). Ostatní uzly RF a MQTT zůstávají mimo mapy TAK. Jednotka vyjmutá ze seznamu vypadne, jakmile vyprší její zastaralý čas."
   },
   "telemetryPanel": {
     "title": "Telemetrie",
@@ -6092,7 +6094,10 @@
     "recentEmpty": "Zatím nebylo nic odesláno.",
     "rosterSearch": "Hledat sledované radiostanice",
     "rosterSearchPlaceholder": "Hledat podle volací značky, týmu, ID uzlu nebo typu",
-    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice."
+    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice.",
+    "colTakColor": "Barva TAK",
+    "colTakRole": "TAK roli",
+    "takStyleHelp": "Typ také nastavuje značku jednotky na mapách TAK. Barva TAK a role TAK zde nastavují barvu a roli týmu."
   },
   "inventoryPanel": {
     "title": "Inventář rádia",

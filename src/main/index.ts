@@ -442,6 +442,8 @@ async function ensureTakServerManager(): Promise<TakServerManager> {
   takServerManagerLoadPromise ??= import('./tak-server-manager').then((mod) => {
     const manager = new mod.TakServerManager();
     attachTakForwarders(manager);
+    // The tracker list sets which units TAK sees and how each is drawn.
+    manager.setListedUnitsSource(() => getAprsBridgeManager().getRoster());
     takServerManager = manager;
     return manager;
   });
@@ -1005,6 +1007,9 @@ function validateTakSettings(settings: unknown): asserts settings is TAKSettings
     throw new Error(
       `tak:start: staleMinutes must be an integer ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
     );
+  // Optional: settings saved before the listed-units setting existed omit it.
+  if (s.onlyListedUnits !== undefined && typeof s.onlyListedUnits !== 'boolean')
+    throw new Error('tak:start: onlyListedUnits must be boolean');
 }
 
 function validateMqttSettings(settings: unknown): void {

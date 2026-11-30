@@ -5161,7 +5161,9 @@
     "atakUndecodable": "Nutzlast nicht als TAK-PAKET ERKANNT",
     "staleLabel": "Veraltete Zeit, Minuten ({{min}}–{{max}})",
     "staleHelp": "Wie lange eine Einheit auf TAK-Karten bleibt, nachdem sie das letzte Mal gehört wurde. Jedes Paket von der Einheit zählt, nicht nur eine Position. 720 = 12 Stunden. Eine Änderung wird sofort wirksam, ohne dass der Server neu gestartet werden muss.",
-    "staleError": "Die veraltete Zeit muss eine ganze Anzahl von Minuten sein, {{min}}–{{max}}"
+    "staleError": "Die veraltete Zeit muss eine ganze Anzahl von Minuten sein, {{min}}–{{max}}",
+    "onlyListedUnits": "Versenden Sie nur gelistete Einheiten",
+    "onlyListedUnitsHelp": "Senden Sie nur die Einheiten auf der APRS-Trackerliste (und dort eingeschaltet) an TAK. Andere RF- und MQTT-Knoten bleiben von TAK-Karten fern. Eine von der Liste gestrichene Einheit fällt ab, wenn ihre veraltete Zeit abgelaufen ist."
   },
   "telemetryPanel": {
     "title": "Telemetrie",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "Noch nichts gesendet.",
     "rosterSearch": "Verfolgte Funkgeräte suchen",
     "rosterSearchPlaceholder": "Nach Rufzeichen, Team, Knoten-ID oder Typ suchen",
-    "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“."
+    "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“.",
+    "colTakColor": "TAK-Farbe",
+    "colTakRole": "TAK-Rolle",
+    "takStyleHelp": "Der Typ legt auch die Markierung der Einheit auf TAK-Karten fest. TAK-Farbe und TAK-Rolle legen dort die Teamfarbe und -rolle fest."
   },
   "inventoryPanel": {
     "title": "Radio-Inventar",
