@@ -70,6 +70,7 @@ describe('useTakChatBridge', () => {
         { index: 2, name: 'SAR' },
       ],
       sendMessage: vi.fn(() => nextTempId++),
+      hasRadioAttached: () => true,
       onOutboundStatus: vi.fn((l: (e: StatusUpdateEvent) => void) => {
         statusListener = l;
         return () => {
@@ -205,6 +206,51 @@ describe('useTakChatBridge', () => {
     ]);
   });
 
+  it.each([
+    ['reconnecting', null],
+    ['connecting', 'ble'],
+  ] as const)(
+    'counts the radio ack while the connection status still reads %s after a reconnect',
+    (status, connectionType) => {
+      // Field case (Nov 30): the radio reconnected, the send went out over it
+      // and was acked, but the status lagged, so the bridge waited on MQTT.
+      runtime = { ...runtime, state: { status, connectionType, myNodeNum: 0xabc } };
+      renderHook(() => {
+        useTakChatBridge(runtime);
+      });
+      act(() => {
+        chatHandler!(chat(RF_UNIT, 'Hold'));
+        chatHandler!(groupChat('All teams hold'));
+      });
+      act(() => {
+        statusListener!({ tempId: 100, transport: 'device', status: 'acked' });
+        statusListener!({ tempId: 101, transport: 'device', status: 'acked' });
+      });
+      expect(results).toEqual([
+        { requestId: `req-${RF_UNIT}`, ok: true },
+        { requestId: 'req-group', ok: true },
+      ]);
+    },
+  );
+
+  it('waits on MQTT when no radio is attached', () => {
+    runtime = { ...runtime, hasRadioAttached: () => false };
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+    });
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'device', status: 'acked' });
+    });
+    expect(results).toEqual([]);
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'mqtt', status: 'acked' });
+    });
+    expect(results).toEqual([{ requestId: `req-${RF_UNIT}`, ok: true }]);
+  });
+
   it('reports a failed radio send with its reason', () => {
     renderHook(() => {
       useTakChatBridge(runtime);
@@ -221,6 +267,7 @@ describe('useTakChatBridge', () => {
       ...runtime,
       state: { status: 'disconnected', connectionType: null, myNodeNum: 0 },
       mqttStatus: 'disconnected',
+      hasRadioAttached: () => false,
     };
     renderHook(() => {
       useTakChatBridge(runtime);

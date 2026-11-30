@@ -100,6 +100,7 @@ const {
     sendMessage: vi.fn().mockResolvedValue(undefined),
     sendReaction: vi.fn().mockResolvedValue(undefined),
     onOutboundStatus: vi.fn(() => () => {}),
+    hasRadioAttached: vi.fn(() => false),
     traceRoute: vi.fn(),
     traceRouteResults: new Map(),
     ourPosition: null,

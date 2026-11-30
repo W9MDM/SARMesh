@@ -3176,6 +3176,13 @@ export function useMeshtasticRuntime() {
   );
 
   /**
+   * True when a radio (BLE, serial or TCP) is attached right now: the same
+   * check sendMessage uses to send over the radio. Connection status can lag
+   * behind it (for example while a reconnect finishes configuring).
+   */
+  const hasRadioAttached = useCallback((): boolean => deviceRef.current != null, []);
+
+  /**
    * Listens to the transport status of every outbound message (keyed by the
    * temp id sendMessage returns). Returns an unsubscribe function.
    */
@@ -4683,6 +4690,7 @@ export function useMeshtasticRuntime() {
       finalizeDriverDisconnect,
       sendMessage,
       onOutboundStatus,
+      hasRadioAttached,
       sendReaction,
       setConfig,
       commitConfig,
@@ -4792,6 +4800,7 @@ export function useMeshtasticRuntime() {
       finalizeDriverDisconnect,
       sendMessage,
       onOutboundStatus,
+      hasRadioAttached,
       sendReaction,
       setConfig,
       commitConfig,
