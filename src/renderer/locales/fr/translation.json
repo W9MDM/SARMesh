@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "Aucune radio suivie ne correspond à « {{query}} ».",
     "colTakColor": "Couleur TAK",
     "colTakRole": "Rôle TAK",
-    "takStyleHelp": "Type définit également le marqueur de l'unité sur les cartes TAK. La couleur TAK et le rôle TAK y définissent la couleur et le rôle de son équipe."
+    "takTeamHelp": "La couleur TAK et le rôle TAK définissent la couleur et le rôle de l'équipe de l'unité sur les cartes TAK et dans les contacts TAK."
   },
   "inventoryPanel": {
     "title": "Inventaire radio",

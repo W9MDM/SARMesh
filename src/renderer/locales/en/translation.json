@@ -6021,7 +6021,7 @@
     "colTakColor": "TAK color",
     "colTakRole": "TAK role",
     "colOn": "On",
-    "takStyleHelp": "Type also sets the unit's marker on TAK maps. TAK color and TAK role set its team color and role there.",
+    "takTeamHelp": "TAK color and TAK role set the unit's team color and role on TAK maps and in TAK Contacts.",
     "trackerType": {
       "ground-team": "Ground team",
       "k9-team": "K9 team",

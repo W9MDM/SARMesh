@@ -16,11 +16,10 @@ import {
   TAK_TEAM_COLOR_DEFAULT,
   TAK_TEAM_ROLE_DEFAULT,
   type TAKClientInfo,
+  type TakListedUnit,
   type TAKServerStatus,
   type TAKSettings,
-  type TakUnitStyle,
 } from '../shared/tak-types';
-import { getTrackerType } from '../shared/tracker-types';
 import { sanitizeLogMessage } from './log-service';
 import { type CertBundle, loadOrGenerateCerts, regenerateCerts } from './tak/certificate-manager';
 import { meshNodeToCot } from './tak/cot-converter';
@@ -252,9 +251,9 @@ export class TakServerManager extends EventEmitter {
   }
 
   /**
-   * Where the tracker list (the APRS roster) comes from. Each unit on it can
-   * carry its own TAK marker, team color and role, and when "only listed
-   * units" is on, nodes that are not on it are never sent.
+   * Where the tracker list (the APRS roster) comes from. Each unit on it is
+   * sent under its list callsign with its own team color and role, as a TAK
+   * contact; when "only listed units" is on, nodes not on it are never sent.
    */
   setListedUnitsSource(source: () => readonly AprsTrackedClient[]): void {
     this.listedUnitsSource = source;
@@ -277,16 +276,17 @@ export class TakServerManager extends EventEmitter {
    * or (with "only listed units" on) not on the tracker list or disabled there.
    */
   private cotFor(node: MeshNode, units: Map<number, AprsTrackedClient>): string | null {
-    const unit = units.get(node.node_id);
-    if (this.onlyListedUnits && !unit?.enabled) return null;
-    const style: TakUnitStyle | undefined = unit
+    const entry = units.get(node.node_id);
+    const listed = entry?.enabled ? entry : undefined;
+    if (this.onlyListedUnits && !listed) return null;
+    const unit: TakListedUnit | undefined = listed
       ? {
-          cotType: getTrackerType(unit.trackerType).cotType,
-          color: unit.takColor ?? TAK_TEAM_COLOR_DEFAULT,
-          role: unit.takRole ?? TAK_TEAM_ROLE_DEFAULT,
+          callsign: listed.callsign,
+          color: listed.takColor ?? TAK_TEAM_COLOR_DEFAULT,
+          role: listed.takRole ?? TAK_TEAM_ROLE_DEFAULT,
         }
       : undefined;
-    return meshNodeToCot(node, { staleMs: this.staleMs, style });
+    return meshNodeToCot(node, { staleMs: this.staleMs, unit });
   }
 
   /** Re-sends every cached node to every connected client. */

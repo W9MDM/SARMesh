@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
     "colTakColor": "warna TAK",
     "colTakRole": "peran TAK",
-    "takStyleHelp": "Type juga menetapkan penanda unit pada peta TAK. Warna TAK dan peran TAK menentukan warna dan peran tim di sana."
+    "takTeamHelp": "Warna TAK dan peran TAK menentukan warna dan peran tim unit pada peta TAK dan Kontak TAK."
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",

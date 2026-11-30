@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "“{{query}}”와 일치하는 추적 중인 무전기가 없습니다.",
     "colTakColor": "TAK 색상",
     "colTakRole": "TAK 역할",
-    "takStyleHelp": "유형은 또한 TAK 지도에서 유닛의 마커를 설정합니다. TAK 색상과 TAK 역할은 그곳에서 팀 색상과 역할을 설정합니다."
+    "takTeamHelp": "TAK 색상과 TAK 역할은 TAK 지도와 TAK 연락처에서 부대의 팀 색상과 역할을 설정합니다."
   },
   "inventoryPanel": {
     "title": "라디오 인벤토리",

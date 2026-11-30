@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok.",
     "colTakColor": "TAK rengi",
     "colTakRole": "TAK rolü",
-    "takStyleHelp": "Tip aynı zamanda birimin TAK haritalarındaki işaretini de belirler. TAK rengi ve TAK rolü, takımın rengini ve rolünü orada belirler."
+    "takTeamHelp": "TAK rengi ve TAK rolü, birimin TAK haritalarında ve TAK Kişilerinde takım rengini ve rolünü belirler."
   },
   "inventoryPanel": {
     "title": "Radyo Envanteri",

@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。",
     "colTakColor": "TAK 颜色",
     "colTakRole": "TAK角色",
-    "takStyleHelp": "类型还可以在 TAK 地图上设置单位的标记。 TAK 颜色和 TAK 角色在那里设置其团队颜色和角色。"
+    "takTeamHelp": "TAK 颜色和 TAK 角色设置 TAK 地图和 TAK 联系人中单位的团队颜色和角色。"
   },
   "inventoryPanel": {
     "title": "无线电库存",

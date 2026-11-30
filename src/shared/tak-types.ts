@@ -73,10 +73,25 @@ export function isTakTeamRole(value: unknown): value is TakTeamRole {
   return typeof value === 'string' && (TAK_TEAM_ROLES as readonly string[]).includes(value);
 }
 
-/** How one unit is drawn on TAK maps. */
-export interface TakUnitStyle {
-  /** CoT event type, e.g. `a-f-G-U-C`. */
-  cotType: string;
+/**
+ * CoT type sent for every unit: a friendly ground team member, the type TAK
+ * users send for themselves. With a team (`<__group>`), ATAK draws it as the
+ * team-colored role icon (ATAK-CIV Icon2525cIconAdapter.adapt2525cMarkerIcon).
+ */
+export const TAK_TEAM_MEMBER_COT_TYPE = 'a-f-G-U-C';
+
+/**
+ * Contact endpoint for a unit reached through this server. ATAK lists a unit
+ * in Contacts only when its `<contact>` has an endpoint
+ * (ATAK-CIV ContactListDetailHandler.toMarkerMetadata); this is ATAK's value
+ * for contacts relayed by a TAK server (ContactUtil.TAK_SERVER_CONNECTION_STRING).
+ */
+export const TAK_SERVER_CONTACT_ENDPOINT = '*:-1:stcp';
+
+/** A unit on the tracker list, as it appears on TAK maps and in Contacts. */
+export interface TakListedUnit {
+  /** The callsign from the tracker list. */
+  callsign: string;
   color: TakTeamColor;
   role: TakTeamRole;
 }

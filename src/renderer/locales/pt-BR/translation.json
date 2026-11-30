@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”.",
     "colTakColor": "Cor TAK",
     "colTakRole": "Função TAK",
-    "takStyleHelp": "O tipo também define o marcador da unidade nos mapas TAK. A cor TAK e a função TAK definem ali a cor e a função da equipe."
+    "takTeamHelp": "A cor TAK e a função TAK definem a cor e a função da equipe da unidade nos mapas TAK e nos Contatos TAK."
   },
   "inventoryPanel": {
     "title": "Inventário de Rádio",
