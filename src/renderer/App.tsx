@@ -4521,6 +4521,7 @@ function AppContent() {
                             <TakServerPanel
                               atakMessages={meshtasticRuntime.atakMessages}
                               capabilities={capabilities}
+                              meshtasticChannels={meshtasticRuntime.channels}
                             />
                           </Suspense>
                         </ErrorBoundary>

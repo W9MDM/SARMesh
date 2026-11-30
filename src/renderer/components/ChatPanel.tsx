@@ -3669,6 +3669,14 @@ function ChatPanel({
       {protocol === 'reticulum' && hasLxmfPaper ? (
         <ChatPaperScanControl sidecarRunning={reticulumStackLive} />
       ) : null}
+      {capabilities.dmSendsOnChatChannel && isDmMode && channel >= 0 ? (
+        <p className="mt-1 text-xs text-gray-400" data-testid="chat-dm-channel-note">
+          {t('chatPanel.dmChannelNote', {
+            index: channel,
+            name: channels.find((c) => c.index === channel)?.name ?? '',
+          })}
+        </p>
+      ) : null}
       <ChatComposer
         className="mt-1"
         protocol={protocol}

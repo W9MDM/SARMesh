@@ -8,10 +8,12 @@ import { MS_PER_MINUTE } from '@/renderer/lib/timeConstants';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
 import {
   isValidTakStaleMinutes,
+  parseTakChatChannel,
   resolveTakOnlyListedUnits,
   resolveTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
+  type TakChatChannel,
   type TAKSettings,
 } from '@/shared/tak-types';
 
@@ -59,9 +61,33 @@ function formatTimeAgo(ts: number, t: TFunction): string {
 interface Props {
   atakMessages?: Map<number, AtakMessage[]>;
   capabilities?: ProtocolCapabilities;
+  /** The Meshtastic radio's channels, for the TAK chat channel choices. */
+  meshtasticChannels?: readonly { index: number; name: string }[];
 }
 
-export default function TakServerPanel({ atakMessages, capabilities }: Props) {
+const CHAT_CHANNEL_OFF = 'off';
+/** Select value for a saved channel the radio no longer has. */
+const CHAT_CHANNEL_GONE = 'gone';
+
+/** Select value for a chosen chat channel. */
+function chatChannelValue(channel: TakChatChannel | null): string {
+  return channel ? String(channel.index) : CHAT_CHANNEL_OFF;
+}
+
+/** True when a chosen channel is no longer on the radio under the same index and name. */
+function chatChannelGone(
+  channel: TakChatChannel | null,
+  channels: readonly { index: number; name: string }[],
+): boolean {
+  if (!channel) return false;
+  return !channels.some((c) => c.index === channel.index && c.name === channel.name);
+}
+
+export default function TakServerPanel({
+  atakMessages,
+  capabilities,
+  meshtasticChannels = [],
+}: Props) {
   const { t } = useTranslation();
   const id = useId();
   const {
@@ -73,6 +99,7 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     start,
     stop,
     setStaleMinutes,
+    setChatChannels,
     generateDataPackage,
     regenerateCertificates,
   } = useTakServer();
@@ -130,7 +157,66 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     autoStart: localAutoStart,
     staleMinutes: staleValid ? staleNum : resolveTakStaleMinutes(settings.staleMinutes),
     onlyListedUnits: localOnlyListed,
+    chatDmChannel: parseTakChatChannel(settings.chatDmChannel),
+    chatGroupChannel: parseTakChatChannel(settings.chatGroupChannel),
   });
+
+  const chatDmChannel = parseTakChatChannel(settings.chatDmChannel);
+  const chatGroupChannel = parseTakChatChannel(settings.chatGroupChannel);
+
+  /** Saves a chat channel choice at once; the server keeps running. */
+  const chooseChatChannel = (kind: 'dm' | 'group', value: string) => {
+    const picked = meshtasticChannels.find((c) => String(c.index) === value);
+    const channel: TakChatChannel | null = picked
+      ? { index: picked.index, name: picked.name }
+      : null;
+    void (kind === 'dm'
+      ? setChatChannels(channel, chatGroupChannel)
+      : setChatChannels(chatDmChannel, channel));
+  };
+
+  const renderChatChannelSelect = (
+    kind: 'dm' | 'group',
+    chosen: TakChatChannel | null,
+    label: string,
+  ) => {
+    const selectId = `${id}-chat-${kind}`;
+    const gone = chatChannelGone(chosen, meshtasticChannels);
+    return (
+      <div>
+        <label htmlFor={selectId} className="mb-1 block text-xs text-gray-400">
+          {label}
+        </label>
+        <select
+          id={selectId}
+          aria-label={label}
+          value={gone ? CHAT_CHANNEL_GONE : chatChannelValue(chosen)}
+          onChange={(e) => {
+            chooseChatChannel(kind, e.target.value);
+          }}
+          disabled={isLoading}
+          className="bg-deep-black focus:border-brand-green w-full max-w-xs rounded border border-gray-600 px-2 py-1.5 text-sm text-gray-200 focus:outline-none disabled:opacity-50"
+        >
+          <option value={CHAT_CHANNEL_OFF}>{t('takServerPanel.chatChannelOff')}</option>
+          {chosen && gone ? (
+            <option value={CHAT_CHANNEL_GONE}>
+              {t('takServerPanel.chatChannelOption', { index: chosen.index, name: chosen.name })}
+            </option>
+          ) : null}
+          {meshtasticChannels.map((c) => (
+            <option key={c.index} value={String(c.index)}>
+              {t('takServerPanel.chatChannelOption', { index: c.index, name: c.name })}
+            </option>
+          ))}
+        </select>
+        {chosen && gone ? (
+          <p className="mt-1 text-xs text-red-400">
+            {t('takServerPanel.chatChannelGone', { index: chosen.index, name: chosen.name })}
+          </p>
+        ) : null}
+      </div>
+    );
+  };
 
   const handleStart = async () => {
     if (!portValid || !staleValid) return;
@@ -351,6 +437,20 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Chat channels */}
+      <div className="bg-secondary-dark space-y-3 rounded-lg p-4">
+        <h3 className="text-sm font-medium text-gray-300">
+          {t('takServerPanel.chatChannelsTitle')}
+        </h3>
+        <p className="text-xs text-gray-400">{t('takServerPanel.chatChannelsHelp')}</p>
+        {renderChatChannelSelect('dm', chatDmChannel, t('takServerPanel.chatDmChannelLabel'))}
+        {renderChatChannelSelect(
+          'group',
+          chatGroupChannel,
+          t('takServerPanel.chatGroupChannelLabel'),
+        )}
       </div>
 
       {/* Connected clients */}

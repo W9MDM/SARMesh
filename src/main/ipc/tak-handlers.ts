@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 
 import {
   isValidTakStaleMinutes,
+  parseTakChatChannel,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
   type TakChatResult,
@@ -83,6 +84,38 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
     } catch (err) {
       console.error(
         '[IPC] tak:setStaleMinutes failed:',
+        sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
+      );
+      throw err;
+    }
+  });
+
+  /**
+   * Sets the Meshtastic channels TAK chats go out on: `dm` for chats to one
+   * unit, `group` for All Chat Rooms chats. Null turns that kind of chat off.
+   */
+  ipcMain.handle('tak:setChatChannels', async (event, channels: unknown) => {
+    assertIpcSender(event, 'tak:setChatChannels');
+    try {
+      if (!channels || typeof channels !== 'object') {
+        throw new Error('tak:setChatChannels: channels must be an object');
+      }
+      const c = channels as Record<string, unknown>;
+      const dm = parseTakChatChannel(c.dm);
+      const group = parseTakChatChannel(c.group);
+      if ((c.dm != null && !dm) || (c.group != null && !group)) {
+        throw new Error(
+          'tak:setChatChannels: each channel must be null or a channel 0–7 with a name',
+        );
+      }
+      console.debug(
+        `[IPC] tak:setChatChannels dm=${dm ? dm.index : 'off'} group=${group ? group.index : 'off'}`,
+      );
+      const m = await ensureTakServerManager();
+      m.setChatChannels(dm, group);
+    } catch (err) {
+      console.error(
+        '[IPC] tak:setChatChannels failed:',
         sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
       );
       throw err;

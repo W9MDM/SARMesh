@@ -788,7 +788,8 @@
       "roomSessionExpired": "Relace místnosti vypršela — pro zveřejnění se znovu přihlaste.",
       "noSavedRoomCredential": "Žádné uložené heslo místnosti. Nejprve se přihlaste do místnosti."
     },
-    "hopCountFromSenderDistance": "Přibližná — aktuální vzdálenost tohoto uzlu. Zpráva nenahlásila vlastní počet hopů."
+    "hopCountFromSenderDistance": "Přibližná — aktuální vzdálenost tohoto uzlu. Zpráva nenahlásila vlastní počet hopů.",
+    "dmChannelNote": "DM se odesílají na kanálu {{index}}: {{name}}. Pro změnu otevřete jinou kartu kanálu a vraťte se k této DM."
   },
   "chatPayload": {
     "mention": "Zmínit {{label}}",
@@ -5205,7 +5206,14 @@
     "staleHelp": "Jak dlouho jednotka zůstane na mapách TAK poté, co byla naposledy slyšena. Počítá se jakýkoli paket z jednotky, nejen pozice. 720 = 12 hodin. Změna se projeví okamžitě, bez restartování serveru.",
     "staleError": "Doba nečinnosti musí být celý počet minut, {{min}}–{{max}}",
     "onlyListedUnits": "Posílejte pouze uvedené jednotky",
-    "onlyListedUnitsHelp": "Do TAK posílejte pouze jednotky na seznamu APRS trackerů (a tam zapnuté). Ostatní uzly RF a MQTT zůstávají mimo mapy TAK. Jednotka vyjmutá ze seznamu vypadne, jakmile vyprší její zastaralý čas."
+    "onlyListedUnitsHelp": "Do TAK posílejte pouze jednotky na seznamu APRS trackerů (a tam zapnuté). Ostatní uzly RF a MQTT zůstávají mimo mapy TAK. Jednotka vyjmutá ze seznamu vypadne, jakmile vyprší její zastaralý čas.",
+    "chatChannelsTitle": "Kanály chatu pro WinTAK / ATAK",
+    "chatChannelsHelp": "Chaty od uživatelů TAK se odesílají přes Meshtastic na kanálech níže. Chat jedné jednotce se posílá jako DM, který vidí jen tato jednotka. Chat All Chat Rooms se posílá jako veřejné vysílání, které vidí všichni na kanálu. Dokud je kanál Vypnuto, tyto chaty se neodesílají a uživatel TAK se dozví proč. Vlastní rádio SARMesh není v kontaktech TAK a nelze s ním chatovat.",
+    "chatDmChannelLabel": "Kanál DM (chaty jedné jednotce)",
+    "chatGroupChannelLabel": "Kanál skupinového chatu (All Chat Rooms, veřejné vysílání)",
+    "chatChannelOff": "Vypnuto",
+    "chatChannelOption": "Kanál {{index}}: {{name}}",
+    "chatChannelGone": "Kanál {{index}} ({{name}}) už v rádiu není. Vyberte kanál znovu."
   },
   "telemetryPanel": {
     "title": "Telemetrie",

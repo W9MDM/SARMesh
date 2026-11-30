@@ -768,7 +768,8 @@
       "roomSessionExpired": "Roomsessie verlopen — log opnieuw in om te posten.",
       "noSavedRoomCredential": "Geen opgeslagen ruimtewachtwoord. Log eerst in op de ruimte."
     },
-    "hopCountFromSenderDistance": "Bij benadering — de huidige afstand van dit knooppunt. Het bericht rapporteerde geen eigen hoptelling."
+    "hopCountFromSenderDistance": "Bij benadering — de huidige afstand van dit knooppunt. Het bericht rapporteerde geen eigen hoptelling.",
+    "dmChannelNote": "DM's gaan uit op kanaal {{index}}: {{name}}. Open een ander kanaaltabblad en kom terug naar deze DM om het te wijzigen."
   },
   "chatPayload": {
     "mention": "Vermeld {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Hoe lang een eenheid op TAK-kaarten blijft nadat deze voor het laatst is gehoord. Elk pakketje van de eenheid telt, niet alleen een positie. 720 = 12 uur. Een wijziging wordt in één keer doorgevoerd, zonder dat de server opnieuw wordt opgestart.",
     "staleError": "Verouderde tijd moet een geheel aantal minuten zijn, {{min}}–{{max}}",
     "onlyListedUnits": "Stuur alleen vermelde eenheden",
-    "onlyListedUnitsHelp": "Stuur alleen de eenheden die op de APRS-trackerlijst staan ​​(en daar ingeschakeld zijn) naar TAK. Andere RF- en MQTT-knooppunten blijven buiten TAK-kaarten. Een eenheid die van de lijst is gehaald, valt af als de oude tijd om is."
+    "onlyListedUnitsHelp": "Stuur alleen de eenheden die op de APRS-trackerlijst staan ​​(en daar ingeschakeld zijn) naar TAK. Andere RF- en MQTT-knooppunten blijven buiten TAK-kaarten. Een eenheid die van de lijst is gehaald, valt af als de oude tijd om is.",
+    "chatChannelsTitle": "Chatkanalen voor WinTAK / ATAK",
+    "chatChannelsHelp": "Chats van TAK-gebruikers gaan via Meshtastic uit op de kanalen hieronder. Een chat naar één eenheid gaat als DM die alleen die eenheid ziet. Een All Chat Rooms-chat gaat als openbare uitzending die iedereen op het kanaal ziet. Zolang een kanaal Uit staat, worden die chats niet verzonden en hoort de TAK-gebruiker waarom. De eigen radio van SARMesh staat niet in TAK-contacten en kan niet worden gechat.",
+    "chatDmChannelLabel": "DM-kanaal (chats naar één eenheid)",
+    "chatGroupChannelLabel": "Groepschatkanaal (All Chat Rooms, openbare uitzending)",
+    "chatChannelOff": "Uit",
+    "chatChannelOption": "Kanaal {{index}}: {{name}}",
+    "chatChannelGone": "Kanaal {{index}} ({{name}}) staat niet meer op de radio. Kies opnieuw een kanaal."
   },
   "telemetryPanel": {
     "title": "Telemetrie",

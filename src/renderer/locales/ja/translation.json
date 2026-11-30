@@ -768,7 +768,8 @@
       "roomSessionExpired": "ルームセッションの有効期限が切れました。再度ログインして投稿してください。",
       "noSavedRoomCredential": "保存されたルームのパスワードはありません。まずルームにログインします。"
     },
-    "hopCountFromSenderDistance": "概算—このノードの現在の距離。メッセージは独自のホップカウントを報告しませんでした。"
+    "hopCountFromSenderDistance": "概算—このノードの現在の距離。メッセージは独自のホップカウントを報告しませんでした。",
+    "dmChannelNote": "DM はチャンネル {{index}}: {{name}} で送信されます。変更するには、別のチャンネルタブを開いてからこの DM に戻ってください。"
   },
   "chatPayload": {
     "mention": "{{label}} について言及してください",
@@ -5163,7 +5164,14 @@
     "staleHelp": "ユニットが最後に聞こえてから TAK マップ上に留まる時間。位置だけでなく、ユニットからのパケットもカウントされます。 720 = 12 時間。変更はサーバーを再起動せずにすぐに適用されます。",
     "staleError": "失効時間は整数の分である必要があります ({{min}}–{{max}})",
     "onlyListedUnits": "リストされたユニットのみを送信する",
-    "onlyListedUnitsHelp": "APRS トラッカー リストにある (そしてそこでスイッチがオンになっている) ユニットのみを TAK に送信します。他の RF ノードと MQTT ノードは TAK マップから外れたままになります。リストから外されたユニットは、失効時間が経過すると削除されます。"
+    "onlyListedUnitsHelp": "APRS トラッカー リストにある (そしてそこでスイッチがオンになっている) ユニットのみを TAK に送信します。他の RF ノードと MQTT ノードは TAK マップから外れたままになります。リストから外されたユニットは、失効時間が経過すると削除されます。",
+    "chatChannelsTitle": "WinTAK / ATAK のチャットチャンネル",
+    "chatChannelsHelp": "TAK ユーザーのチャットは下のチャンネルで Meshtastic 経由で送信されます。1 つのユニット宛てのチャットは、そのユニットだけが見られる DM として送信されます。All Chat Rooms のチャットは、チャンネル上の全員が見られる公開ブロードキャストとして送信されます。チャンネルがオフの間はこれらのチャットは送信されず、TAK ユーザーに理由が通知されます。SARMesh 自身の無線機は TAK の連絡先に表示されず、チャットできません。",
+    "chatDmChannelLabel": "DM チャンネル（1 つのユニット宛てのチャット）",
+    "chatGroupChannelLabel": "グループチャットチャンネル（All Chat Rooms、公開ブロードキャスト）",
+    "chatChannelOff": "オフ",
+    "chatChannelOption": "チャンネル {{index}}: {{name}}",
+    "chatChannelGone": "チャンネル {{index}} ({{name}}) は無線機にもうありません。もう一度チャンネルを選んでください。"
   },
   "telemetryPanel": {
     "title": "テレメトリー",

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import type tls from 'tls';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
   app: { getPath: () => '/tmp/sarmesh-test' },
@@ -97,6 +97,16 @@ describe('buildTakNodeUpdate', () => {
 });
 
 describe('offerNodeToTak', () => {
+  // RF_NODE was heard at a fixed time; check it while it is still fresh, so
+  // the stale window does not depend on the day the test runs.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime((RF_NODE.last_heard + 60) * 1000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('does nothing when the TAK server was never started', () => {
     expect(() => {
       offerNodeToTak(null, RF_NODE);

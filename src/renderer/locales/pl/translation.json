@@ -806,7 +806,8 @@
       "roomSessionExpired": "Sesja w pokoju wygasła — zaloguj się ponownie, aby opublikować.",
       "noSavedRoomCredential": "Brak zapisanego hasła do pokoju. Najpierw zaloguj się do pokoju."
     },
-    "hopCountFromSenderDistance": "Przybliżona — aktualna odległość tego węzła. Wiadomość nie zgłosiła własnej liczby przeskoków."
+    "hopCountFromSenderDistance": "Przybliżona — aktualna odległość tego węzła. Wiadomość nie zgłosiła własnej liczby przeskoków.",
+    "dmChannelNote": "DM są wysyłane na kanale {{index}}: {{name}}. Aby zmienić, otwórz inną kartę kanału i wróć do tego DM."
   },
   "chatPayload": {
     "mention": "Wspomnij o {{label}}",
@@ -5245,7 +5246,14 @@
     "staleHelp": "Jak długo jednostka pozostaje na mapach TAK od chwili, gdy ją ostatni raz usłyszano. Liczy się każdy pakiet z jednostki, a nie tylko pozycja. 720 = 12 godzin. Zmiana zostanie zastosowana natychmiast, bez ponownego uruchamiania serwera.",
     "staleError": "Czas przestygnięcia musi być liczbą całkowitą minut, {{min}}–{{max}}",
     "onlyListedUnits": "Wysyłaj tylko wymienione jednostki",
-    "onlyListedUnitsHelp": "Wysyłaj do TAK tylko jednostki znajdujące się na liście trackerów APRS (i tam włączone). Inne węzły RF i MQTT pozostają poza mapami TAK. Jednostka usunięta z listy odpada, gdy upłynie jej czas przestarzały."
+    "onlyListedUnitsHelp": "Wysyłaj do TAK tylko jednostki znajdujące się na liście trackerów APRS (i tam włączone). Inne węzły RF i MQTT pozostają poza mapami TAK. Jednostka usunięta z listy odpada, gdy upłynie jej czas przestarzały.",
+    "chatChannelsTitle": "Kanały czatu dla WinTAK / ATAK",
+    "chatChannelsHelp": "Czaty od użytkowników TAK są wysyłane przez Meshtastic na kanałach poniżej. Czat do jednej jednostki idzie jako DM, który widzi tylko ta jednostka. Czat All Chat Rooms idzie jako publiczna transmisja widoczna dla wszystkich na kanale. Gdy kanał jest Wyłączony, takie czaty nie są wysyłane, a użytkownik TAK dostaje powód. Własne radio SARMesh nie jest w Kontaktach TAK i nie można z nim czatować.",
+    "chatDmChannelLabel": "Kanał DM (czaty do jednej jednostki)",
+    "chatGroupChannelLabel": "Kanał czatu grupowego (All Chat Rooms, publiczna transmisja)",
+    "chatChannelOff": "Wyłączony",
+    "chatChannelOption": "Kanał {{index}}: {{name}}",
+    "chatChannelGone": "Kanału {{index}} ({{name}}) nie ma już w radiu. Wybierz kanał ponownie."
   },
   "telemetryPanel": {
     "title": "Telemetria",

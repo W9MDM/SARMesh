@@ -768,7 +768,8 @@
       "roomSessionExpired": "Oda oturumunun süresi doldu — yayınlamak için tekrar giriş yapın.",
       "noSavedRoomCredential": "Kaydedilmiş oda şifresi yok. Önce odaya giriş yapın."
     },
-    "hopCountFromSenderDistance": "Yaklaşık — bu düğümün mevcut mesafesi. Mesaj kendi atlama sayısını bildirmedi."
+    "hopCountFromSenderDistance": "Yaklaşık — bu düğümün mevcut mesafesi. Mesaj kendi atlama sayısını bildirmedi.",
+    "dmChannelNote": "DM'ler kanal {{index}}: {{name}} üzerinden gider. Değiştirmek için başka bir kanal sekmesi açın, sonra bu DM'ye dönün."
   },
   "chatPayload": {
     "mention": "{{label}}'dan bahsedin",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Bir birimin son duyulmasının ardından TAK haritalarında ne kadar süre kalacağı. Yalnızca konum değil, birimden gelen her paket sayılır. 720 = 12 saat. Değişiklik, sunucuyu yeniden başlatmaya gerek kalmadan hemen uygulanır.",
     "staleError": "Eski süre tam sayıda dakika olmalıdır, {{min}}–{{max}}",
     "onlyListedUnits": "Yalnızca listelenen birimleri gönder",
-    "onlyListedUnitsHelp": "Yalnızca APRS takip listesindeki (ve orada açık olan) birimleri TAK'a gönderin. Diğer RF ve MQTT düğümleri TAK haritalarının dışında kalır. Listeden çıkarılan bir birim, eski süresi bittiğinde listeden düşer."
+    "onlyListedUnitsHelp": "Yalnızca APRS takip listesindeki (ve orada açık olan) birimleri TAK'a gönderin. Diğer RF ve MQTT düğümleri TAK haritalarının dışında kalır. Listeden çıkarılan bir birim, eski süresi bittiğinde listeden düşer.",
+    "chatChannelsTitle": "WinTAK / ATAK sohbet kanalları",
+    "chatChannelsHelp": "TAK kullanıcılarından gelen sohbetler aşağıdaki kanallarda Meshtastic üzerinden gönderilir. Tek bir birime sohbet, yalnızca o birimin gördüğü bir DM olarak gönderilir. All Chat Rooms sohbeti, kanaldaki herkesin gördüğü herkese açık yayın olarak gönderilir. Bir kanal Kapalı iken bu sohbetler gönderilmez ve TAK kullanıcısına nedeni bildirilir. SARMesh'in kendi telsizi TAK Kişilerinde yer almaz ve onunla sohbet edilemez.",
+    "chatDmChannelLabel": "DM kanalı (tek birime sohbetler)",
+    "chatGroupChannelLabel": "Grup sohbet kanalı (All Chat Rooms, herkese açık yayın)",
+    "chatChannelOff": "Kapalı",
+    "chatChannelOption": "Kanal {{index}}: {{name}}",
+    "chatChannelGone": "Kanal {{index}} ({{name}}) artık telsizde yok. Yeniden bir kanal seçin."
   },
   "telemetryPanel": {
     "title": "Telemetri",

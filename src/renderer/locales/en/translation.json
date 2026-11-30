@@ -768,7 +768,8 @@
       "tooLargeForPropagation": "Voice message is larger than the propagation-node limit. It will deliver only when the recipient is online. Shorten it to store it for offline delivery.",
       "directOnlyBadge": "Direct only — too large for offline storage"
     },
-    "hopCountFromSenderDistance": "Approximate — this node's current distance. The message did not report its own hop count."
+    "hopCountFromSenderDistance": "Approximate — this node's current distance. The message did not report its own hop count.",
+    "dmChannelNote": "DMs go out on Ch {{index}}: {{name}}. To change it, open another channel tab, then come back to this DM."
   },
   "chatPayload": {
     "mention": "Mention {{label}}",
@@ -5822,7 +5823,14 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Payload not recognized as a TAK packet"
+    "atakUndecodable": "Payload not recognized as a TAK packet",
+    "chatChannelsTitle": "Chat channels for WinTAK / ATAK",
+    "chatChannelsHelp": "Chats from TAK users go out over Meshtastic on the channels below. A chat to one unit is sent as a DM that only that unit sees. An All Chat Rooms chat is sent as a public broadcast that everyone on the channel sees. While a channel is Off, those chats are not sent and the TAK user is told why. SARMesh's own radio is left out of TAK Contacts and cannot be chatted with.",
+    "chatDmChannelLabel": "DM channel (chats to one unit)",
+    "chatGroupChannelLabel": "Group chat channel (All Chat Rooms, public broadcast)",
+    "chatChannelOff": "Off",
+    "chatChannelOption": "Ch {{index}}: {{name}}",
+    "chatChannelGone": "Channel {{index}} ({{name}}) is no longer on the radio. Choose a channel again."
   },
   "telemetryPanel": {
     "title": "Telemetry",

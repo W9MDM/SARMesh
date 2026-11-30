@@ -511,6 +511,44 @@ describe('ChatPanel accessibility', () => {
     },
   );
 
+  it('names the channel a Meshtastic DM goes out on, and only for Meshtastic', async () => {
+    const channels = [
+      { index: 0, name: 'LongFast' },
+      { index: 2, name: 'SAR' },
+    ];
+    const { rerender } = render(
+      <ToastProvider>
+        <ChatPanel
+          {...defaultProps}
+          protocol="meshtastic"
+          channels={channels}
+          myNodeNum={1}
+          ownNodeIds={[1]}
+          initialDmTarget={2}
+        />
+      </ToastProvider>,
+    );
+    const note = await screen.findByTestId('chat-dm-channel-note');
+    expect(note.textContent).toMatch(/^DMs go out on Ch 0: LongFast\./);
+
+    rerender(
+      <ToastProvider>
+        <ChatPanel
+          {...defaultProps}
+          protocol="reticulum"
+          dmOnlyChat
+          channels={channels}
+          myNodeNum={1}
+          ownNodeIds={[1]}
+          initialDmTarget={2}
+        />
+      </ToastProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.queryByTestId('chat-dm-channel-note')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows Reticulum RF/TCP/network transport badges for incoming messages', async () => {
     const { rerender } = render(
       <ToastProvider>

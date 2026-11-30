@@ -24,6 +24,12 @@ export interface CotOptions {
    * its radio short name as a Cyan team member, on the map only.
    */
   unit?: TakListedUnit;
+  /**
+   * False keeps a listed unit out of TAK Contacts (no contact endpoint) while
+   * it stays on the map under its list callsign: used for SARMesh's own radio,
+   * which cannot be chatted with.
+   */
+  inContacts?: boolean;
 }
 
 /**
@@ -60,7 +66,8 @@ export function meshNodeToCot(node: MeshNode, options: CotOptions = {}): string 
   const battery = node.battery ?? 0;
   const color = escapeXml(unit?.color ?? TAK_TEAM_COLOR_DEFAULT);
   const role = escapeXml(unit?.role ?? TAK_TEAM_ROLE_DEFAULT);
-  const endpoint = unit ? ` endpoint="${TAK_SERVER_CONTACT_ENDPOINT}"` : '';
+  const endpoint =
+    unit && options.inContacts !== false ? ` endpoint="${TAK_SERVER_CONTACT_ENDPOINT}"` : '';
 
   return (
     `<?xml version="1.0" encoding="UTF-8"?>` +

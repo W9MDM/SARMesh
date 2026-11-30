@@ -768,7 +768,8 @@
       "roomSessionExpired": "Sesi ruangan kedaluwarsa — masuk lagi untuk memposting.",
       "noSavedRoomCredential": "Tidak ada kata sandi ruangan yang disimpan. Masuk ke ruangan terlebih dahulu."
     },
-    "hopCountFromSenderDistance": "Perkiraan — jarak simpul ini saat ini. Pesan tidak melaporkan jumlah hop-nya sendiri."
+    "hopCountFromSenderDistance": "Perkiraan — jarak simpul ini saat ini. Pesan tidak melaporkan jumlah hop-nya sendiri.",
+    "dmChannelNote": "DM dikirim di kanal {{index}}: {{name}}. Untuk mengubahnya, buka tab kanal lain, lalu kembali ke DM ini."
   },
   "chatPayload": {
     "mention": "Sebutkan {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Berapa lama suatu unit bertahan di peta TAK setelah terakhir kali didengar. Paket apa pun dari unit itu penting, bukan hanya posisinya. 720 = 12 jam. Perubahan berlaku sekaligus, tanpa me-restart server.",
     "staleError": "Waktu basi harus dalam jumlah menit, {{min}}–{{max}}",
     "onlyListedUnits": "Hanya kirim unit yang terdaftar",
-    "onlyListedUnitsHelp": "Kirim hanya unit pada daftar pelacak APRS (dan diaktifkan di sana) ke TAK. Node RF dan MQTT lainnya tidak termasuk dalam peta TAK. Unit yang diambil dari daftar akan hilang ketika waktu basi habis."
+    "onlyListedUnitsHelp": "Kirim hanya unit pada daftar pelacak APRS (dan diaktifkan di sana) ke TAK. Node RF dan MQTT lainnya tidak termasuk dalam peta TAK. Unit yang diambil dari daftar akan hilang ketika waktu basi habis.",
+    "chatChannelsTitle": "Kanal chat untuk WinTAK / ATAK",
+    "chatChannelsHelp": "Chat dari pengguna TAK dikirim lewat Meshtastic pada kanal di bawah. Chat ke satu unit dikirim sebagai DM yang hanya dilihat unit itu. Chat All Chat Rooms dikirim sebagai siaran publik yang dilihat semua orang di kanal. Selama kanal Mati, chat itu tidak dikirim dan pengguna TAK diberi tahu alasannya. Radio milik SARMesh sendiri tidak ada di Kontak TAK dan tidak bisa diajak chat.",
+    "chatDmChannelLabel": "Kanal DM (chat ke satu unit)",
+    "chatGroupChannelLabel": "Kanal chat grup (All Chat Rooms, siaran publik)",
+    "chatChannelOff": "Mati",
+    "chatChannelOption": "Kanal {{index}}: {{name}}",
+    "chatChannelGone": "Kanal {{index}} ({{name}}) sudah tidak ada di radio. Pilih kanal lagi."
   },
   "telemetryPanel": {
     "title": "Telemetri",

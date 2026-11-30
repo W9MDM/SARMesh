@@ -13,6 +13,8 @@ import {
 
 const RF_UNIT = 1111;
 const MQTT_UNIT = 3333;
+const DM_CHANNEL = { index: 2, name: 'SAR' };
+const GROUP_CHANNEL = { index: 1, name: 'Teams' };
 
 function node(id: number, extra: Partial<MeshNode>): MeshNode {
   return {
@@ -62,6 +64,11 @@ describe('useTakChatBridge', () => {
         [RF_UNIT, node(RF_UNIT, { source: 'rf', heard_via_mqtt_only: false })],
         [MQTT_UNIT, node(MQTT_UNIT, { source: 'mqtt', heard_via_mqtt_only: true })],
       ]),
+      channels: [
+        { index: 0, name: 'LongFast' },
+        { index: 1, name: 'Teams' },
+        { index: 2, name: 'SAR' },
+      ],
       sendMessage: vi.fn(() => nextTempId++),
       onOutboundStatus: vi.fn((l: (e: StatusUpdateEvent) => void) => {
         statusListener = l;
@@ -78,7 +85,16 @@ describe('useTakChatBridge', () => {
 
   const chat = (nodeId: number, text: string): TakChatToMesh => ({
     requestId: `req-${nodeId}`,
+    kind: 'dm',
     nodeId,
+    channel: DM_CHANNEL,
+    senderCallsign: 'CP-SMITH',
+    text,
+  });
+  const groupChat = (text: string): TakChatToMesh => ({
+    requestId: 'req-group',
+    kind: 'group',
+    channel: GROUP_CHANNEL,
     senderCallsign: 'CP-SMITH',
     text,
   });
@@ -90,14 +106,14 @@ describe('useTakChatBridge', () => {
     expect(setChatBridge).toHaveBeenCalledWith([0xabc, 0xdef]);
   });
 
-  it('sends a chat to an RF unit as a direct message and reports the radio ack', () => {
+  it('sends a chat to an RF unit as a DM on the chosen DM channel and reports the radio ack', () => {
     renderHook(() => {
       useTakChatBridge(runtime);
     });
     act(() => {
       chatHandler!(chat(RF_UNIT, 'Hold'));
     });
-    expect(runtime.sendMessage).toHaveBeenCalledWith('CP-SMITH: Hold', 0, RF_UNIT, undefined, {
+    expect(runtime.sendMessage).toHaveBeenCalledWith('CP-SMITH: Hold', 2, RF_UNIT, undefined, {
       mqttOnly: false,
     });
     act(() => {
@@ -128,6 +144,65 @@ describe('useTakChatBridge', () => {
       }
     });
     expect(results).toEqual([{ requestId: `req-${MQTT_UNIT}`, ok: true }]);
+  });
+
+  it('sends an All Chat Rooms chat as a broadcast on the group channel, never channel 0', () => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(groupChat('All teams hold'));
+    });
+    expect(runtime.sendMessage).toHaveBeenCalledWith(
+      'CP-SMITH: All teams hold',
+      1,
+      undefined,
+      undefined,
+      { mqttOnly: false },
+    );
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'device', status: 'acked' });
+    });
+    expect(results).toEqual([{ requestId: 'req-group', ok: true }]);
+  });
+
+  it.each([
+    ['the radio', 0xabc],
+    ['the MQTT node', 0xdef],
+  ])("refuses a DM to SARMesh's own node (%s)", (_label, own) => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(own, 'Hold'));
+    });
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+    expect(results).toEqual([
+      { requestId: `req-${own}`, ok: false, error: "this is SARMesh's own radio" },
+    ]);
+  });
+
+  it('refuses when the chosen channel was removed or renamed on the radio', () => {
+    runtime.channels = [
+      { index: 0, name: 'LongFast' },
+      { index: 2, name: 'Other' },
+    ];
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+      chatHandler!(groupChat('All teams hold'));
+    });
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+    expect(results).toEqual([
+      {
+        requestId: `req-${RF_UNIT}`,
+        ok: false,
+        error: "channel 2 has changed; choose it again in SARMesh's TAK tab",
+      },
+      { requestId: 'req-group', ok: false, error: 'channel 1 is not set up on the radio' },
+    ]);
   });
 
   it('reports a failed radio send with its reason', () => {
@@ -203,7 +278,9 @@ describe('useTakChatBridge', () => {
       useTakChatBridge(runtime);
     });
     act(() => {
-      chatHandler!({ requestId: 'x', nodeId: -1, senderCallsign: 'CP', text: 'hi' });
+      chatHandler!({ ...chat(RF_UNIT, 'hi'), nodeId: -1 });
+      chatHandler!({ ...chat(RF_UNIT, 'hi'), channel: { index: 9, name: 'x' } });
+      chatHandler!({ ...groupChat('hi'), nodeId: RF_UNIT });
     });
     expect(runtime.sendMessage).not.toHaveBeenCalled();
     unmount();

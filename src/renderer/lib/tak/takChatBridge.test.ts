@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkTakChatChannel,
   isTakChatToMesh,
   planTakChatParts,
   routeTakChat,
@@ -117,12 +118,50 @@ describe('TakChatResultTracker', () => {
 });
 
 describe('isTakChatToMesh', () => {
-  it('accepts a well-formed request and rejects others', () => {
-    const ok = { requestId: 'r', nodeId: 1111, senderCallsign: 'CP', text: 'hi' };
+  const channel = { index: 2, name: 'SAR' };
+  it('accepts a well-formed DM request and rejects others', () => {
+    const ok = {
+      requestId: 'r',
+      kind: 'dm',
+      nodeId: 1111,
+      channel,
+      senderCallsign: 'CP',
+      text: 'hi',
+    };
     expect(isTakChatToMesh(ok)).toBe(true);
     expect(isTakChatToMesh({ ...ok, nodeId: 0 })).toBe(false);
     expect(isTakChatToMesh({ ...ok, nodeId: 1.5 })).toBe(false);
+    expect(isTakChatToMesh({ ...ok, nodeId: 0xffffffff })).toBe(false);
     expect(isTakChatToMesh({ ...ok, text: 5 })).toBe(false);
+    expect(isTakChatToMesh({ ...ok, kind: 'other' })).toBe(false);
+    expect(isTakChatToMesh({ ...ok, channel: undefined })).toBe(false);
+    expect(isTakChatToMesh({ ...ok, channel: { index: 8, name: 'x' } })).toBe(false);
     expect(isTakChatToMesh(null)).toBe(false);
+  });
+
+  it('accepts a group request only without a node', () => {
+    const ok = { requestId: 'r', kind: 'group', channel, senderCallsign: 'CP', text: 'hi' };
+    expect(isTakChatToMesh(ok)).toBe(true);
+    expect(isTakChatToMesh({ ...ok, nodeId: 1111 })).toBe(false);
+  });
+});
+
+describe('checkTakChatChannel', () => {
+  const channels = [
+    { index: 0, name: 'LongFast' },
+    { index: 2, name: 'SAR' },
+  ];
+  it('passes when the channel is still on the radio under the same name', () => {
+    expect(checkTakChatChannel({ index: 2, name: 'SAR' }, channels)).toEqual({ ok: true });
+  });
+  it('refuses a missing or renamed channel', () => {
+    expect(checkTakChatChannel({ index: 1, name: 'Teams' }, channels)).toEqual({
+      ok: false,
+      error: 'channel 1 is not set up on the radio',
+    });
+    expect(checkTakChatChannel({ index: 0, name: 'SAR' }, channels)).toEqual({
+      ok: false,
+      error: "channel 0 has changed; choose it again in SARMesh's TAK tab",
+    });
   });
 });

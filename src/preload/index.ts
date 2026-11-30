@@ -59,6 +59,7 @@ import type {
 } from '../shared/reticulum-types';
 import { throwIfReticulumProxyIpcError } from '../shared/reticulumProxyIpcError';
 import type {
+  TakChatChannel,
   TakChatResult,
   TakChatToMesh,
   TAKClientInfo,
@@ -1259,6 +1260,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getSettings: (): Promise<TAKSettings | null> => ipcRenderer.invoke('tak:getSettings'),
     setStaleMinutes: (minutes: number): Promise<void> =>
       ipcRenderer.invoke('tak:setStaleMinutes', minutes),
+    setChatChannels: (channels: {
+      dm: TakChatChannel | null;
+      group: TakChatChannel | null;
+    }): Promise<void> => ipcRenderer.invoke('tak:setChatChannels', channels),
     getConnectedClients: (): Promise<TAKClientInfo[]> =>
       ipcRenderer.invoke('tak:getConnectedClients'),
     generateDataPackage: (): Promise<void> => ipcRenderer.invoke('tak:generateDataPackage'),

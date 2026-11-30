@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { TakChatResult, TakChatToMesh } from '@/shared/tak-types';
 
 import {
+  checkTakChatChannel,
   isTakChatToMesh,
   planTakChatParts,
   routeTakChat,
@@ -20,6 +21,8 @@ export interface TakChatBridgeRuntime {
   mqttStatus: string;
   virtualNodeId?: number | null;
   nodes: ReadonlyMap<number, MeshNode>;
+  /** The radio's channels now, to check the channel chosen in the TAK tab. */
+  channels: readonly { index: number; name: string }[];
   sendMessage: (
     text: string,
     channel?: number,
@@ -33,9 +36,10 @@ export interface TakChatBridgeRuntime {
 const RADIO_UP: ReadonlySet<DeviceState['status']> = new Set(['connected', 'configured', 'stale']);
 
 /**
- * Sends chats from TAK users (WinTAK, ATAK) to listed units over Meshtastic,
- * as a direct message to the unit's node, and reports each result back to the
- * TAK server. Mount once, from App.
+ * Sends chats from TAK users (WinTAK, ATAK) over Meshtastic on the channel
+ * chosen in the TAK tab: a chat to a listed unit as a direct message to the
+ * unit's node, an All Chat Rooms chat as a public broadcast on the group
+ * channel. Reports each result back to the TAK server. Mount once, from App.
  */
 export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
   const runtimeRef = useRef(runtime);
@@ -89,12 +93,25 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
         fail(plan.error);
         return;
       }
-      const node = rt.nodes.get(request.nodeId);
+      const destination = request.kind === 'dm' ? request.nodeId : undefined;
+      if (
+        destination !== undefined &&
+        (destination === rt.state.myNodeNum || destination === (rt.virtualNodeId ?? 0))
+      ) {
+        fail("this is SARMesh's own radio");
+        return;
+      }
+      const channelCheck = checkTakChatChannel(request.channel, rt.channels);
+      if (!channelCheck.ok) {
+        fail(channelCheck.error);
+        return;
+      }
+      const node = destination === undefined ? undefined : rt.nodes.get(destination);
       const route = routeTakChat({
         hasDevice: RADIO_UP.has(rt.state.status) && rt.state.connectionType != null,
         mqttConnected: rt.mqttStatus === 'connected',
-        // Session flag when known, else the stored source.
-        unitMqttOnly: node?.heard_via_mqtt_only ?? node?.source === 'mqtt',
+        // Session flag when known, else the stored source. A broadcast has no unit.
+        unitMqttOnly: node !== undefined && (node.heard_via_mqtt_only ?? node.source === 'mqtt'),
       });
       if (!route.ok) {
         fail(route.error);
@@ -104,7 +121,9 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
       try {
         for (const part of plan.parts) {
           tempIds.push(
-            rt.sendMessage(part, 0, request.nodeId, undefined, { mqttOnly: route.mqttOnly }),
+            rt.sendMessage(part, request.channel.index, destination, undefined, {
+              mqttOnly: route.mqttOnly,
+            }),
           );
         }
       } catch (err) {

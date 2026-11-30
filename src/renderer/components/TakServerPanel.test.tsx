@@ -55,7 +55,73 @@ describe('TakServerPanel', () => {
       autoStart: false,
       staleMinutes: 720,
       onlyListedUnits: true,
+      chatDmChannel: null,
+      chatGroupChannel: null,
     });
+  });
+
+  const CHANNELS = [
+    { index: 0, name: 'LongFast' },
+    { index: 1, name: 'Teams' },
+    { index: 2, name: 'SAR' },
+  ];
+
+  it('has both chat channels Off until chosen, and saves each choice at once', async () => {
+    const user = userEvent.setup();
+    render(<TakServerPanel meshtasticChannels={CHANNELS} />);
+    await act(async () => {});
+    const dm = screen.getByRole('combobox', { name: /DM channel/i });
+    const group = screen.getByRole('combobox', { name: /group chat channel/i });
+    expect(dm).toHaveValue('off');
+    expect(group).toHaveValue('off');
+    expect(screen.getAllByRole('option', { name: 'Ch 2: SAR' })).toHaveLength(2);
+
+    await user.selectOptions(dm, 'Ch 2: SAR');
+    expect(window.electronAPI.tak.setChatChannels).toHaveBeenLastCalledWith({
+      dm: { index: 2, name: 'SAR' },
+      group: null,
+    });
+    await user.selectOptions(group, 'Ch 1: Teams');
+    expect(window.electronAPI.tak.setChatChannels).toHaveBeenLastCalledWith({
+      dm: { index: 2, name: 'SAR' },
+      group: { index: 1, name: 'Teams' },
+    });
+    expect(dm).toHaveValue('2');
+    expect(group).toHaveValue('1');
+
+    // Starting the server keeps the chosen channels.
+    await user.click(screen.getByRole('button', { name: /start server/i }));
+    expect(window.electronAPI.tak.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        chatDmChannel: { index: 2, name: 'SAR' },
+        chatGroupChannel: { index: 1, name: 'Teams' },
+      }),
+    );
+
+    await user.selectOptions(group, 'Off');
+    expect(window.electronAPI.tak.setChatChannels).toHaveBeenLastCalledWith({
+      dm: { index: 2, name: 'SAR' },
+      group: null,
+    });
+  });
+
+  it('shows a saved channel the radio no longer has, and asks for a new choice', async () => {
+    vi.mocked(window.electronAPI.tak.getSettings).mockResolvedValueOnce({
+      enabled: true,
+      port: 8089,
+      serverName: 'sarmesh',
+      requireClientCert: true,
+      autoStart: false,
+      chatDmChannel: { index: 2, name: 'OldName' },
+      chatGroupChannel: { index: 1, name: 'Teams' },
+    });
+    render(<TakServerPanel meshtasticChannels={CHANNELS} />);
+    await act(async () => {});
+    expect(screen.getByRole('combobox', { name: /DM channel/i })).toHaveValue('gone');
+    expect(screen.getByRole('combobox', { name: /group chat channel/i })).toHaveValue('1');
+    expect(
+      screen.getByText('Channel 2 (OldName) is no longer on the radio. Choose a channel again.'),
+    ).toBeInTheDocument();
   });
 
   it('sends only listed units by default and can send every unit instead', async () => {
@@ -180,7 +246,9 @@ describe('TakServerPanel', () => {
   });
 
   it('has no axe accessibility violations', async () => {
-    const { container } = render(<TakServerPanel />);
+    const { container } = render(
+      <TakServerPanel meshtasticChannels={[{ index: 1, name: 'Teams' }]} />,
+    );
     await act(async () => {});
     hydrateAxeThemeColors(container);
     const results = await axe(container);

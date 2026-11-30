@@ -9,12 +9,14 @@ import type { MeshNode } from '../renderer/lib/types';
 import type { AprsTrackedClient } from '../shared/aprs-types';
 import {
   isValidTakStaleMinutes,
+  parseTakChatChannel,
   resolveTakOnlyListedUnits,
   resolveTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
   TAK_TEAM_COLOR_DEFAULT,
   TAK_TEAM_ROLE_DEFAULT,
+  type TakChatChannel,
   type TakChatResult,
   type TakChatToMesh,
   type TAKClientInfo,
@@ -48,7 +50,8 @@ interface ConnectedClient {
 
 /** A TAK chat handed to the app window, waiting for its send result. */
 interface PendingTakChat {
-  nodeId: number;
+  /** The unit a direct message went to; missing for an All Chat Rooms chat. */
+  nodeId?: number;
   senderUid: string;
   senderCallsign: string;
   timer: ReturnType<typeof setTimeout>;
@@ -68,6 +71,9 @@ const TAK_CHAT_PENDING_MS = 10 * 60_000;
 export const TAK_REPLY_MAX_AGE_MS = 10 * 60_000;
 /** Start of the text of a status chat SARMesh sends to a TAK user. */
 export const TAK_CHAT_STATUS_PREFIX = '[SARMesh] ';
+/** Sender of status chats about All Chat Rooms chats, which no unit sent. */
+const TAK_STATUS_SENDER_UID = 'SARMesh-TAK-Server';
+const TAK_STATUS_SENDER_CALLSIGN = 'SARMesh';
 
 const NODE_CACHE_MAX_SIZE = 2000;
 /** Local ATAK/iTAK connections; cap prevents unbounded TLS client growth. */
@@ -121,6 +127,10 @@ export class TakServerManager extends EventEmitter {
   private pendingChats = new Map<string, PendingTakChat>();
   /** For each unit, the TAK user who last sent it a chat. */
   private lastChatPeer = new Map<number, TakChatPeer>();
+  /** Channel a TAK chat to one unit goes out on (as a DM); null: not chosen. */
+  private chatDmChannel: TakChatChannel | null = null;
+  /** Channel an All Chat Rooms chat goes out on (as a broadcast); null: not chosen. */
+  private chatGroupChannel: TakChatChannel | null = null;
 
   private get staleMs(): number {
     return this.staleMinutes * MS_PER_MINUTE;
@@ -145,10 +155,14 @@ export class TakServerManager extends EventEmitter {
 
     this.staleMinutes = resolveTakStaleMinutes(settings.staleMinutes);
     this.onlyListedUnits = resolveTakOnlyListedUnits(settings.onlyListedUnits);
+    this.chatDmChannel = parseTakChatChannel(settings.chatDmChannel);
+    this.chatGroupChannel = parseTakChatChannel(settings.chatGroupChannel);
     this.settings = {
       ...settings,
       staleMinutes: this.staleMinutes,
       onlyListedUnits: this.onlyListedUnits,
+      chatDmChannel: this.chatDmChannel,
+      chatGroupChannel: this.chatGroupChannel,
     };
     fs.writeFileSync(this.settingsPath, JSON.stringify(this.settings, null, 2));
 
@@ -265,6 +279,27 @@ export class TakServerManager extends EventEmitter {
     return this.staleMinutes;
   }
 
+  /**
+   * Sets the channels TAK chats go out on: `dm` for a chat to one unit (sent
+   * as a direct message), `group` for an All Chat Rooms chat (sent as a public
+   * broadcast). Null turns that kind of chat off. Takes effect at once and is
+   * saved with the other TAK settings.
+   */
+  setChatChannels(dm: TakChatChannel | null, group: TakChatChannel | null): void {
+    this.chatDmChannel = dm ? parseTakChatChannel(dm) : null;
+    this.chatGroupChannel = group ? parseTakChatChannel(group) : null;
+    const update = { chatDmChannel: this.chatDmChannel, chatGroupChannel: this.chatGroupChannel };
+    if (this.settings) this.settings = { ...this.settings, ...update };
+    const saved = this.getSavedSettings();
+    if (saved) {
+      fs.writeFileSync(this.settingsPath, JSON.stringify({ ...saved, ...update }, null, 2));
+    }
+  }
+
+  getChatChannels(): { dm: TakChatChannel | null; group: TakChatChannel | null } {
+    return { dm: this.chatDmChannel, group: this.chatGroupChannel };
+  }
+
   private startResendTimer(): void {
     this.stopResendTimer();
     this.resendTimer = setInterval(() => {
@@ -333,7 +368,12 @@ export class TakServerManager extends EventEmitter {
           role: listed.takRole ?? TAK_TEAM_ROLE_DEFAULT,
         }
       : undefined;
-    return meshNodeToCot(node, { staleMs: this.staleMs, unit });
+    return meshNodeToCot(node, {
+      staleMs: this.staleMs,
+      unit,
+      // SARMesh's own radio stays on the map but out of Contacts: it cannot be chatted with.
+      inContacts: !this.selfNodeIds.has(node.node_id),
+    });
   }
 
   /** Re-sends every cached node to every connected client. */
@@ -559,19 +599,30 @@ export class TakServerManager extends EventEmitter {
   }
 
   /**
-   * A chat from a TAK user. Only a one-to-one chat to a unit that is on the
-   * tracker list and switched on there goes to the mesh; room and group chats
-   * never do. When it cannot be sent, the sender gets a chat back from the
-   * unit saying why.
+   * A chat from a TAK user. A one-to-one chat to a unit that is on the
+   * tracker list and switched on there goes to the mesh as a direct message
+   * on the DM channel chosen in the TAK tab; an All Chat Rooms chat goes out
+   * as a public broadcast on the chosen group channel. Chats to other rooms,
+   * groups or TAK users never go to the mesh. When a chat cannot be sent, the
+   * sender gets a chat back saying why.
    */
   private handleChatFromTak(client: ConnectedClient, chat: GeoChatIn): void {
     client.uid ??= chat.senderUid;
     client.callsign ??= chat.senderCallsign;
+    const peer: TakChatPeer = { uid: chat.senderUid, callsign: chat.senderCallsign };
+    if (chat.recipientUid === ALL_CHAT_ROOMS) {
+      this.handleGroupChatFromTak(chat, peer);
+      return;
+    }
     const match = MESH_UID_RE.exec(chat.recipientUid);
     if (!match) return;
     const nodeId = Number(match[1]);
-    const peer: TakChatPeer = { uid: chat.senderUid, callsign: chat.senderCallsign };
 
+    if (this.selfNodeIds.has(nodeId)) {
+      console.debug(`[TakServer] Chat to SARMesh's own radio ${nodeId} not sent`);
+      this.sendChatFromUnit(nodeId, "Not sent: this is SARMesh's own radio", peer);
+      return;
+    }
     const unit = this.listedUnitsById().get(nodeId);
     if (!unit?.enabled) {
       console.debug(`[TakServer] Chat to unlisted node ${nodeId} not sent`);
@@ -585,10 +636,59 @@ export class TakServerManager extends EventEmitter {
       if (oldest !== undefined) this.lastChatPeer.delete(oldest);
     }
 
+    const channel = this.chatDmChannel;
+    if (!channel) {
+      this.sendChatFromUnit(nodeId, "Not sent: no DM channel is chosen in SARMesh's TAK tab", peer);
+      return;
+    }
     if (!this.chatBridgeReady || this.listenerCount('chat-to-mesh') === 0) {
       this.sendChatFromUnit(nodeId, 'Not sent: the SARMesh window is not ready', peer);
       return;
     }
+    const requestId = this.addPendingChat(peer, nodeId);
+    const request: TakChatToMesh = {
+      requestId,
+      kind: 'dm',
+      nodeId,
+      channel,
+      senderCallsign: chat.senderCallsign,
+      text: chat.text,
+    };
+    console.debug(
+      `[TakServer] DM to node ${nodeId} on channel ${channel.index} handed to the window (${requestId})`,
+    );
+    this.emit('chat-to-mesh', request);
+  }
+
+  /** An All Chat Rooms chat: a public broadcast on the chosen group channel. */
+  private handleGroupChatFromTak(chat: GeoChatIn, peer: TakChatPeer): void {
+    const channel = this.chatGroupChannel;
+    if (!channel) {
+      this.sendStatusToRoom(
+        "Not sent to the mesh: no group chat channel is chosen in SARMesh's TAK tab",
+        peer,
+      );
+      return;
+    }
+    if (!this.chatBridgeReady || this.listenerCount('chat-to-mesh') === 0) {
+      this.sendStatusToRoom('Not sent to the mesh: the SARMesh window is not ready', peer);
+      return;
+    }
+    const requestId = this.addPendingChat(peer);
+    const request: TakChatToMesh = {
+      requestId,
+      kind: 'group',
+      channel,
+      senderCallsign: chat.senderCallsign,
+      text: chat.text,
+    };
+    console.debug(
+      `[TakServer] Group chat broadcast on channel ${channel.index} handed to the window (${requestId})`,
+    );
+    this.emit('chat-to-mesh', request);
+  }
+
+  private addPendingChat(peer: TakChatPeer, nodeId?: number): string {
     const requestId = randomUUID();
     const timer = setTimeout(() => {
       this.pendingChats.delete(requestId);
@@ -600,14 +700,7 @@ export class TakServerManager extends EventEmitter {
       senderCallsign: peer.callsign,
       timer,
     });
-    const request: TakChatToMesh = {
-      requestId,
-      nodeId,
-      senderCallsign: chat.senderCallsign,
-      text: chat.text,
-    };
-    console.debug(`[TakServer] Chat to node ${nodeId} handed to the window (${requestId})`);
-    this.emit('chat-to-mesh', request);
+    return requestId;
   }
 
   /**
@@ -616,7 +709,12 @@ export class TakServerManager extends EventEmitter {
    */
   setChatBridge(selfNodeIds: readonly number[]): void {
     this.chatBridgeReady = true;
-    this.selfNodeIds = new Set(selfNodeIds.filter((n) => Number.isInteger(n) && n > 0));
+    const next = new Set(selfNodeIds.filter((n) => Number.isInteger(n) && n > 0));
+    const changed =
+      next.size !== this.selfNodeIds.size || [...next].some((n) => !this.selfNodeIds.has(n));
+    this.selfNodeIds = next;
+    // The own radio's Contacts entry depends on these ids; re-send so it updates.
+    if (changed) this.resendAllNodes();
   }
 
   /**
@@ -631,13 +729,16 @@ export class TakServerManager extends EventEmitter {
     this.pendingChats.delete(result.requestId);
     if (result.ok) return;
     const reason = result.error?.trim() || 'send failed';
+    const peer: TakChatPeer = { uid: pending.senderUid, callsign: pending.senderCallsign };
+    if (pending.nodeId === undefined) {
+      console.debug(`[TakServer] Group chat failed: ${sanitizeLogMessage(reason)}`);
+      this.sendStatusToRoom(`Not sent to the mesh: ${reason}`, peer);
+      return;
+    }
     console.debug(
       `[TakServer] Chat to node ${pending.nodeId} failed: ${sanitizeLogMessage(reason)}`,
     );
-    this.sendChatFromUnit(pending.nodeId, `Not sent: ${reason}`, {
-      uid: pending.senderUid,
-      callsign: pending.senderCallsign,
-    });
+    this.sendChatFromUnit(pending.nodeId, `Not sent: ${reason}`, peer);
   }
 
   /**
@@ -659,6 +760,34 @@ export class TakServerManager extends EventEmitter {
   /** A status chat from SARMesh, shown in the TAK user's chat with the unit. */
   private sendChatFromUnit(nodeId: number, text: string, to: TakChatPeer): void {
     this.deliverChatFromUnit(nodeId, `${TAK_CHAT_STATUS_PREFIX}${text}`, to);
+  }
+
+  /**
+   * A status chat from SARMesh in All Chat Rooms, sent only to the clients
+   * the given TAK user is connected on (nothing when that user is gone).
+   */
+  private sendStatusToRoom(text: string, to: TakChatPeer): void {
+    const now = Date.now();
+    for (const client of this.clients.values()) {
+      if (client.uid !== to.uid) continue;
+      const event = buildGeoChat({
+        senderUid: TAK_STATUS_SENDER_UID,
+        senderCallsign: TAK_STATUS_SENDER_CALLSIGN,
+        recipientUid: ALL_CHAT_ROOMS,
+        recipientCallsign: ALL_CHAT_ROOMS,
+        text: `${TAK_CHAT_STATUS_PREFIX}${text}`,
+        messageId: randomUUID(),
+        now,
+      });
+      try {
+        client.socket.write(event);
+      } catch (err) {
+        console.warn(
+          `[TakServer] Failed to send status chat to client ${client.info.id}:`,
+          sanitizeLogMessage(String(err)),
+        );
+      }
+    }
   }
 
   /**

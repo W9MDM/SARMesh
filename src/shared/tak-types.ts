@@ -17,6 +17,55 @@ export interface TAKSettings {
    * TAK_ONLY_LISTED_UNITS_DEFAULT.
    */
   onlyListedUnits?: boolean;
+  /**
+   * Meshtastic channel a TAK user's chat to one unit goes out on, as a direct
+   * message. Null or missing: no channel chosen, and such chats are not sent.
+   */
+  chatDmChannel?: TakChatChannel | null;
+  /**
+   * Meshtastic channel a TAK user's All Chat Rooms chat goes out on, as a
+   * public broadcast on that channel. Null or missing: not sent.
+   */
+  chatGroupChannel?: TakChatChannel | null;
+}
+
+/**
+ * A Meshtastic channel chosen for TAK chats. The name is kept with the index
+ * so a chat is refused, not sent on the wrong channel, when the radio's
+ * channels are later reordered or renamed.
+ */
+export interface TakChatChannel {
+  index: number;
+  name: string;
+}
+
+/** Highest Meshtastic channel index (a radio has channels 0–7). */
+export const TAK_CHAT_CHANNEL_MAX_INDEX = 7;
+const TAK_CHAT_CHANNEL_MAX_NAME_CHARS = 64;
+
+/**
+ * A valid TakChatChannel copied from `value`, or null when `value` is null,
+ * missing or invalid (index outside 0–7, or a name that is not a string).
+ */
+export function parseTakChatChannel(value: unknown): TakChatChannel | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const index = v.index;
+  if (
+    typeof index !== 'number' ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > TAK_CHAT_CHANNEL_MAX_INDEX
+  ) {
+    return null;
+  }
+  if (typeof v.name !== 'string' || v.name.length > TAK_CHAT_CHANNEL_MAX_NAME_CHARS) return null;
+  return { index, name: v.name };
+}
+
+/** True when `value` is null, undefined or a valid TakChatChannel. */
+export function isValidTakChatChannelSetting(value: unknown): boolean {
+  return value == null || parseTakChatChannel(value) !== null;
 }
 
 /** Default: send only listed units, so public MQTT nodes stay off TAK maps. */
@@ -131,14 +180,18 @@ export interface TAKClientInfo {
 }
 
 /**
- * A chat a TAK client sent to a listed unit, handed to the app window to send
- * over Meshtastic as a direct message to that unit's node.
+ * A chat a TAK client sent, handed to the app window to send over Meshtastic:
+ * to a listed unit as a direct message (`dm`), or to All Chat Rooms as a
+ * public broadcast (`group`), on the channel chosen for that kind of chat.
  */
 export interface TakChatToMesh {
   /** Matches the TakChatResult the window sends back. */
   requestId: string;
-  /** The unit's Meshtastic node number. */
-  nodeId: number;
+  kind: 'dm' | 'group';
+  /** The unit's Meshtastic node number; set only for `dm`. */
+  nodeId?: number;
+  /** The channel to send on, as chosen in the TAK tab. */
+  channel: TakChatChannel;
   /** The TAK user's callsign, put in front of the text on the mesh. */
   senderCallsign: string;
   text: string;

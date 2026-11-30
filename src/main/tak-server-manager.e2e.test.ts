@@ -511,6 +511,9 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
   const SELF = 0x0abc1234;
   const WINTAK_UID = 'S-1-5-21-0000000001-CP';
   const WINTAK2_UID = 'ANDROID-00000000000002';
+  /** Channels chosen in the TAK tab; channel 0 (LongFast) is never used. */
+  const DM_CHANNEL = { index: 2, name: 'SAR' };
+  const GROUP_CHANNEL = { index: 1, name: 'Teams' };
 
   let manager: TakServerManager;
   let port: number;
@@ -616,6 +619,8 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
       port: 0,
       serverName: 'sarmesh-chat-test',
       requireClientCert: false,
+      chatDmChannel: DM_CHANNEL,
+      chatGroupChannel: GROUP_CHANNEL,
     } as Parameters<TakServerManager['start']>[0]);
     const server = (manager as unknown as { server: tls.Server }).server;
     port = (server.address() as AddressInfo).port;
@@ -623,6 +628,8 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
 
   afterEach(async () => {
     requests.length = 0;
+    manager.setChatChannels(DM_CHANNEL, GROUP_CHANNEL);
+    manager.setListedUnitsSource(() => ROSTER);
     while (clients.length) await clients.pop()!.close();
     await until(() => {
       expect(manager.getStatus().clientCount).toBe(0);
@@ -645,7 +652,9 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
     await settle();
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
+      kind: 'dm',
       nodeId: TEAM1,
+      channel: DM_CHANNEL,
       senderCallsign: 'CP-SMITH',
       text: 'Move to grid 4 & hold <here>',
     });
@@ -702,10 +711,10 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
     ]);
   });
 
-  it('keeps All Chat Rooms and chats to other TAK users off the mesh', async () => {
+  it('keeps chats to other TAK users and other rooms off the mesh', async () => {
     const client = await connect(CP.uid, CP.callsign);
-    client.socket.write(geoChat(CP, 'All Chat Rooms', 'everyone check in'));
     client.socket.write(geoChat(CP, WINTAK2_UID, 'hi'));
+    client.socket.write(geoChat(CP, 'Cyan', 'team room'));
     client.socket.write(WINTAK_PING);
     await until(() => {
       expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
@@ -713,6 +722,75 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
     await settle();
     expect(requests).toHaveLength(0);
     expect(chats(client)).toHaveLength(0);
+  });
+
+  it('hands an All Chat Rooms chat to the window as a broadcast on the group channel', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, 'All Chat Rooms', 'everyone check in'));
+    await until(() => {
+      expect(requests).toHaveLength(1);
+    });
+    await settle();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      kind: 'group',
+      channel: GROUP_CHANNEL,
+      senderCallsign: 'CP-SMITH',
+      text: 'everyone check in',
+    });
+    expect(requests[0].nodeId).toBeUndefined();
+    manager.onChatResult({ requestId: requests[0].requestId, ok: false, error: 'no ack' });
+    await until(() => {
+      expect(chats(client)).toHaveLength(1);
+    });
+    const c = chats(client)[0];
+    expect(c.senderCallsign).toBe('SARMesh');
+    expect(c.recipientUid).toBe('All Chat Rooms');
+    expect(c.remarksTo).toBeNull();
+    expect(c.text).toBe('[SARMesh] Not sent to the mesh: no ack');
+  });
+
+  it('sends nothing to the mesh while a chat channel is Off, and says so', async () => {
+    manager.setChatChannels(null, null);
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, `MESH-${TEAM1}`, 'Hold'));
+    client.socket.write(geoChat(CP, 'All Chat Rooms', 'everyone check in'));
+    await until(() => {
+      expect(chats(client)).toHaveLength(2);
+    });
+    await settle();
+    expect(requests).toHaveLength(0);
+    expect(chats(client).map((c) => c.text)).toEqual([
+      "[SARMesh] Not sent: no DM channel is chosen in SARMesh's TAK tab",
+      "[SARMesh] Not sent to the mesh: no group chat channel is chosen in SARMesh's TAK tab",
+    ]);
+    // The choice is saved with the other TAK settings.
+    const saved = JSON.parse(fs.readFileSync(path.join(userData, 'tak-settings.json'), 'utf-8'));
+    expect(saved).toMatchObject({ chatDmChannel: null, chatGroupChannel: null, port: 0 });
+  });
+
+  it("keeps SARMesh's own radio out of Contacts and refuses chats to it", async () => {
+    manager.setListedUnitsSource(() => [...ROSTER, listedUnit(SELF, 'CP', 'command-post')]);
+    const client = await connect(CP.uid, CP.callsign);
+    const now = Date.now();
+    offerNodeToTak(manager, rfNode(SELF, 'Cp01', now));
+    offerNodeToTak(manager, rfNode(TEAM1, 'Ab12', now));
+    await until(() => {
+      expect(client.nodeEvents(SELF)).toHaveLength(1);
+      expect(client.nodeEvents(TEAM1)).toHaveLength(1);
+    });
+    // Still on the map under its list callsign, but with no Contacts endpoint.
+    expect(client.nodeEvents(SELF)[0].callsign).toBe('CP');
+    expect(client.nodeEvents(SELF)[0].endpoint).toBeNull();
+    expect(client.nodeEvents(TEAM1)[0].endpoint).toBe('*:-1:stcp');
+
+    client.socket.write(geoChat(CP, `MESH-${SELF}`, 'Hold'));
+    await until(() => {
+      expect(chats(client)).toHaveLength(1);
+    });
+    await settle();
+    expect(requests).toHaveLength(0);
+    expect(chats(client)[0].text).toBe("[SARMesh] Not sent: this is SARMesh's own radio");
   });
 
   it('says so when the SARMesh window cannot take the chat', async () => {

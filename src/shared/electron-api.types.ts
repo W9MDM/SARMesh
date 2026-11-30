@@ -86,6 +86,7 @@ import type {
 } from './rrc-types';
 import type { SupportBundleMode } from './support-bundle.types';
 import type {
+  TakChatChannel,
   TakChatResult,
   TakChatToMesh,
   TAKClientInfo,
@@ -1297,6 +1298,11 @@ export interface ElectronAPI {
     getSettings: () => Promise<TAKSettings | null>;
     /** Changes the TAK stale window; applies at once without a restart. */
     setStaleMinutes: (minutes: number) => Promise<void>;
+    /** Sets the channels TAK chats go out on (null: off); applies at once. */
+    setChatChannels: (channels: {
+      dm: TakChatChannel | null;
+      group: TakChatChannel | null;
+    }) => Promise<void>;
     getConnectedClients: () => Promise<TAKClientInfo[]>;
     generateDataPackage: () => Promise<void>;
     regenerateCertificates: () => Promise<void>;

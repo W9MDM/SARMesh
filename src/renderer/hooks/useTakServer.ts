@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   TAK_ONLY_LISTED_UNITS_DEFAULT,
   TAK_STALE_MINUTES_DEFAULT,
+  type TakChatChannel,
   type TAKClientInfo,
   type TAKServerStatus,
   type TAKSettings,
@@ -16,6 +17,8 @@ const DEFAULT_SETTINGS: TAKSettings = {
   autoStart: false,
   staleMinutes: TAK_STALE_MINUTES_DEFAULT,
   onlyListedUnits: TAK_ONLY_LISTED_UNITS_DEFAULT,
+  chatDmChannel: null,
+  chatGroupChannel: null,
 };
 
 interface UseTakServerResult {
@@ -29,6 +32,7 @@ interface UseTakServerResult {
   start: (s: TAKSettings) => Promise<void>;
   stop: () => Promise<void>;
   setStaleMinutes: (minutes: number) => Promise<void>;
+  setChatChannels: (dm: TakChatChannel | null, group: TakChatChannel | null) => Promise<void>;
   generateDataPackage: () => Promise<void>;
   regenerateCertificates: () => Promise<void>;
 }
@@ -135,6 +139,17 @@ export function useTakServer(): UseTakServerResult {
     }
   };
 
+  const setChatChannels = async (dm: TakChatChannel | null, group: TakChatChannel | null) => {
+    setError(null);
+    try {
+      await window.electronAPI.tak.setChatChannels({ dm, group });
+      setSettings((prev) => ({ ...prev, chatDmChannel: dm, chatGroupChannel: group }));
+    } catch (err) {
+      console.debug('[TakServer] setChatChannels error:', err instanceof Error ? err.message : err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const generateDataPackage = async () => {
     setIsLoading(true);
     setError(null);
@@ -178,6 +193,7 @@ export function useTakServer(): UseTakServerResult {
     start,
     stop,
     setStaleMinutes,
+    setChatChannels,
     generateDataPackage,
     regenerateCertificates,
   };

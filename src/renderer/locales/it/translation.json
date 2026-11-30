@@ -768,7 +768,8 @@
       "roomSessionExpired": "Sessione room scaduta — accedi di nuovo per pubblicare.",
       "noSavedRoomCredential": "Nessuna password della stanza salvata. Accedi prima alla stanza."
     },
-    "hopCountFromSenderDistance": "Approssimativa — la distanza corrente di questo nodo. Il messaggio non riportava il proprio numero di hop."
+    "hopCountFromSenderDistance": "Approssimativa — la distanza corrente di questo nodo. Il messaggio non riportava il proprio numero di hop.",
+    "dmChannelNote": "I DM partono sul canale {{index}}: {{name}}. Per cambiarlo, apri un'altra scheda canale e poi torna a questo DM."
   },
   "chatPayload": {
     "mention": "Menziona {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Per quanto tempo un'unità rimane sulle mappe TAK dopo essere stata ascoltata l'ultima volta. Conta qualsiasi pacchetto proveniente dall'unità, non solo una posizione. 720 = 12 ore. Una modifica viene applicata immediatamente, senza riavviare il server.",
     "staleError": "Il tempo obsoleto deve essere un numero intero di minuti, {{min}}–{{max}}",
     "onlyListedUnits": "Invia solo le unità elencate",
-    "onlyListedUnitsHelp": "Invia solo le unità presenti nell'elenco tracker APRS (e lì attivate) a TAK. Altri nodi RF e MQTT rimangono fuori dalle mappe TAK. Un'unità rimossa dall'elenco viene eliminata allo scadere del tempo di inattività."
+    "onlyListedUnitsHelp": "Invia solo le unità presenti nell'elenco tracker APRS (e lì attivate) a TAK. Altri nodi RF e MQTT rimangono fuori dalle mappe TAK. Un'unità rimossa dall'elenco viene eliminata allo scadere del tempo di inattività.",
+    "chatChannelsTitle": "Canali chat per WinTAK / ATAK",
+    "chatChannelsHelp": "Le chat degli utenti TAK partono su Meshtastic sui canali qui sotto. Una chat a un'unità viene inviata come DM visibile solo a quell'unità. Una chat in All Chat Rooms viene inviata come trasmissione pubblica visibile a tutti sul canale. Finché un canale è Disattivato, quelle chat non vengono inviate e l'utente TAK ne riceve il motivo. La radio di SARMesh non compare nei Contatti TAK e non accetta chat.",
+    "chatDmChannelLabel": "Canale DM (chat a un'unità)",
+    "chatGroupChannelLabel": "Canale chat di gruppo (All Chat Rooms, trasmissione pubblica)",
+    "chatChannelOff": "Disattivato",
+    "chatChannelOption": "Canale {{index}}: {{name}}",
+    "chatChannelGone": "Il canale {{index}} ({{name}}) non è più sulla radio. Scegli di nuovo un canale."
   },
   "telemetryPanel": {
     "title": "Telemetria",
