@@ -36,7 +36,8 @@ function withClient(): { manager: TakServerManager; write: ReturnType<typeof vi.
     write,
   }) as unknown as tls.TLSSocket;
   const manager = new TakServerManager();
-  // Only listed units reach TAK by default; list the units these tests use.
+  // Field setup: only listed units reach TAK; list the units these tests use.
+  (manager as unknown as { onlyListedUnits: boolean }).onlyListedUnits = true;
   manager.setListedUnitsSource(() =>
     [1, 2, 3, 4].map((nodeId) => ({
       nodeId,
@@ -96,8 +97,10 @@ describe('TAK stale time and resend', () => {
     (manager as unknown as Internals).stopResendTimer();
   });
 
-  it('keeps a unit parked 8 hours on the map with the default 12-hour window', () => {
+  it('keeps a unit parked 8 hours on the map with a 12-hour window', () => {
     const { manager, write } = withClient();
+    manager.setStaleMinutes(720);
+    write.mockClear();
     manager.onNodeUpdate(parkedUnit(2, 8 * 60));
     expect(cotFor(write, 2)).toHaveLength(1);
     manager.resendAllNodes();
@@ -200,7 +203,7 @@ describe('TAK stale time and resend', () => {
     expect(() => {
       manager.setStaleMinutes(30.5);
     }).toThrow();
-    expect(manager.getStaleMinutes()).toBe(720);
+    expect(manager.getStaleMinutes()).toBe(10);
   });
 
   it('saves a new stale time into the existing settings file', () => {

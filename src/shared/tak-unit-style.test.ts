@@ -35,10 +35,10 @@ describe('TAK team colors and roles', () => {
 });
 
 describe('only send listed units', () => {
-  it('is on by default, including for settings saved before it existed', () => {
-    expect(TAK_ONLY_LISTED_UNITS_DEFAULT).toBe(true);
-    expect(resolveTakOnlyListedUnits(undefined)).toBe(true);
-    expect(resolveTakOnlyListedUnits('false')).toBe(true);
+  it('is off by default (every node is sent), including for settings saved before it existed', () => {
+    expect(TAK_ONLY_LISTED_UNITS_DEFAULT).toBe(false);
+    expect(resolveTakOnlyListedUnits(undefined)).toBe(false);
+    expect(resolveTakOnlyListedUnits('true')).toBe(false);
   });
 
   it('keeps a saved choice', () => {
