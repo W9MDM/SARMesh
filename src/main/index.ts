@@ -55,6 +55,7 @@ import {
   isValidTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
+  type TakChatToMesh,
   type TAKServerStatus,
   type TAKSettings,
 } from '../shared/tak-types';
@@ -190,6 +191,7 @@ import {
   defaultSupportBundleFilename,
   isSupportBundleMode,
 } from './support-bundle';
+import { offerMessageToTak } from './tak/tak-chat-feed';
 import { offerNodeToTak } from './tak/tak-node-feed';
 import type { TakServerManager } from './tak-server-manager';
 import { updateUnreadAppBadge } from './unreadAppBadge';
@@ -434,6 +436,18 @@ function attachTakForwarders(manager: TakServerManager): void {
   manager.on('client-disconnected', (clientId) => {
     if (mainWindow) mainWindow.webContents.send('tak:clientDisconnected', clientId);
     else console.debug('[main] tak:clientDisconnected dropped (mainWindow not ready)');
+  });
+  // A TAK chat to a listed unit is sent over Meshtastic by the window.
+  manager.on('chat-to-mesh', (request: TakChatToMesh) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('tak:chatToMesh', request);
+      return;
+    }
+    manager.onChatResult({
+      requestId: request.requestId,
+      ok: false,
+      error: 'the SARMesh window is not ready',
+    });
   });
 }
 
@@ -4099,7 +4113,7 @@ ipcMain.handle('db:saveMessage', (event, message) => {
       VALUES (@sender_id, @sender_name, @payload, @channel, @timestamp, @packet_id, @status, @error, @emoji, @reply_id, @to_node, @mqtt_status, @received_via, @reply_preview_text, @reply_preview_sender, @rx_hops, @via_store_forward)
     `);
     const validReceivedVia = ['rf', 'mqtt', 'both'];
-    return stmt.run({
+    const saved = stmt.run({
       sender_id: safeNonNegativeInt(message.sender_id),
       sender_name: message.sender_name,
       payload: message.payload,
@@ -4126,6 +4140,10 @@ ipcMain.handle('db:saveMessage', (event, message) => {
           : null,
       via_store_forward: message.viaStoreForward ? 1 : 0,
     });
+    // A unit's direct-message reply goes on to the TAK user who wrote to it.
+    // Every Meshtastic transport saves through here, and only a new row counts.
+    offerMessageToTak(takServerManager, message, Number(saved.changes));
+    return saved;
   } catch (err) {
     finishDbIpcHandler('db:saveMessage', err);
   }

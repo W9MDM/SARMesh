@@ -58,7 +58,13 @@ import type {
   ReticulumSidecarStatus,
 } from '../shared/reticulum-types';
 import { throwIfReticulumProxyIpcError } from '../shared/reticulumProxyIpcError';
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from '../shared/tak-types';
+import type {
+  TakChatResult,
+  TakChatToMesh,
+  TAKClientInfo,
+  TAKServerStatus,
+  TAKSettings,
+} from '../shared/tak-types';
 
 export type { NobleBleDevice, NobleBleSessionId, SerialPort };
 
@@ -1280,6 +1286,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('tak:clientDisconnected', handler);
       return () => ipcRenderer.off('tak:clientDisconnected', handler);
     },
+    setChatBridge: (selfNodeIds: number[]): Promise<void> =>
+      ipcRenderer.invoke('tak:setChatBridge', selfNodeIds),
+    onChatToMesh: (cb: (request: TakChatToMesh) => void): (() => void) => {
+      const handler = (_: unknown, request: TakChatToMesh) => {
+        cb(request);
+      };
+      ipcRenderer.on('tak:chatToMesh', handler);
+      return () => ipcRenderer.off('tak:chatToMesh', handler);
+    },
+    sendChatResult: (result: TakChatResult): Promise<void> =>
+      ipcRenderer.invoke('tak:chatResult', result),
   },
 
   // ─── Reticulum sidecar ───────────────────────────────────────────

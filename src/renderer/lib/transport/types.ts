@@ -39,3 +39,12 @@ export interface StatusUpdateEvent {
   finalPacketId?: number;
   error?: string;
 }
+
+/** Extra options for a Meshtastic text send. */
+export interface MeshtasticSendOptions {
+  /**
+   * Send over MQTT only, even with channel uplink off, and not over the
+   * radio: for a recipient heard only over MQTT.
+   */
+  mqttOnly?: boolean;
+}

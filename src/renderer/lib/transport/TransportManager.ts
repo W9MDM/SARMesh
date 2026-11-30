@@ -46,6 +46,11 @@ export class TransportManager {
     from: number,
     /** When true, sets Meshtastic tapback flag on wire (glyph is UTF-8 in `text`). */
     tapback?: boolean,
+    /**
+     * When true, send over MQTT only (even with channel uplink off) and not
+     * over the radio: for a recipient heard only over MQTT.
+     */
+    mqttOnly?: boolean,
   ): void {
     const { deviceRef, mqttStatusRef, channelConfigsRef, isDuplicate, onStatusUpdateRef } =
       this.deps;
@@ -59,7 +64,8 @@ export class TransportManager {
     );
     const mqttReady =
       from > 0 && mqttStatusRef.current === 'connected' && Boolean(mqttFields.channelName);
-    const shouldMqtt = mqttReady && (Boolean(chCfg?.uplinkEnabled) || !deviceRef.current);
+    const shouldMqtt =
+      mqttReady && (Boolean(chCfg?.uplinkEnabled) || !deviceRef.current || Boolean(mqttOnly));
     // ── MQTT transport (path 1) ──────────────────────────────────────────────
     if (shouldMqtt) {
       window.electronAPI.mqtt
@@ -92,7 +98,7 @@ export class TransportManager {
     }
 
     // ── Device transport (path 2) ─────────────────────────────────────────────
-    if (deviceRef.current) {
+    if (deviceRef.current && !mqttOnly) {
       const dest: number | 'broadcast' = destination ?? 'broadcast';
 
       deviceRef.current

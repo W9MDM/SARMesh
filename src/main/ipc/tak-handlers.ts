@@ -4,6 +4,7 @@ import {
   isValidTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
+  type TakChatResult,
   type TAKServerStatus,
   type TAKSettings,
 } from '../../shared/tak-types';
@@ -145,5 +146,40 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
       );
       throw err;
     }
+  });
+
+  /**
+   * The window can send TAK chats over Meshtastic; `selfNodeIds` are this
+   * app's own node numbers (radio, MQTT), so a direct message to one of them
+   * from a listed unit is sent on to TAK as a reply.
+   */
+  ipcMain.handle('tak:setChatBridge', async (event, selfNodeIds: unknown) => {
+    assertIpcSender(event, 'tak:setChatBridge');
+    if (!Array.isArray(selfNodeIds) || selfNodeIds.length > 8) {
+      throw new Error('tak:setChatBridge: selfNodeIds must be an array of up to 8 node numbers');
+    }
+    const ids = selfNodeIds.filter(
+      (n): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 0xffffffff,
+    );
+    const m = await ensureTakServerManager();
+    m.setChatBridge(ids);
+  });
+
+  /** How a TAK chat the window sent over Meshtastic ended. */
+  ipcMain.handle('tak:chatResult', (event, result: unknown) => {
+    assertIpcSender(event, 'tak:chatResult');
+    if (!result || typeof result !== 'object') {
+      throw new Error('tak:chatResult: result must be an object');
+    }
+    const r = result as Record<string, unknown>;
+    if (typeof r.requestId !== 'string' || r.requestId.length > 64 || typeof r.ok !== 'boolean') {
+      throw new Error('tak:chatResult: invalid result');
+    }
+    const clean: TakChatResult = {
+      requestId: r.requestId,
+      ok: r.ok,
+      ...(typeof r.error === 'string' ? { error: r.error.slice(0, 200) } : {}),
+    };
+    getTakServerManager()?.onChatResult(clean);
   });
 }

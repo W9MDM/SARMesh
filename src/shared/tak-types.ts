@@ -129,3 +129,36 @@ export interface TAKClientInfo {
   callsign?: string;
   connectedAt: number;
 }
+
+/**
+ * A chat a TAK client sent to a listed unit, handed to the app window to send
+ * over Meshtastic as a direct message to that unit's node.
+ */
+export interface TakChatToMesh {
+  /** Matches the TakChatResult the window sends back. */
+  requestId: string;
+  /** The unit's Meshtastic node number. */
+  nodeId: number;
+  /** The TAK user's callsign, put in front of the text on the mesh. */
+  senderCallsign: string;
+  text: string;
+}
+
+/** How a TakChatToMesh send ended. */
+export interface TakChatResult {
+  requestId: string;
+  /** True when every part was acked on the link that carried it. */
+  ok: boolean;
+  /** Why it was not sent or not delivered. */
+  error?: string;
+}
+
+/** A Meshtastic text message offered to TAK as a possible reply from a unit. */
+export interface TakMeshDirectMessage {
+  senderId: number;
+  /** The node it was addressed to; a direct message to this app's own node is a reply. */
+  to: number;
+  text: string;
+  /** When it was received, in ms. */
+  timestamp: number;
+}

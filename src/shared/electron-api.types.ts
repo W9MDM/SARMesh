@@ -85,7 +85,13 @@ import type {
   RrcUpsertHubRequest,
 } from './rrc-types';
 import type { SupportBundleMode } from './support-bundle.types';
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from './tak-types';
+import type {
+  TakChatResult,
+  TakChatToMesh,
+  TAKClientInfo,
+  TAKServerStatus,
+  TAKSettings,
+} from './tak-types';
 import type {
   VoiceAudioRequest,
   VoiceCallRequest,
@@ -1298,6 +1304,12 @@ export interface ElectronAPI {
     onStatus: (cb: (status: TAKServerStatus) => void) => () => void;
     onClientConnected: (cb: (client: TAKClientInfo) => void) => () => void;
     onClientDisconnected: (cb: (clientId: string) => void) => () => void;
+    /** Tells main this window sends TAK chats, and which node numbers are its own. */
+    setChatBridge: (selfNodeIds: number[]) => Promise<void>;
+    /** A TAK user's chat to a listed unit, to send over Meshtastic. */
+    onChatToMesh: (cb: (request: TakChatToMesh) => void) => () => void;
+    /** How a TAK chat send ended. */
+    sendChatResult: (result: TakChatResult) => Promise<void>;
   };
 
   // ─── Reticulum sidecar ───────────────────────────────────────────────────────

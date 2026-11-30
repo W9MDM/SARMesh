@@ -950,6 +950,27 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 - A unit on the map but not in **Contacts**: check it is on the tracker list and switched **On**; with **Only send listed units** off, unlisted nodes are sent on the map only, never as contacts.
 - A unit shown under its radio name instead of its list callsign: it is not on the tracker list, or is switched off there.
 
+### TAK: chat with a unit from WinTAK or ATAK
+
+**Symptoms**: A chat sent from WinTAK or ATAK to a unit never reaches its radio, a **[SARMesh] Not sent** chat comes back, or the unit's reply does not show in the TAK client.
+
+**How it works**: Open the unit in the TAK client's **Contacts** and chat with it one to one. SARMesh sends the chat over Meshtastic as a **direct message** to the unit's radio, starting with the TAK sender's callsign (`CP-SMITH: Hold at staging`). A chat longer than one Meshtastic packet (228 bytes) is split into up to 9 parts marked `[1/3]`, `[2/3]`, … A unit heard only over MQTT this session is sent over SARMesh's MQTT link only; any other unit goes out the way SARMesh's own chat sends (radio, plus MQTT when the channel has uplink on). Every message also shows in SARMesh's chat with its delivery status.
+
+When the unit replies with a direct message to the SARMesh radio (or SARMesh's MQTT node), the reply goes back as a chat from the unit to the TAK user who last wrote to it; if no one has, to every connected TAK user. Channel messages, Store & Forward history, reactions and messages older than 10 minutes are not sent to TAK.
+
+A delivered chat is silent in the TAK client. When a chat cannot be sent or is not acknowledged, the TAK user gets a chat back from the unit starting **[SARMesh] Not sent:** with the reason.
+
+**Fix**:
+
+- **Not sent: this unit is not on the tracker list**: add the radio to the tracker list (APRS tab) and tick **On**.
+- **Not sent: the radio and MQTT are both offline**: connect the radio or MQTT in SARMesh.
+- **Not sent: MQTT is not connected (this unit is only heard over MQTT)**: connect MQTT in SARMesh.
+- **Not sent: the message is too long (over 9 parts)**: send a shorter message.
+- **Not sent: no answer from the radio within 3 minutes**, or a routing error such as `MAX_RETRANSMIT`: the unit's radio did not acknowledge. Check it is on and in range. Over MQTT, SARMesh can only confirm that the message was published, not that the unit received it.
+- **Not sent: the SARMesh window is not ready**: the SARMesh window is still loading; wait and resend.
+- Chats to **All Chat Rooms**, to groups, or to other TAK users are never sent to the mesh.
+- A reply does not show: the unit must send a **direct message** to the SARMesh radio, not a channel message, within 10 minutes of SARMesh receiving it.
+
 ## MeshCore
 
 ### MeshCore TCP connect stuck or reconnect loop on OpenHop
