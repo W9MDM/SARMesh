@@ -247,6 +247,68 @@ describe('attachMeshtasticNodeSideEffects', () => {
     detach();
   });
 
+  describe('NodeDB rows the radio learned via MQTT', () => {
+    function dispatchNodeDb(nodeId: number, viaMqtt: boolean | undefined) {
+      packetRouter.dispatch(
+        {
+          type: 'node_info',
+          payload: {
+            nodeId,
+            longName: 'Ogden Dunes',
+            shortName: 'OGDN',
+            lastHeardAt: Date.now(),
+            viaMqtt,
+            fromUserPacket: false,
+          },
+        },
+        IDENTITY,
+      );
+    }
+
+    it('labels a viaMqtt NodeDB row as MQTT, not RF', () => {
+      const { deps } = makeDeps();
+      const detach = attachMeshtasticNodeSideEffects(IDENTITY, deps);
+      dispatchNodeDb(PEER, true);
+      expect(deps.rfHeardNodeIds.current.has(PEER)).toBe(false);
+      const node = getIdentityNode(IDENTITY, PEER);
+      expect(node?.source).toBe('mqtt');
+      expect(node?.heard_via_mqtt_only).toBe(true);
+      expect(node?.heard_via_mqtt).toBe(true);
+      expect(node?.via_mqtt).toBe(true);
+      detach();
+    });
+
+    it('keeps an RF NodeDB row labeled RF', () => {
+      const { deps } = makeDeps();
+      const detach = attachMeshtasticNodeSideEffects(IDENTITY, deps);
+      dispatchNodeDb(PEER, false);
+      expect(deps.rfHeardNodeIds.current.has(PEER)).toBe(true);
+      const node = getIdentityNode(IDENTITY, PEER);
+      expect(node?.source).toBe('rf');
+      expect(node?.heard_via_mqtt_only).toBe(false);
+      detach();
+    });
+
+    it('keeps RF when the node was already heard live over RF this session', () => {
+      const { deps } = makeDeps();
+      deps.rfHeardNodeIds.current.add(PEER);
+      const detach = attachMeshtasticNodeSideEffects(IDENTITY, deps);
+      dispatchNodeDb(PEER, true);
+      expect(deps.rfHeardNodeIds.current.has(PEER)).toBe(true);
+      expect(getIdentityNode(IDENTITY, PEER)?.source).toBe('rf');
+      detach();
+    });
+
+    it('never labels the connected radio itself as MQTT', () => {
+      const { deps } = makeDeps();
+      const detach = attachMeshtasticNodeSideEffects(IDENTITY, deps);
+      dispatchNodeDb(MY_NODE, true);
+      expect(deps.rfHeardNodeIds.current.has(MY_NODE)).toBe(true);
+      expect(getIdentityNode(IDENTITY, MY_NODE)?.source).toBe('rf');
+      detach();
+    });
+  });
+
   describe('configure replay last_heard', () => {
     const STALE_MS = Date.now() - 7 * MS_PER_DAY;
     const RADIO_SEC = Math.floor(STALE_MS / 1000);

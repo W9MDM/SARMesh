@@ -224,7 +224,12 @@ function handleNodeDbNodeInfo(
   if (shouldSuppressGhostNodeHear(nodeNum)) return;
   const myNodeNum = deps.getMyNodeNum();
   const isSelf = nodeNum === myNodeNum;
-  deps.rfHeardNodeIds.current.add(nodeNum);
+  // The radio flags NodeDB rows it last heard through its MQTT downlink. Those
+  // were not heard over RF, so they must not be labeled RF (unless this session
+  // already heard the node live over RF).
+  const learnedViaMqtt =
+    !isSelf && info.viaMqtt === true && !deps.rfHeardNodeIds.current.has(nodeNum);
+  if (!learnedViaMqtt) deps.rfHeardNodeIds.current.add(nodeNum);
   const storeExisting = getIdentityNode(identityId, nodeNum) ?? deps.emptyNode(nodeNum);
   const prevOwnRole = isSelf ? storeExisting.role : undefined;
   const positionCoords =
@@ -278,8 +283,9 @@ function handleNodeDbNodeInfo(
     channel_utilization: info.channelUtilization ?? storeExisting.channel_utilization,
     air_util_tx: info.airUtilTx ?? storeExisting.air_util_tx,
     altitude: newAlt,
-    heard_via_mqtt_only: false,
-    source: 'rf',
+    heard_via_mqtt_only: learnedViaMqtt,
+    ...(learnedViaMqtt && { heard_via_mqtt: true }),
+    source: learnedViaMqtt ? 'mqtt' : 'rf',
     lastPositionWarning: positionPatch.lastPositionWarning,
   };
   saveNode(identityId, node);
