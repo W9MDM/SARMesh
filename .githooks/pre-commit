@@ -241,7 +241,7 @@ pnpm run check:licenses || fail 'pnpm run check:licenses'
 
 # Audit only when dependency manifests change (CI / release still audit as configured).
 if [ "$deps_changed" -eq 1 ]; then
-  pnpm audit --audit-level=high || fail 'pnpm audit --audit-level=high'
+  bash scripts/audit-high.sh || fail 'pnpm audit --audit-level=high (scripts/audit-high.sh)'
 else
   printf 'pre-commit: skip pnpm audit (no package.json / lockfile staged)\n' >&2
 fi

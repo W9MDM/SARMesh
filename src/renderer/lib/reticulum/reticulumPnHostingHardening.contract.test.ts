@@ -80,7 +80,11 @@ describe('reticulum PN hosting / propagation hardening contracts', () => {
 
   it('ci.yaml pnpm audit is blocking (no || echo fallback)', () => {
     const yaml = readFileSync(CI_YAML, 'utf8');
-    expect(yaml).toMatch(/pnpm audit --audit-level=high\s*$/m);
+    // Accept either the raw audit command or the scripts/audit-high.sh wrapper
+    // (which preserves the --audit-level=high gate while carrying documented
+    // GHSA ignores for advisories whose only patched floor is tar v8).
+    expect(yaml).toMatch(/(?:pnpm audit --audit-level=high|bash scripts\/audit-high\.sh)\s*$/m);
     expect(yaml).not.toMatch(/pnpm audit[\s\S]{0,120}\|\|\s*echo/);
+    expect(yaml).not.toMatch(/bash scripts\/audit-high\.sh[\s\S]{0,120}\|\|\s*echo/);
   });
 });

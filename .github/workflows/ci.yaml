@@ -83,7 +83,7 @@ jobs:
           actionlint
 
       - name: pnpm audit (high+)
-        run: pnpm audit --audit-level=high
+        run: bash scripts/audit-high.sh
 
       - name: Install yamllint
         run: pip install yamllint
