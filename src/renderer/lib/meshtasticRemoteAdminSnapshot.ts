@@ -103,6 +103,7 @@ function parseSecurityConfig(value: unknown): MeshtasticRemoteConfigSnapshot['se
     serialEnabled?: boolean;
     debugLogApiEnabled?: boolean;
     adminChannelEnabled?: boolean;
+    packetSignaturePolicy?: number;
   } | null;
   if (!sec) return null;
   return {
@@ -112,6 +113,10 @@ function parseSecurityConfig(value: unknown): MeshtasticRemoteConfigSnapshot['se
     serialEnabled: sec.serialEnabled ?? false,
     debugLogApiEnabled: sec.debugLogApiEnabled ?? false,
     adminChannelEnabled: sec.adminChannelEnabled ?? false,
+    // Carried so a remote Security save does not reset a 2.8 node to COMPATIBLE.
+    ...(typeof sec.packetSignaturePolicy === 'number' && {
+      packetSignaturePolicy: sec.packetSignaturePolicy,
+    }),
   };
 }
 

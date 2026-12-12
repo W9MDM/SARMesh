@@ -27,6 +27,8 @@ interface SecurityConfig {
   serialEnabled: boolean;
   debugLogApiEnabled: boolean;
   adminChannelEnabled: boolean;
+  /** `SecurityConfig.packet_signature_policy` (2.8+); not edited here, only carried. */
+  packetSignaturePolicy?: number;
 }
 
 interface Props {
@@ -229,14 +231,11 @@ export default function SecurityPanel({
       ) as unknown as SecurityConfig;
       let payload: SecurityConfig = merged;
       if (isRemoteTarget && (!merged.privateKey || merged.privateKey.length === 0)) {
-        payload = {
-          publicKey: merged.publicKey,
-          adminKey: merged.adminKey,
-          isManaged: merged.isManaged,
-          serialEnabled: merged.serialEnabled,
-          debugLogApiEnabled: merged.debugLogApiEnabled,
-          adminChannelEnabled: merged.adminChannelEnabled,
-        };
+        // 2.8 strips private_key from remote get_config; leave it out rather than
+        // send an empty one. Firmware replaces the whole SecurityConfig, so every
+        // other field (packet_signature_policy included) must go back as read.
+        payload = { ...merged };
+        delete payload.privateKey;
       }
       await onSetConfig({
         payloadVariant: {

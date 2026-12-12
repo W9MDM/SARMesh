@@ -267,6 +267,7 @@ export interface MeshtasticRemoteConfigSnapshot {
     serialEnabled: boolean;
     debugLogApiEnabled: boolean;
     adminChannelEnabled: boolean;
+    packetSignaturePolicy?: number;
   } | null;
   channelConfigs?: {
     index: number;
