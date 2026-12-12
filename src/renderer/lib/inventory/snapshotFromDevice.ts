@@ -35,6 +35,7 @@ export interface DeviceChannel {
   psk: Uint8Array;
   uplinkEnabled: boolean;
   downlinkEnabled: boolean;
+  positionPrecision?: number;
 }
 
 export function encodePsk(psk: Uint8Array | undefined): string {
