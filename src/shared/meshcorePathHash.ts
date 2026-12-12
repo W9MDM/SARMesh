@@ -1,4 +1,4 @@
-import { type NodeHashCandidate, resolveNodeId } from './meshcoreNodeHash';
+import { meshcoreNodeHash, type NodeHashCandidate, resolveNodeId } from './meshcoreNodeHash';
 
 /** Companion / CLI path.hash.mode: 0 → 1-byte, 1 → 2-byte, 2 → 3-byte per hop. */
 export type MeshcorePathHashMode = 0 | 1 | 2;
@@ -103,7 +103,8 @@ function prefixMatches(pubKey: Uint8Array, segment: Uint8Array): boolean {
 
 /**
  * Resolve a path hash segment back to node_id using pubkey prefixes when available.
- * Falls back to 1-byte XOR-fold matching for single-byte segments.
+ * A 1-byte hash is the first pubkey byte on air (firmware Identity::copyHashTo); the XOR-fold of
+ * node_id is only a fallback for candidates whose pubkey is unknown.
  */
 export function meshcoreResolveNodeFromPathPrefix(
   prefixBytes: Uint8Array,
@@ -115,7 +116,23 @@ export function meshcoreResolveNodeFromPathPrefix(
   if (prefixBytes.length === 1) {
     const prefix = prefixBytes.at(0);
     if (prefix === undefined) return null;
-    return resolveNodeId(prefix & 0xff, candidates);
+    if (!pubKeyByNodeId || pubKeyByNodeId.size === 0) {
+      return resolveNodeId(prefix & 0xff, candidates);
+    }
+    let bestOneByte: NodeHashCandidate | null = null;
+    for (const node of candidates) {
+      const pubKey = pubKeyByNodeId.get(node.node_id);
+      const firstByte = pubKey?.at(0);
+      const matches =
+        firstByte !== undefined
+          ? (firstByte & 0xff) === (prefix & 0xff)
+          : meshcoreNodeHash(node.node_id) === (prefix & 0xff);
+      if (!matches) continue;
+      if (bestOneByte === null || node.last_heard > bestOneByte.last_heard) {
+        bestOneByte = node;
+      }
+    }
+    return bestOneByte?.node_id ?? null;
   }
 
   let best: NodeHashCandidate | null = null;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { meshcoreNodeHash } from './meshcoreNodeHash';
 import {
   meshcoreFirmwareSupportsMultibytePathHash,
   meshcorePackPathLenByte,
@@ -60,6 +61,36 @@ describe('meshcorePathHash', () => {
     const pubKeyMap = new Map([[nodeId, pubKey]]);
     const pathBytes = [0x00, 0x01];
     expect(meshcoreResolvePathSenderFromBytes(pathBytes, 2, candidates, pubKeyMap)).toBe(nodeId);
+  });
+
+  it('resolves 1-byte path hashes from the first pubkey byte, not the node_id fold', () => {
+    const realId = 0x01020304;
+    const decoyId = 0x9a000000;
+    expect(meshcoreNodeHash(realId)).not.toBe(0x9a);
+    expect(meshcoreNodeHash(decoyId)).toBe(0x9a);
+    const realKey = Uint8Array.from({ length: 32 }, (_, i) => (i === 0 ? 0x9a : i));
+    const decoyKey = Uint8Array.from({ length: 32 }, (_, i) => (i === 0 ? 0x11 : i));
+    const candidates = [
+      { node_id: realId, last_heard: 10 },
+      { node_id: decoyId, last_heard: 9999 },
+    ];
+    const pubKeyMap = new Map([
+      [realId, realKey],
+      [decoyId, decoyKey],
+    ]);
+    expect(meshcoreResolvePathSenderFromBytes([0x9a], 1, candidates, pubKeyMap)).toBe(realId);
+  });
+
+  it('falls back to the node_id fold for 1-byte hashes when a pubkey is unknown', () => {
+    const knownId = 0x01020304;
+    const unknownId = 0x9a000000;
+    const candidates = [
+      { node_id: knownId, last_heard: 10 },
+      { node_id: unknownId, last_heard: 20 },
+    ];
+    const pubKeyMap = new Map([[knownId, Uint8Array.from([0x55, 1, 2, 3])]]);
+    expect(meshcoreResolvePathSenderFromBytes([0x9a], 1, candidates, pubKeyMap)).toBe(unknownId);
+    expect(meshcoreResolvePathSenderFromBytes([0x55], 1, candidates, pubKeyMap)).toBe(knownId);
   });
 
   it('extracts pubkey path prefix', () => {
