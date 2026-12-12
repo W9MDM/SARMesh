@@ -168,6 +168,10 @@ import {
   registerMeshtasticNonChatWirePacketId,
 } from '../lib/meshtastic/meshtasticOutboundCoordination';
 import {
+  type MeshtasticOwnerFields,
+  meshtasticOwnerUserInit,
+} from '../lib/meshtastic/meshtasticOwnerWrite';
+import {
   attachMeshtasticRuntimeWireEffects,
   type MeshtasticRuntimeWireEffectsDeps,
 } from '../lib/meshtastic/meshtasticRuntimeWireEffects';
@@ -538,11 +542,7 @@ export function useMeshtasticRuntime() {
     myNodeNum: 0,
     connectionType: null,
   });
-  const [deviceOwner, setDeviceOwner] = useState<{
-    longName: string;
-    shortName: string;
-    isLicensed: boolean;
-  } | null>(null);
+  const [deviceOwner, setDeviceOwner] = useState<MeshtasticOwnerFields | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [nodes, setNodes] = useState<Map<number, MeshNode>>(new Map());
   const [telemetry, setTelemetry] = useState<TelemetryPoint[]>([]);
@@ -3703,14 +3703,13 @@ export function useMeshtasticRuntime() {
   );
 
   const setOwner = useCallback(
-    async (owner: { longName: string; shortName: string; isLicensed: boolean }) => {
+    async (owner: MeshtasticOwnerFields) => {
       assertMeshtasticShortNameValid(owner.shortName);
       const dest = configureTargetNodeNumRef.current;
       const client = remoteAdminClientRef.current;
+      const current = dest != null ? remoteConfigSnapshot?.deviceOwner : deviceOwner;
       const user: unknown = createMeshtasticMessage(meshtasticMeshProtobuf.UserSchema, {
-        longName: owner.longName,
-        shortName: owner.shortName,
-        isLicensed: owner.isLicensed,
+        ...meshtasticOwnerUserInit(owner, current),
       });
       if (dest != null && client) {
         await runRemoteAdminOp(() => client.setRemoteOwner(dest, user as never));
@@ -3719,7 +3718,7 @@ export function useMeshtasticRuntime() {
       if (!deviceRef.current) return;
       await deviceRef.current.setOwner(user);
     },
-    [runRemoteAdminOp],
+    [runRemoteAdminOp, remoteConfigSnapshot, deviceOwner],
   );
 
   const reboot = useCallback(

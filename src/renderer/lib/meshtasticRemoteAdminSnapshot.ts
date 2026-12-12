@@ -114,12 +114,18 @@ function parseSecurityConfig(value: unknown): MeshtasticRemoteConfigSnapshot['se
 }
 
 function parseOwner(value: unknown): MeshtasticRemoteConfigSnapshot['deviceOwner'] {
-  const owner = value as { longName?: string; shortName?: string; isLicensed?: boolean };
+  const owner = value as {
+    longName?: string;
+    shortName?: string;
+    isLicensed?: boolean;
+    isUnmessagable?: boolean;
+  };
   if (!owner.longName && !owner.shortName) return null;
   return {
     longName: owner.longName ?? '',
     shortName: owner.shortName ?? '',
     isLicensed: owner.isLicensed ?? false,
+    ...(owner.isUnmessagable !== undefined && { isUnmessagable: owner.isUnmessagable }),
   };
 }
 

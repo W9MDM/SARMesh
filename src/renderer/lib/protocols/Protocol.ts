@@ -28,6 +28,8 @@ export interface NodeInfoEvent {
   macAddr?: string;
   hwModel?: string;
   isLicensed?: boolean;
+  /** `User.is_unmessagable`; undefined when the radio did not send it. */
+  isUnmessagable?: boolean;
   role?: number;
   lastHeardAt?: number;
   publicKey?: Uint8Array;
@@ -477,6 +479,8 @@ export interface SetOwnerOptions {
   longName: string;
   shortName: string;
   isLicensed: boolean;
+  /** Send the radio's current value; leaving it out turns the flag off. */
+  isUnmessagable?: boolean;
 }
 
 export interface SetChannelOptions {
