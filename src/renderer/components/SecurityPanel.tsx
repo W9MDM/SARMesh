@@ -10,6 +10,7 @@ import {
   mergeMeshtasticConfigApplyValue,
   stripMeshtasticProtobufMeta,
 } from '@/renderer/lib/meshtastic/meshtasticConfigApply';
+import { generateMeshtasticX25519KeyPair } from '@/renderer/lib/meshtastic/meshtasticX25519KeyPair';
 import type { ConfigTargetContext, MeshProtocol } from '@/renderer/lib/types';
 import { writeClipboardText } from '@/renderer/lib/writeClipboardText';
 
@@ -253,10 +254,10 @@ export default function SecurityPanel({
     setPendingRegenerate(false);
     setApplyingRegen(true);
     try {
-      await applyConfig({
-        publicKey: new Uint8Array(32),
-        privateKey: new Uint8Array(32),
-      });
+      // Firmware only derives a public key from the private key we send; it does
+      // not generate a pair, and an all-zero private key fails derivation.
+      const { publicKey, privateKey } = await generateMeshtasticX25519KeyPair();
+      await applyConfig({ publicKey, privateKey });
       addToast(t('securityPanel.keyRegenRequested'), 'success');
     } catch (err) {
       console.warn('[SecurityPanel] handleRegenerate ' + errLikeToLogString(err));

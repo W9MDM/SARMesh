@@ -105,6 +105,38 @@ describe('SecurityPanel', () => {
     expect(screen.queryByRole('button', { name: 'Regenerate Keys' })).not.toBeInTheDocument();
   });
 
+  it('Regenerate Keys sends a real generated keypair, never zero-filled keys', async () => {
+    const user = userEvent.setup();
+    const onSetConfig = vi.fn().mockResolvedValue(undefined);
+    const onCommit = vi.fn().mockResolvedValue(undefined);
+    renderWithToast(
+      <SecurityPanel
+        onSetConfig={onSetConfig}
+        onCommit={onCommit}
+        isConnected
+        securityConfig={makeSecurityConfig()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Regenerate Keys' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => {
+      expect(onSetConfig).toHaveBeenCalledTimes(1);
+    });
+    const sent = onSetConfig.mock.calls[0]?.[0] as {
+      payloadVariant: { case: string; value: { publicKey: Uint8Array; privateKey: Uint8Array } };
+    };
+    expect(sent.payloadVariant.case).toBe('security');
+    const { publicKey, privateKey } = sent.payloadVariant.value;
+    expect(privateKey).toHaveLength(32);
+    expect(publicKey).toHaveLength(32);
+    expect(privateKey.some((b) => b !== 0)).toBe(true);
+    expect(publicKey.some((b) => b !== 0)).toBe(true);
+    expect(Array.from(privateKey)).not.toEqual(Array.from(makeSecurityConfig().privateKey));
+    expect(onCommit).toHaveBeenCalled();
+  });
+
   it('hides key backup when configuring a remote target', () => {
     renderWithToast(
       <SecurityPanel
