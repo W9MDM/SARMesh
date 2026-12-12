@@ -169,10 +169,12 @@ describe('meshtasticUrlEncoder', () => {
     );
     const parsed = parseConfigUrl(httpsUrl);
     expect(parsed.settings[0]?.name).toBe('Ref');
-    expect(parsed.settings[0]?.psk).toEqual(MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES);
+    // Alias 0x01 stays an alias: firmware expands it itself and only treats the
+    // one-byte form as the default channel.
+    expect(parsed.settings[0]?.psk).toEqual(new Uint8Array([0x01]));
   });
 
-  it('normalizes missing PSK to default public channel key bytes', () => {
+  it('keeps a missing PSK empty (firmware: no encryption on PRIMARY)', () => {
     const { httpsUrl } = generateConfigUrl(
       [
         {
@@ -189,6 +191,33 @@ describe('meshtasticUrlEncoder', () => {
       { includeAll: false },
     );
     const parsed = parseConfigUrl(httpsUrl);
-    expect(parsed.settings[0]?.psk).toEqual(MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES);
+    expect(parsed.settings[0]?.psk).toEqual(new Uint8Array(0));
+  });
+
+  it.each([
+    ['AES-256 (32 bytes)', Uint8Array.from({ length: 32 }, (_, i) => i + 1)],
+    ['AES-128 (16 bytes)', Uint8Array.from({ length: 16 }, (_, i) => 0xa0 + i)],
+    ['alias 0 (encryption off)', new Uint8Array([0x00])],
+    ['alias 1 (default key)', new Uint8Array([0x01])],
+    ['simple preset alias 5', new Uint8Array([0x05])],
+    ['default key spelled out (16 bytes)', MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES],
+  ])('round-trips a %s PSK byte for byte', (_label, psk) => {
+    const { httpsUrl } = generateConfigUrl(
+      [
+        {
+          index: 0,
+          role: MESHTASTIC_CHANNEL_ROLE.PRIMARY,
+          name: 'Keys',
+          psk,
+          uplinkEnabled: false,
+          downlinkEnabled: false,
+          positionPrecision: 32,
+        },
+      ],
+      sampleLora,
+      { includeAll: false },
+    );
+    const parsed = parseConfigUrl(httpsUrl);
+    expect(Array.from(parsed.settings[0]?.psk ?? [])).toEqual(Array.from(psk));
   });
 });
