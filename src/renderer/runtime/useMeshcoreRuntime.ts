@@ -274,6 +274,10 @@ import {
   type MeshcoreRadioContactPathSnapshot,
   meshcoreSnapshotContactPathFromContacts,
 } from '../lib/meshcoreRadioContactPath';
+import {
+  meshcoreClientRepeatFromDeviceInfo,
+  setMeshcoreRadioParamsOnRadio,
+} from '../lib/meshcoreRadioParams';
 import { waitForMeshcoreRadioSentAck } from '../lib/meshcoreRadioSentWait';
 import {
   type MeshcoreRepeaterRpcPendingMap,
@@ -780,6 +784,8 @@ export function useMeshcoreRuntime() {
   /** Last radio contact per node from getContacts (room route sync re-adds it with its own flags). */
   const radioContactByNodeRef = useRef<Map<number, MeshCoreContactRaw>>(new Map());
   const pathHashModeRef = useRef(state.pathHashMode);
+  /** Client-repeat byte from the last DeviceInfo (undefined when firmware did not report it). */
+  const clientRepeatRef = useRef<number | undefined>(undefined);
   // nodeId → nickname (from JSON import or DB)
   const nicknameMapRef = useRef<Map<number, string>>(new Map());
   /** Skip mount DB hydration commit when live ingest/import ran before async reload finishes. */
@@ -3029,6 +3035,7 @@ export function useMeshcoreRuntime() {
               conn.deviceQuery(MESHCORE_DEVICE_QUERY_APP_VER),
             );
             const pathFields = parsePathHashModeFromDeviceQuery(deviceInfo);
+            clientRepeatRef.current = meshcoreClientRepeatFromDeviceInfo(deviceInfo);
             setState((prev) => {
               const next = { ...prev };
               if (deviceInfo?.firmware_build_date) {
@@ -3450,6 +3457,7 @@ export function useMeshcoreRuntime() {
       outPathMapRef.current.clear();
       radioContactPathLenByNodeRef.current.clear();
       radioContactByNodeRef.current.clear();
+      clientRepeatRef.current = undefined;
       nicknameMapRef.current.clear();
       setMessages([]);
       try {
@@ -4972,7 +4980,15 @@ export function useMeshcoreRuntime() {
       try {
         // MeshCore protocol: freq as UInt32 in kHz (910525 = 910.525 MHz), bw in Hz.
         const freqKhz = Math.round(p.freq / 1000);
-        await connRef.current.setRadioParams(freqKhz, p.bw, p.sf, p.cr);
+        // Raw frame with the current client-repeat byte: meshcore.js setRadioParams leaves it off,
+        // and firmware v9+ saves a missing byte as "repeat off".
+        await setMeshcoreRadioParamsOnRadio(connRef.current, {
+          freqKhz,
+          bwHz: p.bw,
+          sf: p.sf,
+          cr: p.cr,
+          clientRepeat: clientRepeatRef.current,
+        });
       } catch (e) {
         console.error('[useMeshcoreRuntime] setRadioParams threw: ' + errLikeToLogString(e));
         throw normalizeMeshCoreError(
@@ -7607,6 +7623,7 @@ export function useMeshcoreRuntime() {
       if (!conn) return null;
       try {
         const result = await conn.deviceQuery(appTargetVer ?? MESHCORE_DEVICE_QUERY_APP_VER);
+        clientRepeatRef.current = meshcoreClientRepeatFromDeviceInfo(result);
         const mm = meshcoreManufacturerModelFromDeviceQuery(result);
         if (mm) {
           setState((prev) => ({ ...prev, manufacturerModel: mm }));
