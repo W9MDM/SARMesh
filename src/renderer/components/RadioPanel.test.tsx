@@ -395,6 +395,69 @@ describe('RadioPanel remote target safeguards', () => {
     expect(screen.getByRole('button', { name: 'Apply Position / GPS' })).toBeDisabled();
   });
 
+  describe('fixed position off', () => {
+    async function applyPosition(turnFixedOff: boolean) {
+      const user = userEvent.setup();
+      const calls: string[] = [];
+      const configs: unknown[] = [];
+      const onRemoveFixedPosition = vi.fn(() => {
+        calls.push('remove');
+        return Promise.resolve();
+      });
+      const onSetConfig = vi.fn((config: unknown) => {
+        calls.push('setConfig');
+        configs.push(config);
+        return Promise.resolve();
+      });
+      const onCommit = vi.fn(() => {
+        calls.push('commit');
+        return Promise.resolve();
+      });
+      render(
+        <ToastProvider>
+          <RadioPanel
+            {...defaultProps}
+            isConnected
+            capabilities={MESHTASTIC_CAPABILITIES}
+            deviceFixedPosition
+            meshtasticConfigSlices={{ position: { fixedPosition: true, gpsUpdateInterval: 120 } }}
+            onSetConfig={onSetConfig}
+            onCommit={onCommit}
+            onRemoveFixedPosition={onRemoveFixedPosition}
+          />
+        </ToastProvider>,
+      );
+      const positionDetails = [...document.querySelectorAll('details')].find((d) => {
+        const span = d.querySelector(':scope > summary > span');
+        return span?.textContent?.trim() === 'Position / GPS';
+      });
+      await user.click(positionDetails!.querySelector('summary')!);
+      if (turnFixedOff) {
+        const label = screen.getByText('Fixed Position', { selector: 'label' });
+        await user.click(label.parentElement!.querySelector('button')!);
+      }
+      await user.click(screen.getByRole('button', { name: 'Apply Position / GPS' }));
+      await waitFor(() => {
+        expect(onCommit).toHaveBeenCalled();
+      });
+      const written = configs[0] as {
+        payloadVariant: { value: { fixedPosition?: boolean } };
+      };
+      return { calls, written };
+    }
+
+    it('sends remove_fixed_position before the config write, so the stored position is cleared', async () => {
+      const { calls, written } = await applyPosition(true);
+      expect(calls).toEqual(['remove', 'setConfig', 'commit']);
+      expect(written.payloadVariant.value.fixedPosition).toBe(false);
+    });
+
+    it('leaves the stored position alone when fixed position stays on', async () => {
+      const { calls } = await applyPosition(false);
+      expect(calls).toEqual(['setConfig', 'commit']);
+    });
+  });
+
   it('disables WiFi apply until network config slice is hydrated', async () => {
     const user = userEvent.setup();
     render(

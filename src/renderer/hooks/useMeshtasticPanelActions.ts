@@ -17,6 +17,7 @@ export function useMeshtasticPanelActions(runtime: MeshtasticRuntime) {
       factoryReset: runtime.factoryReset,
       resetNodeDb: runtime.resetNodeDb,
       sendPositionToDevice: runtime.sendPositionToDevice,
+      removeFixedPosition: runtime.removeFixedPosition,
       setOwner: runtime.setOwner,
       rebootOta: runtime.rebootOta,
       enterDfuMode: runtime.enterDfuMode,
