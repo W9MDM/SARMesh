@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DeviceTarget, FirmwareManifest } from '@/shared/meshtasticFirmware';
+import { buildManifestUpdatePlan, buildUpdatePlan } from '@/shared/meshtasticFirmware';
 
+import manifest2726 from './fixtures/meshtastic-manifest-heltec-v3-2.7.26.54e0d8d.mt.json';
+import manifest283 from './fixtures/meshtastic-manifest-heltec-v3-2.8.3.65961e2.mt.json';
 import type { FetchLike } from './meshtasticFirmwareCatalog';
 import {
   cleanVersion,
@@ -206,5 +209,58 @@ describe('isUf2Architecture', () => {
     expect(isUf2Architecture('esp32')).toBe(false);
     expect(isUf2Architecture('esp32s3')).toBe(false);
     expect(isUf2Architecture(undefined)).toBe(false);
+  });
+});
+
+/**
+ * Real heltec-v3 manifests from release.meshtastic.org. Neither release ships a
+ * `-update.bin`; asking for one is what made Update mode fail with HTTP 404.
+ */
+describe.each([
+  ['2.7.26.54e0d8d', manifest2726 as FirmwareManifest],
+  ['2.8.3.65961e2', manifest283 as FirmwareManifest],
+])('real %s manifest', (version, manifest) => {
+  it('has no -update.bin, so the update must come from the app0 image', () => {
+    expect(findUpdateFile(manifest, 'heltec-v3')).toBeUndefined();
+    expect(manifest.files?.some((f) => f.name.includes('-update.'))).toBe(false);
+  });
+
+  it('builds an update from the app0 image plus the app1 OTA image, erasing nothing', () => {
+    const plan = buildManifestUpdatePlan({
+      manifest,
+      appFile: findAppFile(manifest, 'heltec-v3'),
+      otaFile: findOtaFile(manifest),
+    });
+    expect(plan).toEqual({
+      files: [
+        { name: `firmware-heltec-v3-${version}.bin`, address: 0x10000 },
+        { name: 'mt-esp32s3-ota.bin', address: 0x340000 },
+      ],
+      eraseAll: false,
+      source: 'manifest',
+    });
+    // Every name in the plan is a file the release actually ships.
+    const shipped = new Set(manifest.files?.map((f) => f.name));
+    for (const file of plan?.files ?? []) expect(shipped).toContain(file.name);
+  });
+
+  it('never picks the .elf or the .factory.bin as the app image', () => {
+    const noPartNames: FirmwareManifest = {
+      ...manifest,
+      files: manifest.files?.map((f) => ({ name: f.name, md5: f.md5, bytes: f.bytes })),
+    };
+    expect(findAppFile(noPartNames, 'heltec-v3')).toBe(`firmware-heltec-v3-${version}.bin`);
+  });
+});
+
+describe('update plan without a manifest', () => {
+  it('falls back to the conventional -update.bin at the legacy app offset', () => {
+    expect(
+      buildManifestUpdatePlan({ manifest: null, appFile: undefined, otaFile: undefined }),
+    ).toBeNull();
+    const plan = buildUpdatePlan({
+      updateFile: conventionalFileNames('v2.7.15', 'tbeam').updateFile,
+    });
+    expect(plan.files).toEqual([{ name: 'firmware-tbeam-2.7.15-update.bin', address: 0x10000 }]);
   });
 });

@@ -16,7 +16,11 @@ import {
 } from '@/renderer/lib/flasher/meshtasticFirmwareCatalog';
 import { flashMeshtasticFirmware } from '@/renderer/lib/flasher/meshtasticFlasher';
 import type { DeviceTarget, FirmwareManifest, FlashPlan } from '@/shared/meshtasticFirmware';
-import { buildCleanInstallPlan, buildUpdatePlan } from '@/shared/meshtasticFirmware';
+import {
+  buildCleanInstallPlan,
+  buildManifestUpdatePlan,
+  buildUpdatePlan,
+} from '@/shared/meshtasticFirmware';
 import { compareNodeLabels } from '@/shared/nodeListSort';
 
 const FIELD = 'w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm';
@@ -121,6 +125,14 @@ export function FirmwarePanel({
     const fallback = conventionalFileNames(versionId, targetId);
 
     if (mode === 'update') {
+      // Current releases ship no -update.bin; the manifest's app0 image is the
+      // update. The -update.bin name is only for releases without a manifest.
+      const manifestPlan = buildManifestUpdatePlan({
+        manifest: activeManifest,
+        appFile: findAppFile(activeManifest, targetId),
+        otaFile: findOtaFile(activeManifest),
+      });
+      if (manifestPlan) return manifestPlan;
       const updateFile = findUpdateFile(activeManifest, targetId) ?? fallback.updateFile;
       return buildUpdatePlan({ updateFile, manifest: activeManifest });
     }

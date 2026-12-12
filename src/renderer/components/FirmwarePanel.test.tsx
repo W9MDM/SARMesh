@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import manifest283 from '../lib/flasher/fixtures/meshtastic-manifest-heltec-v3-2.8.3.65961e2.mt.json';
 import { FirmwarePanel } from './FirmwarePanel';
 
 const RELEASES = {
@@ -32,6 +33,26 @@ const TARGETS = [
     partitionScheme: '8MB',
   },
 ];
+
+/** Serves the real 2.8.3 heltec-v3 manifest, the shape every current release has. */
+function installFetchWithManifest(): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url.includes('/github/firmware/list')) {
+        const releases = { releases: { stable: [{ id: 'v2.8.3.65961e2', title: '2.8.3' }] } };
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(releases) });
+      }
+      if (url.includes('/resource/deviceHardware')) {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(TARGETS) });
+      }
+      if (url.endsWith('firmware-heltec-v3-2.8.3.65961e2.mt.json')) {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(manifest283) });
+      }
+      return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+    }),
+  );
+}
 
 /** No manifest: exercises the partition-scheme fallback path. */
 function installFetch(): void {
@@ -140,6 +161,19 @@ describe('FirmwarePanel', () => {
     await waitFor(() => {
       expect(screen.getByText(/Do not unplug the radio/)).toBeInTheDocument();
     });
+  });
+
+  it('updates a current release from the manifest app0 and app1 images, never a -update.bin', async () => {
+    installFetchWithManifest();
+    render(<FirmwarePanel detectedPioEnv="heltec-v3" />);
+    await waitFor(() => {
+      expect(screen.getByText('firmware-heltec-v3-2.8.3.65961e2.bin')).toBeInTheDocument();
+    });
+    expect(screen.getByText('0x010000')).toBeInTheDocument();
+    expect(screen.getByText('mt-esp32s3-ota.bin')).toBeInTheDocument();
+    expect(screen.getByText('0x340000')).toBeInTheDocument();
+    expect(screen.queryByText(/-update\.bin/)).not.toBeInTheDocument();
+    expect(screen.getByText('Offsets from the release manifest.')).toBeInTheDocument();
   });
 
   it('surfaces a catalog outage instead of an empty board list', async () => {

@@ -105,7 +105,10 @@ export async function fetchDeviceTargets(fetchFn: FetchLike): Promise<DeviceTarg
   return Array.isArray(body) ? body.filter((t) => Boolean(t.platformioTarget)) : [];
 }
 
-/** The manifest is optional: releases before 2.8 shipped none. */
+/**
+ * The manifest is optional: older releases shipped none (2.7.26 and 2.8.x do),
+ * and a 404 here falls back to the conventional file names.
+ */
 export async function fetchTargetManifest(
   fetchFn: FetchLike,
   version: string,
@@ -133,8 +136,10 @@ export function findTargetByPioEnv(
   return targets.find((t) => t.platformioTarget.toLowerCase() === needle);
 }
 
-/** Legacy `bleota.bin` / `bleota-s3.bin`, or the 2.8+ `mt-*-ota.bin`. */
+/** The app1 OTA image: by partition name, else legacy `bleota*.bin` or `mt-*-ota.bin`. */
 export function findOtaFile(manifest: FirmwareManifest | null | undefined): string | undefined {
+  const byPart = manifest?.files?.find((f) => f.part_name === 'app1')?.name;
+  if (byPart) return byPart;
   return manifest?.files?.find(
     (f) => /^bleota(-s3)?\.bin$/.test(f.name) || /^mt-.*-ota\.bin$/.test(f.name),
   )?.name;
@@ -153,7 +158,11 @@ export function findFileSystemFile(
   return manifest?.files?.find((f) => /^littlefs(webui)?-.*\.bin$/.test(f.name))?.name;
 }
 
-/** The application image for a clean install (never the `-update` one). */
+/**
+ * The app0 application image: by partition name, else `firmware-<target>-*.bin`
+ * that is neither the `-update` image nor the `.factory.bin` full-chip image
+ * (and never the `.elf` the manifest also lists).
+ */
 export function findAppFile(
   manifest: FirmwareManifest | null | undefined,
   target: string,
@@ -161,11 +170,15 @@ export function findAppFile(
   const byPart = manifest?.files?.find((f) => f.part_name === 'app0')?.name;
   if (byPart) return byPart;
   return manifest?.files?.find(
-    (f) => f.name.startsWith(`firmware-${target}-`) && !f.name.includes('-update.'),
+    (f) =>
+      f.name.startsWith(`firmware-${target}-`) &&
+      f.name.endsWith('.bin') &&
+      !f.name.endsWith('.factory.bin') &&
+      !f.name.includes('-update.'),
   )?.name;
 }
 
-/** The OTA image applied in place, keeping the node database. */
+/** The legacy `-update.bin` image, only in releases that still shipped one. */
 export function findUpdateFile(
   manifest: FirmwareManifest | null | undefined,
   target: string,
