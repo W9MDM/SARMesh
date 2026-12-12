@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  cachedReleaseFetcher,
   fetchLatestMeshCoreRelease,
   fetchLatestMeshtasticRelease,
   meshCoreFirmwareUpdateAvailable,
@@ -245,5 +246,39 @@ describe('meshCoreFirmwareUpdateAvailable', () => {
         publishedAt: new Date('2026-06-06T00:00:00.000Z'),
       }),
     ).toBe(false);
+  });
+});
+
+describe('cachedReleaseFetcher', () => {
+  it('reuses an answer within the TTL and fetches again after it', async () => {
+    let clock = 0;
+    const fetcher = vi.fn(() => Promise.resolve({ version: `v${clock}` }));
+    const cache = cachedReleaseFetcher(fetcher, 1000, () => clock);
+
+    await expect(cache.fetch()).resolves.toEqual({ version: 'v0' });
+    clock = 999;
+    await expect(cache.fetch()).resolves.toEqual({ version: 'v0' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    clock = 1000;
+    await expect(cache.fetch()).resolves.toEqual({ version: 'v1000' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one request between concurrent callers', async () => {
+    const fetcher = vi.fn(() => Promise.resolve('x'));
+    const cache = cachedReleaseFetcher(fetcher);
+    await Promise.all([cache.fetch(), cache.fetch(), cache.fetch()]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a failure', async () => {
+    const fetcher = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error('GitHub API responded with 403'))
+      .mockResolvedValueOnce('ok');
+    const cache = cachedReleaseFetcher(fetcher);
+    await expect(cache.fetch()).rejects.toThrow('403');
+    await expect(cache.fetch()).resolves.toBe('ok');
   });
 });
