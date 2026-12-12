@@ -327,6 +327,7 @@ import {
   setMeshcoreRoomCredential,
 } from '../lib/meshcoreRoomCredentialStorage';
 import {
+  meshcoreRoomLoginPathSyncOptionsFor,
   resetMeshcoreRoomCompanionSyncSinceForCatchUp,
   syncMeshcoreRoomContactPathBeforeLogin,
 } from '../lib/meshcoreRoomLoginPathSync';
@@ -776,6 +777,8 @@ export function useMeshcoreRuntime() {
   const outPathMapRef = useRef<Map<number, Uint8Array>>(new Map());
   /** Last-seen companion outPathLen per node (packed hash size survives intermittent getContacts misses). */
   const radioContactPathLenByNodeRef = useRef<Map<number, number>>(new Map());
+  /** Last radio contact per node from getContacts (room route sync re-adds it with its own flags). */
+  const radioContactByNodeRef = useRef<Map<number, MeshCoreContactRaw>>(new Map());
   const pathHashModeRef = useRef(state.pathHashMode);
   // nodeId → nickname (from JSON import or DB)
   const nicknameMapRef = useRef<Map<number, string>>(new Map());
@@ -1586,6 +1589,7 @@ export function useMeshcoreRuntime() {
       pubKeyPrefixMapRef.current.clear();
       outPathMapRef.current.clear();
       radioContactPathLenByNodeRef.current.clear();
+      radioContactByNodeRef.current.clear();
       // Persisted hop counts from `nodes` are the source of truth across app restarts and
       // contact-table cleanups. Pre-fetch so each contact merge can fall back when the radio
       // reports no outPath and prevSnap has no entry yet.
@@ -1660,6 +1664,7 @@ export function useMeshcoreRuntime() {
         nextNodes.set(node.node_id, node);
         pubKeyMapRef.current.set(node.node_id, contact.publicKey);
         outPathMapRef.current.set(node.node_id, slicedPath);
+        radioContactByNodeRef.current.set(node.node_id, contact);
         const contactPathBytes = slicedPath.length > 0 ? Array.from(slicedPath) : [];
         if (!opts?.deferPathHistory && contactPathBytes.length > 0) {
           const pathHash = computePathHash(contactPathBytes);
@@ -3444,6 +3449,7 @@ export function useMeshcoreRuntime() {
       pubKeyPrefixMapRef.current.clear();
       outPathMapRef.current.clear();
       radioContactPathLenByNodeRef.current.clear();
+      radioContactByNodeRef.current.clear();
       nicknameMapRef.current.clear();
       setMessages([]);
       try {
@@ -4833,6 +4839,7 @@ export function useMeshcoreRuntime() {
     pubKeyPrefixMapRef.current.clear();
     outPathMapRef.current.clear();
     radioContactPathLenByNodeRef.current.clear();
+    radioContactByNodeRef.current.clear();
     if (pk && myId !== 0) {
       pubKeyMapRef.current.set(myId, pk);
       const prefix = Array.from(pk.slice(0, 6))
@@ -6416,6 +6423,12 @@ export function useMeshcoreRuntime() {
                 storedPath,
                 hopsAway,
                 (fn) => repeaterRemoteRpcRef.current(fn),
+                meshcoreRoomLoginPathSyncOptionsFor(
+                  nodeId,
+                  radioContactByNodeRef.current,
+                  radioContactPathLenByNodeRef.current.get(nodeId),
+                  pathHashModeRef.current,
+                ),
               ),
               loginAbortSignal,
             );
@@ -7687,6 +7700,13 @@ export function useMeshcoreRuntime() {
         getIdentityNode(meshcoreIdentityIdRef.current, nodeId),
         Uint8Array.from(path),
         hops,
+        undefined,
+        meshcoreRoomLoginPathSyncOptionsFor(
+          nodeId,
+          radioContactByNodeRef.current,
+          radioContactPathLenByNodeRef.current.get(nodeId),
+          pathHashModeRef.current,
+        ),
       );
       return result.synced;
     } catch (e: unknown) {
