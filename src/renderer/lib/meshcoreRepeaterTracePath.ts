@@ -101,6 +101,10 @@ export interface MeshcoreRepeaterTraceRoutePlan {
   uiSaysMultiHop: boolean;
   radioSaysMultiHop: boolean;
   outPathSeed: Uint8Array;
+  /** Hash size of {@link outPathSeed}; sets the trace flags. */
+  outPathSeedHashSizeBytes: 1 | 2 | 3;
+  /** Hash size of stored route bytes, from the contact's packed `outPathLen` (1 when plain/unknown). */
+  storedPathHashSizeBytes: 1 | 2 | 3;
 }
 
 /** Pure trace/ping path planning for repeater panel (0-hop and multi-hop). */
@@ -139,16 +143,25 @@ export function planMeshcoreRepeaterTraceRoute(opts: {
     opts.companionPathHashMode,
   );
 
-  let outPathSeed =
-    storedPath && storedPath.length > 0
-      ? storedPath
-      : meshcorePubkeyPathPrefix(opts.pubKey, hashSizeBytes);
+  // Stored route bytes are only known to be multi-byte when the contact's packed length says so;
+  // a generated pubkey-prefix seed has the size it was built with.
+  const storedPathHashSizeBytes = meshcoreHashSizeFromRadioContactPathLen(opts.radioContactPathLen);
+  let outPathSeed: Uint8Array;
+  let outPathSeedHashSizeBytes: 1 | 2 | 3;
+  if (storedPath && storedPath.length > 0) {
+    outPathSeed = storedPath;
+    outPathSeedHashSizeBytes = storedPathHashSizeBytes;
+  } else {
+    outPathSeed = meshcorePubkeyPathPrefix(opts.pubKey, hashSizeBytes);
+    outPathSeedHashSizeBytes = hashSizeBytes;
+  }
   if (
     outPathSeed.length === hashSizeBytes &&
     outPathSeed.every((b) => b === 0) &&
     opts.pubKey[0] !== 0
   ) {
     outPathSeed = meshcorePubkeyPathPrefix(opts.pubKey, hashSizeBytes);
+    outPathSeedHashSizeBytes = hashSizeBytes;
   }
 
   return {
@@ -158,6 +171,8 @@ export function planMeshcoreRepeaterTraceRoute(opts: {
     uiSaysMultiHop,
     radioSaysMultiHop,
     outPathSeed,
+    outPathSeedHashSizeBytes,
+    storedPathHashSizeBytes,
   };
 }
 
@@ -360,9 +375,14 @@ export function resolveMeshcoreTraceOutPathSeed(opts: {
   nodes: ReadonlyMap<number, { hops_away?: number | null; hw_model?: string | null }>;
   pubKeyByNodeId: ReadonlyMap<number, Uint8Array>;
   pathByNodeId: ReadonlyMap<number, Uint8Array>;
-}): { outPath: Uint8Array; composed: boolean } {
+}): { outPath: Uint8Array; composed: boolean; hashSizeBytes: 1 | 2 | 3 } {
+  const seed = {
+    outPath: opts.tracePlan.outPathSeed,
+    composed: false,
+    hashSizeBytes: opts.tracePlan.outPathSeedHashSizeBytes,
+  };
   if (!opts.tracePlan.pathTooShort) {
-    return { outPath: opts.tracePlan.outPathSeed, composed: false };
+    return seed;
   }
   const synthesized = meshcoreSynthesizeMultiHopTracePath({
     destPubKey: opts.pubKey,
@@ -373,7 +393,9 @@ export function resolveMeshcoreTraceOutPathSeed(opts: {
     pathByNodeId: opts.pathByNodeId,
   });
   if (synthesized) {
-    return { outPath: synthesized, composed: true };
+    // 1 and 2-hop synthesis builds 1-byte paths; 3+ hops reuse the stored route toward dest.
+    const hashSizeBytes = (opts.hopsAway ?? 0) >= 3 ? opts.tracePlan.storedPathHashSizeBytes : 1;
+    return { outPath: synthesized, composed: true, hashSizeBytes };
   }
-  return { outPath: opts.tracePlan.outPathSeed, composed: false };
+  return seed;
 }

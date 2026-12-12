@@ -4,7 +4,10 @@ import { withTimeout } from '@/shared/withTimeout';
 import type { MeshCoreContactRaw } from './meshcore/meshcoreHookTypes';
 import { meshcoreSnapshotContactPathFromContacts } from './meshcoreRadioContactPath';
 import { runMeshcoreRepeaterRpcOnce } from './meshcoreRepeaterRpcInFlight';
-import { meshcoreHashSizeForTraceSeed } from './meshcoreRepeaterTracePath';
+import {
+  meshcoreHashSizeForTraceSeed,
+  meshcoreHashSizeFromRadioContactPathLen,
+} from './meshcoreRepeaterTracePath';
 import {
   type MeshcoreTracePathConnection,
   startMeshcoreTracePathMultiplexed,
@@ -40,10 +43,15 @@ async function traceRouteForRoomLogin(
 ): Promise<Uint8Array | undefined> {
   if (!conn.sendCommandSendTracePath) return undefined;
   const hashSize = meshcoreHashSizeForTraceSeed(radioContactPathLen, companionPathHashMode);
-  let seed =
-    seedPath && seedPath.length > 0 ? seedPath : meshcorePubkeyPathPrefix(pubKey, hashSize);
+  const useSeedPath = seedPath !== undefined && seedPath.length > 0;
+  let seed = useSeedPath ? seedPath : meshcorePubkeyPathPrefix(pubKey, hashSize);
+  // Stored route bytes are multi-byte only when the contact's packed length says so.
+  let seedHashSize = useSeedPath
+    ? meshcoreHashSizeFromRadioContactPathLen(radioContactPathLen)
+    : hashSize;
   if (seed.length === hashSize && seed.every((b) => b === 0) && pubKey[0] !== 0) {
     seed = meshcorePubkeyPathPrefix(pubKey, hashSize);
+    seedHashSize = hashSize;
   }
   try {
     const traceCapMs = Math.min(
@@ -59,6 +67,7 @@ async function traceRouteForRoomLogin(
           seed,
           Math.min(traceTimeoutMs, traceCapMs),
           runSerialized,
+          { hashSizeBytes: seedHashSize },
         );
         try {
           return await withTimeout(handle.promise, traceCapMs, 'meshcoreRoomLoginTrace');
@@ -69,12 +78,14 @@ async function traceRouteForRoomLogin(
       },
       { coalesceKey: 'room-login' },
     );
-    const bytes = meshcoreTraceResultToOutPathBytes(
-      result.pathLenByte,
-      result.pathHashes,
-      pubKey,
-      result.flags,
-    );
+    const bytes =
+      result.routePath ??
+      meshcoreTraceResultToOutPathBytes(
+        result.pathLenByte,
+        result.pathHashes,
+        pubKey,
+        result.flags,
+      );
     return bytes.length > 1 ? bytes : undefined;
   } catch (e: unknown) {
     console.debug(

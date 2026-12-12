@@ -26,11 +26,15 @@ export function meshcorePathHashModeFromSize(hashSizeBytes: number): MeshcorePat
   return null;
 }
 
-export function meshcorePathHashSizeFromTraceFlags(flags: number): 1 | 2 | 3 {
-  const code = flags & 0x03;
-  if (code === 1) return 2;
-  if (code === 2) return 3;
-  return 1;
+/** Hash sizes a trace can carry: firmware matches `1 << (flags & 3)` pubkey-prefix bytes per hop. */
+export type MeshcoreTraceHashSizeBytes = 1 | 2 | 4 | 8;
+
+/**
+ * Hash size from CMD_SEND_TRACE_PATH / TraceData flags. The low 2 bits are log2 of the size, so
+ * codes 0..3 mean 1, 2, 4 and 8 bytes. 3-byte path hashes have no trace code.
+ */
+export function meshcorePathHashSizeFromTraceFlags(flags: number): MeshcoreTraceHashSizeBytes {
+  return (1 << (flags & 0x03)) as MeshcoreTraceHashSizeBytes;
 }
 
 export interface MeshcoreUnpackedPathLen {
@@ -190,18 +194,23 @@ export function meshcoreResolvePathSenderFromBytes(
   return bestId;
 }
 
-/** TraceData: pathLen byte is total hash bytes; flags low 2 bits encode hash size code. */
+/** TraceData: pathLen byte is total hash bytes; flags low 2 bits are log2 of the hash size. */
 export function meshcoreTraceDataHashLayout(
   pathLenByte: number,
   flags: number,
-): { hopCount: number; hashSizeBytes: 1 | 2 | 3; hashByteLength: number; snrByteLength: number } {
+): {
+  hopCount: number;
+  hashSizeBytes: MeshcoreTraceHashSizeBytes;
+  hashByteLength: number;
+  snrByteLength: number;
+} {
   const path_sz = flags & 0x03;
-  const hashSizeBytes = (path_sz + 1) as 1 | 2 | 3;
+  const hashSizeBytes = meshcorePathHashSizeFromTraceFlags(flags);
   const hashByteLength = pathLenByte & 0xff;
+  // Firmware appends one SNR byte per hash it matched (Mesh.cpp: offset = path_len << path_sz).
   const snrCount = hashByteLength >> path_sz;
-  const hopCount = hashSizeBytes > 0 ? Math.floor(hashByteLength / hashSizeBytes) : hashByteLength;
   return {
-    hopCount,
+    hopCount: snrCount,
     hashSizeBytes,
     hashByteLength,
     snrByteLength: snrCount + 1,

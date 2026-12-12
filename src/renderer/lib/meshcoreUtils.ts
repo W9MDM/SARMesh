@@ -137,7 +137,10 @@ export function meshcoreTraceResultToOutPathBytes(
 export function meshcoreTraceResultPackedPathLen(pathLenByte: number, traceFlags: number): number {
   const layout = meshcoreTraceDataHashLayout(pathLenByte, traceFlags);
   if (layout.hopCount <= 0) return 0;
-  return meshcorePackPathLenByte(layout.hopCount, layout.hashSizeBytes);
+  const hashSizeBytes = layout.hashSizeBytes;
+  // Contact routes carry 1 to 3-byte hashes; 4 and 8-byte trace prefixes have no packed form.
+  if (hashSizeBytes !== 1 && hashSizeBytes !== 2) return 0;
+  return meshcorePackPathLenByte(layout.hopCount, hashSizeBytes);
 }
 
 /** MeshCore companion lines that are transport metadata, not user channel chat (splitting on `:` would mispick `SNR:`). */

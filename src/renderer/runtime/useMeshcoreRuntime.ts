@@ -5413,6 +5413,7 @@ export function useMeshcoreRuntime() {
               tracePathInUse,
               firstTraceExtraTimeoutMs,
               repeaterRemoteRpcRef.current,
+              { hashSizeBytes: pathResolved.hashSizeBytes },
             );
             try {
               result = await withTimeout(
@@ -5460,12 +5461,17 @@ export function useMeshcoreRuntime() {
               }
             }
             const traceHops = meshcoreTracePathLenToHops(result.pathLen);
-            const verifiedOutPath = meshcoreTraceResultToOutPathBytes(
-              result.pathLenByte,
-              result.pathHashes,
-              pubKey,
-              result.flags,
-            );
+            const verifiedOutPath =
+              result.routePath ??
+              meshcoreTraceResultToOutPathBytes(
+                result.pathLenByte,
+                result.pathHashes,
+                pubKey,
+                result.flags,
+              );
+            // SARMesh sends trace flags 0 or 1 only, so TraceData hashes are 1 or 2 bytes.
+            const traceHashSizeBytes =
+              meshcorePathHashSizeFromTraceFlags(result.flags) === 2 ? 2 : 1;
             if (verifiedOutPath.length > 0) {
               outPathMapRef.current.set(nodeId, verifiedOutPath);
               const verifiedPathBytes = Array.from(verifiedOutPath);
@@ -5482,7 +5488,7 @@ export function useMeshcoreRuntime() {
               next.set(nodeId, {
                 pathLen: result.pathLen,
                 pathHashes: result.pathHashes ?? [],
-                hashSizeBytes: meshcorePathHashSizeFromTraceFlags(result.flags),
+                hashSizeBytes: traceHashSizeBytes,
                 pathSnrs: convertedSnrs,
                 lastSnr: convertedLastSnr,
                 tag: result.tag,

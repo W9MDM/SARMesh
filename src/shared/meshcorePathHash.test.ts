@@ -68,6 +68,18 @@ describe('meshcorePathHash', () => {
     expect(meshcorePathHashSizeFromTraceFlags(1)).toBe(2);
   });
 
+  it('decodes trace flags as 1 << (flags & 3) like firmware', () => {
+    expect(meshcorePathHashSizeFromTraceFlags(0)).toBe(1);
+    expect(meshcorePathHashSizeFromTraceFlags(2)).toBe(4);
+    expect(meshcorePathHashSizeFromTraceFlags(3)).toBe(8);
+    expect(meshcoreTraceDataHashLayout(8, 2)).toEqual({
+      hopCount: 2,
+      hashSizeBytes: 4,
+      hashByteLength: 8,
+      snrByteLength: 3,
+    });
+  });
+
   it('resolves 2-byte path sender from pubkey prefix', () => {
     const pubKey = Uint8Array.from({ length: 32 }, (_, i) => i);
     const nodeId = 42;
