@@ -479,6 +479,25 @@ describe('publish — MeshPacket.channel wire hash', () => {
     );
   });
 
+  it('stamps hop_start equal to hop_limit, which firmware 2.8 requires on an originated packet', () => {
+    const manager = new MQTTManager();
+    const publish = wireConnected(manager);
+    manager.publish({ text: 'hi', from: 0x11223344, channel: 0, publishJsonMirror: false });
+    manager.publishWaypoint(
+      0x11223344,
+      0xffffffff,
+      0,
+      'LongFast',
+      { id: 1, latitudeI: 0, longitudeI: 0, name: 'x' },
+      false,
+    );
+    for (const callIndex of [0, 1]) {
+      const packet = decodePublishedPacket(publish, callIndex);
+      expect(packet?.hopLimit).toBeGreaterThan(0);
+      expect(packet?.hopStart).toBe(packet?.hopLimit);
+    }
+  });
+
   it('JSON mirror channel field matches the same hash as the encrypted packet, not the local slot', () => {
     const manager = new MQTTManager();
     const publish = wireConnected(manager);
