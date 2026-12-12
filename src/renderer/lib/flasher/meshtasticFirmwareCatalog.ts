@@ -95,14 +95,29 @@ export async function fetchFirmwareReleases(
   return [...stable, ...alpha];
 }
 
-/** Flashable hardware targets, keyed by PlatformIO env. */
+/**
+ * Flashable hardware targets, one per PlatformIO env.
+ *
+ * The catalog also lists Linux (`portduino`) boards, which all share the
+ * `native` env and run meshtasticd rather than taking a USB flash; several of
+ * them under one env also broke the board list's keys. Keep only the families
+ * this panel can write, and the first entry for any env listed twice.
+ */
 export async function fetchDeviceTargets(fetchFn: FetchLike): Promise<DeviceTarget[]> {
   const response = await fetchFn(deviceHardwareUrl());
   if (!response.ok) {
     throw new Error(`Device catalog unavailable (HTTP ${response.status})`);
   }
   const body = (await response.json()) as DeviceTarget[];
-  return Array.isArray(body) ? body.filter((t) => Boolean(t.platformioTarget)) : [];
+  if (!Array.isArray(body)) return [];
+  const seen = new Set<string>();
+  return body.filter((t) => {
+    const env = t.platformioTarget;
+    if (!env || env === 'native' || !isFlashableArchitecture(t.architecture)) return false;
+    if (seen.has(env)) return false;
+    seen.add(env);
+    return true;
+  });
 }
 
 /**
@@ -219,6 +234,12 @@ export function conventionalFileNames(
     littleFsFile: `littlefs-${v}.bin`,
     otaFile: 'bleota.bin',
   };
+}
+
+/** ESP32-family boards flash over serial; nRF52 and RP2040 take a UF2. Nothing else. */
+export function isFlashableArchitecture(architecture: string | undefined): boolean {
+  if (!architecture) return false;
+  return architecture.toLowerCase().startsWith('esp32') || isUf2Architecture(architecture);
 }
 
 /** nRF52 and RP2040 boards take a UF2 drag-and-drop, not a serial flash. */

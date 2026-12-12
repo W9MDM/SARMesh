@@ -97,11 +97,65 @@ describe('fetchDeviceTargets', () => {
   it('keeps only entries that name a PlatformIO target', async () => {
     const targets = await fetchDeviceTargets(
       jsonFetch([
-        { platformioTarget: 'tbeam', displayName: 'T-Beam', hwModel: 4 },
-        { displayName: 'No target', hwModel: 99 },
+        { platformioTarget: 'tbeam', displayName: 'T-Beam', hwModel: 4, architecture: 'esp32' },
+        { displayName: 'No target', hwModel: 99, architecture: 'esp32' },
       ]),
     );
     expect(targets.map((t) => t.platformioTarget)).toEqual(['tbeam']);
+  });
+
+  it('drops Linux native boards and keeps one entry per env', async () => {
+    // Shape of the live catalog: two portduino boards share the `native` env,
+    // which also gave the board list duplicate React keys.
+    const targets = await fetchDeviceTargets(
+      jsonFetch([
+        {
+          platformioTarget: 'heltec-v3',
+          displayName: 'Heltec V3',
+          hwModel: 43,
+          architecture: 'esp32-s3',
+        },
+        {
+          platformioTarget: 'native',
+          displayName: 'RAK6421 Hat+',
+          hwModel: 118,
+          architecture: 'portduino',
+        },
+        {
+          platformioTarget: 'native',
+          displayName: 'Elecrow Meshstick 1262',
+          hwModel: 121,
+          architecture: 'portduino',
+        },
+        {
+          platformioTarget: 'rak4631',
+          displayName: 'RAK4631',
+          hwModel: 9,
+          architecture: 'nrf52840',
+        },
+        {
+          platformioTarget: 'heltec-v3',
+          displayName: 'Heltec V3 (dup)',
+          hwModel: 43,
+          architecture: 'esp32-s3',
+        },
+        { platformioTarget: 'pico', displayName: 'Pico', hwModel: 47, architecture: 'rp2040' },
+        {
+          platformioTarget: 'xiao-c6',
+          displayName: 'XIAO C6',
+          hwModel: 0,
+          architecture: 'esp32-c6',
+        },
+        { platformioTarget: 'mystery', displayName: 'No arch', hwModel: 0 },
+      ]),
+    );
+    expect(targets.map((t) => t.platformioTarget)).toEqual([
+      'heltec-v3',
+      'rak4631',
+      'pico',
+      'xiao-c6',
+    ]);
+    expect(targets[0]?.displayName).toBe('Heltec V3');
   });
 
   it('throws on a failed fetch', async () => {
