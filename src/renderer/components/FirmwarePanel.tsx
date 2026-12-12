@@ -7,6 +7,7 @@ import {
   fetchFirmwareReleases,
   fetchTargetManifest,
   findAppFile,
+  findFactoryFile,
   findFileSystemFile,
   findOtaFile,
   findTargetByPioEnv,
@@ -138,7 +139,12 @@ export function FirmwarePanel({
     }
 
     return buildCleanInstallPlan({
-      appFile: findAppFile(activeManifest, targetId) ?? fallback.appFile,
+      // With a manifest, firmware-<target>-<version>.bin is the app0 image, not a
+      // full-chip image; 0x00 takes the .factory.bin. If a manifest somehow lacks
+      // one, the conventional name fails the download before anything is erased.
+      appFile: activeManifest
+        ? (findFactoryFile(activeManifest) ?? fallback.factoryFile)
+        : fallback.appFile,
       otaFile: findOtaFile(activeManifest) ?? fallback.otaFile,
       littleFsFile: findFileSystemFile(activeManifest) ?? fallback.littleFsFile,
       manifest: activeManifest,

@@ -176,6 +176,20 @@ describe('FirmwarePanel', () => {
     expect(screen.getByText('Offsets from the release manifest.')).toBeInTheDocument();
   });
 
+  it('clean-installs a current release from the .factory.bin at 0x00', async () => {
+    installFetchWithManifest();
+    render(<FirmwarePanel detectedPioEnv="heltec-v3" />);
+    await waitFor(() => {
+      expect(screen.getByText('mt-esp32s3-ota.bin')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByLabelText(/^Clean install/));
+    expect(screen.getByText('firmware-heltec-v3-2.8.3.65961e2.factory.bin')).toBeInTheDocument();
+    expect(screen.getByText('0x000000')).toBeInTheDocument();
+    expect(screen.queryByText('firmware-heltec-v3-2.8.3.65961e2.bin')).not.toBeInTheDocument();
+    expect(screen.getByText('littlefs-heltec-v3-2.8.3.65961e2.bin')).toBeInTheDocument();
+    expect(screen.getByText('0x670000')).toBeInTheDocument();
+  });
+
   it('surfaces a catalog outage instead of an empty board list', async () => {
     vi.stubGlobal(
       'fetch',

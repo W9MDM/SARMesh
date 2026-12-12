@@ -178,6 +178,15 @@ export function findAppFile(
   )?.name;
 }
 
+/**
+ * The full-chip `.factory.bin` image (bootloader, partition table and app) that
+ * a clean install writes at 0x00. The app0 image must never go there: after the
+ * chip erase it leaves the radio with no bootloader.
+ */
+export function findFactoryFile(manifest: FirmwareManifest | null | undefined): string | undefined {
+  return manifest?.files?.find((f) => f.name.endsWith('.factory.bin'))?.name;
+}
+
 /** The legacy `-update.bin` image, only in releases that still shipped one. */
 export function findUpdateFile(
   manifest: FirmwareManifest | null | undefined,
@@ -188,14 +197,24 @@ export function findUpdateFile(
   )?.name;
 }
 
-/** Conventional names for a release that shipped no manifest. */
+/**
+ * Conventional names for a release that shipped no manifest. `appFile` is the
+ * pre-manifest full image; `factoryFile` is its name in releases that ship one.
+ */
 export function conventionalFileNames(
   version: string,
   target: string,
-): { appFile: string; updateFile: string; littleFsFile: string; otaFile: string } {
+): {
+  appFile: string;
+  factoryFile: string;
+  updateFile: string;
+  littleFsFile: string;
+  otaFile: string;
+} {
   const v = cleanVersion(version);
   return {
     appFile: `firmware-${target}-${v}.bin`,
+    factoryFile: `firmware-${target}-${v}.factory.bin`,
     updateFile: `firmware-${target}-${v}-update.bin`,
     littleFsFile: `littlefs-${v}.bin`,
     otaFile: 'bleota.bin',

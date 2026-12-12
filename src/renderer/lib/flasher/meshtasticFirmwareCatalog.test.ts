@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DeviceTarget, FirmwareManifest } from '@/shared/meshtasticFirmware';
-import { buildManifestUpdatePlan, buildUpdatePlan } from '@/shared/meshtasticFirmware';
+import {
+  buildCleanInstallPlan,
+  buildManifestUpdatePlan,
+  buildUpdatePlan,
+} from '@/shared/meshtasticFirmware';
 
 import manifest2726 from './fixtures/meshtastic-manifest-heltec-v3-2.7.26.54e0d8d.mt.json';
 import manifest283 from './fixtures/meshtastic-manifest-heltec-v3-2.8.3.65961e2.mt.json';
@@ -13,6 +17,7 @@ import {
   fetchFirmwareReleases,
   fetchTargetManifest,
   findAppFile,
+  findFactoryFile,
   findFileSystemFile,
   findOtaFile,
   findTargetByPioEnv,
@@ -195,6 +200,7 @@ describe('conventionalFileNames', () => {
   it('matches the pre-manifest naming', () => {
     expect(conventionalFileNames('v2.7.0', 'tbeam')).toEqual({
       appFile: 'firmware-tbeam-2.7.0.bin',
+      factoryFile: 'firmware-tbeam-2.7.0.factory.bin',
       updateFile: 'firmware-tbeam-2.7.0-update.bin',
       littleFsFile: 'littlefs-2.7.0.bin',
       otaFile: 'bleota.bin',
@@ -242,6 +248,23 @@ describe.each([
     // Every name in the plan is a file the release actually ships.
     const shipped = new Set(manifest.files?.map((f) => f.name));
     for (const file of plan?.files ?? []) expect(shipped).toContain(file.name);
+  });
+
+  it('clean-installs the .factory.bin at 0x00, never the app0 image', () => {
+    const plan = buildCleanInstallPlan({
+      appFile: findFactoryFile(manifest) ?? 'missing',
+      otaFile: findOtaFile(manifest) ?? 'missing',
+      littleFsFile: findFileSystemFile(manifest) ?? 'missing',
+      manifest,
+      partitionScheme: '8MB',
+      firmwareVersion: version,
+    });
+    expect(plan.files).toEqual([
+      { name: `firmware-heltec-v3-${version}.factory.bin`, address: 0x00 },
+      { name: 'mt-esp32s3-ota.bin', address: 0x340000 },
+      { name: `littlefs-heltec-v3-${version}.bin`, address: 0x670000 },
+    ]);
+    expect(plan.files[0]?.name).not.toBe(findAppFile(manifest, 'heltec-v3'));
   });
 
   it('never picks the .elf or the .factory.bin as the app image', () => {
