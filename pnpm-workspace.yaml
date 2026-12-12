@@ -123,11 +123,20 @@ patchedDependencies:
   debug@4.4.3: patches/debug@4.4.3.patch
   readable-stream@4.7.0: patches/readable-stream@4.7.0.patch
   usb@2.18.0: patches/usb@2.18.0.patch
+# Advisories whose only patched floor is tar 8. tar 8 breaks node-gyp 12, which
+# @electron/rebuild 4.2.x still pins (^12.2.0) for electron-builder packaging and
+# native rebuilds (`gyp ERR! TypeError: extract needs input or file`). All of them
+# fire through build tooling (electron-builder, node-gyp install); the app runtime
+# never extracts untrusted archives. Drop these once @electron/rebuild accepts
+# node-gyp 13.2+ (tar ^8) and the tar override moves to ^8. `pnpm audit` reads
+# this list; do not use `pnpm audit --ignore`, which only edits it and exits 0.
 auditConfig:
   ignoreGhsas:
     - GHSA-25mm-r35j-6hgm
+    - GHSA-343g-5v7x-x325
     - GHSA-3wwj-8j6r-q339
     - GHSA-4pf9-5fpx-xmr6
+    - GHSA-5qxq-cgm8-6j7r
     - GHSA-6wwr-g865-f46r
     - GHSA-72fp-85cc-g945
     - GHSA-7c32-79xj-j3jp
