@@ -6,6 +6,7 @@ import {
   meshCorePathInvariantPayloadIdHex,
   meshCorePathInvariantPayloadIdsEqual,
   meshCoreTransportCodeForRegion,
+  parseMeshCoreAdvertInner,
   parseMeshCoreRfPacket,
 } from './meshcoreRfPacketParse';
 
@@ -72,6 +73,39 @@ describe('parseMeshCoreRfPacket', () => {
         p.innerPayload.at(3)!) >>>
       0;
     expect(innerBeU32).toBe(0x111337a7);
+  });
+
+  it('reads advert lat/lon as int32 degrees x 1e6 from a real location advert', () => {
+    const p = parseMeshCoreRfPacket(hexToU8(FLOOD_ADVERT_HEX));
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.advert!.hasLocation).toBe(true);
+    expect(p.advert!.latitudeDeg).toBeCloseTo(40.04372, 5);
+    expect(p.advert!.longitudeDeg).toBeCloseTo(-105.26059, 5);
+    expect(p.advert!.name).toBe('DEN-BLDR-WTV-RE-CE47');
+  });
+
+  it('skips FEAT1/FEAT2 extra bytes before the advert name', () => {
+    const inner = new Uint8Array(101 + 8 + 2 + 2 + 4);
+    inner[100] = 0x80 | 0x40 | 0x20 | 0x10 | 0x02;
+    const view = new DataView(inner.buffer);
+    view.setInt32(101, 41_390_784, true);
+    view.setInt32(105, -87_123_456, true);
+    inner.set([0xaa, 0xbb, 0xcc, 0xdd], 109);
+    inner.set(new TextEncoder().encode('RPT1'), 113);
+    const advert = parseMeshCoreAdvertInner(inner);
+    expect(advert).not.toBeNull();
+    expect(advert!.latitudeDeg).toBeCloseTo(41.390784, 6);
+    expect(advert!.longitudeDeg).toBeCloseTo(-87.123456, 6);
+    expect(advert!.name).toBe('RPT1');
+  });
+
+  it('maps byte0 nibble 3 to ACK label', () => {
+    const p = parseMeshCoreRfPacket(new Uint8Array([0x0d, 0x00, 0xaa, 0xbb, 0xcc, 0xdd]));
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.payloadTypeNibble).toBe(3);
+    expect(p.payloadTypeString).toBe('ACK');
   });
 
   it('maps byte0 nibble 1 to RESPONSE label', () => {

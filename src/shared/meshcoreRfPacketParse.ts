@@ -136,11 +136,20 @@ function readU32LE(u8: Uint8Array, offset: number): number {
   return v.getUint32(0, true);
 }
 
-function readF32LE(u8: Uint8Array, offset: number): number | null {
+function readI32LE(u8: Uint8Array, offset: number): number | null {
   if (offset + 4 > u8.length) return null;
   const v = new DataView(u8.buffer, u8.byteOffset + offset, 4);
-  return v.getFloat32(0, true);
+  return v.getInt32(0, true);
 }
+
+/** Advert flags: lat/lon present (firmware `ADV_LATLON_MASK`). */
+const ADVERT_FLAG_LATLON = 0x10;
+/** Advert flags: 2-byte extra field 1 follows lat/lon (firmware `ADV_FEAT1_MASK`). */
+const ADVERT_FLAG_FEAT1 = 0x20;
+/** Advert flags: 2-byte extra field 2 follows field 1 (firmware `ADV_FEAT2_MASK`). */
+const ADVERT_FLAG_FEAT2 = 0x40;
+/** Firmware stores advert lat/lon as int32 degrees x 1e6. */
+const ADVERT_LATLON_SCALE = 1_000_000;
 
 function utf8Slice(u8: Uint8Array, start: number): string {
   if (start >= u8.length) return '';
@@ -155,7 +164,8 @@ function utf8Slice(u8: Uint8Array, start: number): string {
 
 /**
  * Parse ADVERT inner payload starting at `inner` (first byte = pubkey start).
- * Layout: pubkey 32, timestamp LE 4, signature 64, flags 1, optional lat/lon f32 LE, name UTF-8.
+ * Layout: pubkey 32, timestamp LE 4, signature 64, flags 1, optional lat/lon int32 LE (degrees x 1e6),
+ * optional 2-byte extras for flags 0x20 and 0x40, then name UTF-8 (firmware AdvertDataParser).
  */
 export function parseMeshCoreAdvertInner(inner: Uint8Array): MeshCoreAdvertParsed | null {
   const minCore = 32 + 4 + 64 + 1;
@@ -167,19 +177,22 @@ export function parseMeshCoreAdvertInner(inner: Uint8Array): MeshCoreAdvertParse
   const flags = inner.at(100);
   if (flags === undefined) return null;
   const deviceRole = flags & 0x0f;
-  const hasLocation = ((flags >> 4) & 1) === 1;
+  const hasLocation = (flags & ADVERT_FLAG_LATLON) !== 0;
   const hasName = ((flags >> 7) & 1) === 1;
 
   let o = 101;
   let latitudeDeg: number | null = null;
   let longitudeDeg: number | null = null;
   if (hasLocation) {
-    const la = readF32LE(inner, o);
-    const lo = readF32LE(inner, o + 4);
+    const la = readI32LE(inner, o);
+    const lo = readI32LE(inner, o + 4);
     o += 8;
-    latitudeDeg = la != null && Number.isFinite(la) ? la : null;
-    longitudeDeg = lo != null && Number.isFinite(lo) ? lo : null;
+    latitudeDeg = la != null ? la / ADVERT_LATLON_SCALE : null;
+    longitudeDeg = lo != null ? lo / ADVERT_LATLON_SCALE : null;
   }
+  // Extra fields sit between lat/lon and the name; skip them so they never leak into the name.
+  if ((flags & ADVERT_FLAG_FEAT1) !== 0) o += 2;
+  if ((flags & ADVERT_FLAG_FEAT2) !== 0) o += 2;
 
   let name = '';
   if (hasName && o < inner.length) {
