@@ -392,6 +392,34 @@ describe('meshcoreDeriveChannelKeyHexFromName', () => {
 });
 
 describe('meshcoreSliceContactOutPathForTrace', () => {
+  /** 64-byte companion out_path buffer: route bytes, then stale bytes the length must exclude. */
+  function contactBuffer(route: number[]): Uint8Array {
+    const buf = new Uint8Array(64).fill(0xee);
+    buf.set(route);
+    return buf;
+  }
+
+  it('slices hops x 2 bytes for a packed 2-byte length (0x42)', () => {
+    const buf = contactBuffer([0xa1, 0xa2, 0xb1, 0xb2]);
+    expect(meshcoreSliceContactOutPathForTrace(buf, 0x42)).toEqual(
+      new Uint8Array([0xa1, 0xa2, 0xb1, 0xb2]),
+    );
+  });
+
+  it('slices hops x 3 bytes for a packed 3-byte length, signed or unsigned (0x82)', () => {
+    const route = [0xa1, 0xa2, 0xa3, 0xb1, 0xb2, 0xb3];
+    const buf = contactBuffer(route);
+    expect(meshcoreSliceContactOutPathForTrace(buf, 0x82)).toEqual(new Uint8Array(route));
+    // meshcore.js reads out_path_len with readInt8: 0x82 arrives as -126.
+    expect(meshcoreSliceContactOutPathForTrace(buf, -126)).toEqual(new Uint8Array(route));
+  });
+
+  it('treats unsigned 0xFF (OUT_PATH_UNKNOWN) like -1 instead of slicing the whole buffer', () => {
+    const buf = new Uint8Array(64);
+    buf.set([10, 20, 30]);
+    expect(meshcoreSliceContactOutPathForTrace(buf, 0xff)).toEqual(new Uint8Array([10, 20, 30]));
+  });
+
   it('uses firmware length when 0..61', () => {
     const buf = new Uint8Array([1, 2, 3, 0, 0]);
     expect(meshcoreSliceContactOutPathForTrace(buf, 2)).toEqual(new Uint8Array([1, 2, 3]));
@@ -479,6 +507,19 @@ describe('meshcoreInferHopsFromOutPath', () => {
   it('uses contact outPathLen as hop count (last-byte index semantics)', () => {
     expect(meshcoreInferHopsFromOutPath({ outPathLen: 1 })).toBe(1);
     expect(meshcoreInferHopsFromOutPath({ outPathLen: 3 })).toBe(3);
+  });
+
+  it('reads hop count from the low 6 bits of packed 2-byte and 3-byte lengths', () => {
+    const outPath = new Uint8Array(64).fill(0xee);
+    // 2 hops, 2-byte hashes: 4 route bytes, not 3 hops.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: 0x42, outPath })).toBe(2);
+    // 2 hops, 3-byte hashes, as meshcore.js delivers it (readInt8 of 0x82): not 5 hops.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: -126, outPath })).toBe(2);
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: 0x82, outPath })).toBe(2);
+    // 0xBF (signed -65) is the top of the packed 3-byte range.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: -65 })).toBe(63);
+    // Direct route with 3-byte hashes.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: -128, outPath })).toBe(0);
   });
 
   it('when outPathLen is 0 but buffer still encodes hops, infers from bytes', () => {

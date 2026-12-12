@@ -2,6 +2,7 @@ import { touch } from '@/shared/touch';
 
 import {
   isMeshcorePathHashMode,
+  meshcoreNormalizeContactOutPathLen,
   type MeshcorePathHashMode,
   meshcorePathHashSizeFromMode,
   meshcorePubkeyPathPrefix,
@@ -32,7 +33,7 @@ export function meshcoreRadioContactPathLenSaysMultiHop(
   radioContactPathLen: number | null | undefined,
 ): boolean {
   if (radioContactPathLen == null || !Number.isFinite(radioContactPathLen)) return false;
-  const len = Math.trunc(radioContactPathLen);
+  const len = meshcoreNormalizeContactOutPathLen(radioContactPathLen);
   if (len < 0) return false;
   if (len <= MESHCORE_OUT_PATH_LEN_MAX) return len >= 1;
   return meshcoreUnpackPathLenByte(len).hopCount >= 1;
@@ -46,7 +47,7 @@ export function meshcoreHashSizeFromRadioContactPathLen(
   radioContactPathLen: number | null | undefined,
 ): 1 | 2 | 3 {
   if (radioContactPathLen == null || !Number.isFinite(radioContactPathLen)) return 1;
-  const len = Math.trunc(radioContactPathLen);
+  const len = meshcoreNormalizeContactOutPathLen(radioContactPathLen);
   if (len < 0) return 1;
   if (len <= MESHCORE_OUT_PATH_LEN_MAX) return 1;
   return meshcoreUnpackPathLenByte(len).hashSizeBytes;
@@ -61,7 +62,7 @@ export function meshcoreHashSizeForTraceSeed(
   companionPathHashMode?: MeshcorePathHashMode | null,
 ): 1 | 2 | 3 {
   if (radioContactPathLen != null && Number.isFinite(radioContactPathLen)) {
-    const len = Math.trunc(radioContactPathLen);
+    const len = meshcoreNormalizeContactOutPathLen(radioContactPathLen);
     if (len > MESHCORE_OUT_PATH_LEN_MAX) {
       return meshcoreUnpackPathLenByte(len).hashSizeBytes;
     }

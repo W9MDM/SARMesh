@@ -48,6 +48,20 @@ export function meshcoreUnpackPathLenByte(packed: number): MeshcoreUnpackedPathL
   return { hopCount, hashSizeBytes, packed: safe };
 }
 
+/**
+ * Contact `out_path_len` as the app reads it. meshcore.js reads the firmware byte with readInt8, so
+ * packed 3-byte routes (0x80..0xBF) arrive as -128..-65; those are returned unsigned. 0xFF
+ * (OUT_PATH_UNKNOWN) and the reserved 0xC0..0xFE range map to -1, the app's "length unset" value.
+ * Every other value passes through, so the helper is safe to apply more than once.
+ */
+export function meshcoreNormalizeContactOutPathLen(outPathLen: number): number {
+  if (!Number.isFinite(outPathLen)) return outPathLen;
+  const n = Math.trunc(outPathLen);
+  if (n >= -128 && n <= -65) return n + 256;
+  if (n >= 0xc0) return -1;
+  return n;
+}
+
 /** Encode hop count + hash size into path_length byte. Throws when hop count exceeds mode limit. */
 export function meshcorePackPathLenByte(hopCount: number, hashSizeBytes: 1 | 2 | 3): number {
   const hops = Math.max(0, Math.min(63, Math.trunc(hopCount)));

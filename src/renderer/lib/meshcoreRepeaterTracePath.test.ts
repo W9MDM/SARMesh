@@ -199,6 +199,12 @@ describe('meshcoreRadioContactPathLenSaysMultiHop', () => {
     expect(meshcoreRadioContactPathLenSaysMultiHop(64)).toBe(false);
     expect(meshcoreRadioContactPathLenSaysMultiHop(0x41)).toBe(true);
   });
+
+  it('reads 3-byte packed lengths delivered as signed int8', () => {
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-126)).toBe(true);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-128)).toBe(false);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-1)).toBe(false);
+  });
 });
 
 describe('meshcoreShouldAbortMultiHopPingNoRoute', () => {

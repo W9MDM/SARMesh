@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { meshcoreNodeHash } from './meshcoreNodeHash';
 import {
   meshcoreFirmwareSupportsMultibytePathHash,
+  meshcoreNormalizeContactOutPathLen,
   meshcorePackPathLenByte,
   meshcorePathHashModeFromSize,
   meshcorePathHashSizeFromMode,
@@ -30,6 +31,19 @@ describe('meshcorePathHash', () => {
       hashSizeBytes: 2,
       packed: 0x45,
     });
+  });
+
+  it('normalizes contact out_path_len read as signed int8', () => {
+    expect(meshcoreNormalizeContactOutPathLen(5)).toBe(5);
+    expect(meshcoreNormalizeContactOutPathLen(0x42)).toBe(0x42);
+    expect(meshcoreNormalizeContactOutPathLen(-126)).toBe(0x82);
+    expect(meshcoreNormalizeContactOutPathLen(-128)).toBe(0x80);
+    expect(meshcoreNormalizeContactOutPathLen(-65)).toBe(0xbf);
+    expect(meshcoreNormalizeContactOutPathLen(0xbf)).toBe(0xbf);
+    // 0xFF (OUT_PATH_UNKNOWN) and reserved hash size 4 map to the app's "unset" value.
+    expect(meshcoreNormalizeContactOutPathLen(-1)).toBe(-1);
+    expect(meshcoreNormalizeContactOutPathLen(0xff)).toBe(-1);
+    expect(meshcoreNormalizeContactOutPathLen(0xc1)).toBe(-1);
   });
 
   it('rejects hop counts above mode limit', () => {
