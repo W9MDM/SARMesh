@@ -606,6 +606,34 @@ describe('fetchMeshtasticRemoteConfigSnapshotEssential', () => {
   });
 });
 
+describe('remote channel position precision', () => {
+  it('reads ModuleSettings.position_precision, so a save does not write 0 back', async () => {
+    const getRemoteChannel = vi.fn((_dest: number, index: number) =>
+      Promise.resolve(
+        index === 1
+          ? {
+              index: 1,
+              role: 2,
+              settings: {
+                name: 'SAR',
+                psk: new Uint8Array(32).fill(7),
+                moduleSettings: { positionPrecision: 13 },
+              },
+            }
+          : { index, role: 0, settings: { name: '', psk: new Uint8Array() } },
+      ),
+    );
+    const client = {
+      ensureSessionKey: vi.fn().mockResolvedValue(undefined),
+      getRemoteChannel,
+      getRemoteChannelWithRetry: (dest: number, idx: number) => getRemoteChannel(dest, idx),
+    } as unknown as MeshtasticRemoteAdminClient;
+
+    const partial = await fetchMeshtasticRemoteConfigChannelsTail(client, 0x200);
+    expect(partial.channelConfigs?.find((c) => c.index === 1)?.positionPrecision).toBe(13);
+  });
+});
+
 describe('mergeMeshtasticRemoteConfigSnapshots', () => {
   it('merges module configs and keeps essential channel configs when deferred omits them', () => {
     const essential: MeshtasticRemoteConfigSnapshot = {

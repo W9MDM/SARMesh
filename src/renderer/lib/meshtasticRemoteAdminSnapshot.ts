@@ -73,7 +73,7 @@ function parseChannelEntry(channel: unknown, index: number) {
       psk?: Uint8Array;
       uplinkEnabled?: boolean;
       downlinkEnabled?: boolean;
-      positionPrecision?: number;
+      moduleSettings?: { positionPrecision?: number };
     };
   };
   const settings = ch.settings;
@@ -84,7 +84,9 @@ function parseChannelEntry(channel: unknown, index: number) {
     psk: settings?.psk ?? new Uint8Array(),
     uplinkEnabled: settings?.uplinkEnabled ?? false,
     downlinkEnabled: settings?.downlinkEnabled ?? false,
-    positionPrecision: settings?.positionPrecision ?? 0,
+    // ModuleSettings.position_precision; ChannelSettings has no such field, and
+    // reading it there showed 0 for every remote channel, which a save wrote back.
+    positionPrecision: settings?.moduleSettings?.positionPrecision ?? 0,
   };
 }
 
