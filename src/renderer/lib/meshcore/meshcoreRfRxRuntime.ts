@@ -488,6 +488,7 @@ function resolveMeshcoreRfBridgeSender(
   rssi: number,
   myNodeNum: number,
   meshcoreNodes: Map<number, MeshNode>,
+  pubKeyByNodeId: ReadonlyMap<number, Uint8Array>,
 ): { rfSenderId: number | undefined; rfDisplayName: string | undefined } {
   let rfSenderId = effectiveFromNodeId ?? undefined;
   let rfDisplayName: string | undefined;
@@ -508,7 +509,10 @@ function resolveMeshcoreRfBridgeSender(
       myNodeNum,
       useAllContacts ? { rssi: undefined } : { rssi },
     );
-    const pathId = meshcoreRfResolvePathSender(parsed.pathBytes, pathCandidates);
+    const pathId = meshcoreRfResolvePathSender(parsed.pathBytes, pathCandidates, {
+      hashSizeBytes: ctx.pathHashSizeBytes,
+      pubKeyByNodeId,
+    });
     if (pathId != null) rfSenderId = pathId;
   }
   return { rfSenderId, rfDisplayName };
@@ -584,6 +588,7 @@ function bridgeMeshcoreRfToForeignLora(
     rssi,
     myNodeNum,
     meshcoreNodes,
+    deps.pubKeyMapRef.current,
   );
   const identity = finalizeMeshcoreRfBridgeIdentity(
     sender,

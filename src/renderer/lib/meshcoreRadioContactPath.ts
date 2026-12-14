@@ -1,4 +1,7 @@
-import { meshcorePubkeyPathPrefix } from '../../shared/meshcorePathHash';
+import {
+  meshcoreNormalizeContactOutPathLen,
+  meshcorePubkeyPathPrefix,
+} from '../../shared/meshcorePathHash';
 import type { MeshCoreContactRaw } from './meshcore/meshcoreHookTypes';
 import { meshcoreStoredPathLooksLikeFullPubKey } from './meshcoreRepeaterTracePath';
 import {
@@ -45,7 +48,8 @@ export function meshcoreSnapshotContactPathFromContacts(
     if (pubkeyToNodeId(contact.publicKey) !== nodeId) continue;
     radioContactFound = true;
     if (typeof contact.outPathLen === 'number' && Number.isFinite(contact.outPathLen)) {
-      radioContactPathLen = contact.outPathLen;
+      // Unsigned packed byte: 3-byte routes arrive from meshcore.js as negative int8 values.
+      radioContactPathLen = meshcoreNormalizeContactOutPathLen(contact.outPathLen);
     }
     const slice = meshcoreContactOutPathBytesForTrace(contact);
     if (slice.length > 0) {

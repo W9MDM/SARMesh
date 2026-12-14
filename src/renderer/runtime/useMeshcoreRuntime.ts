@@ -274,6 +274,10 @@ import {
   type MeshcoreRadioContactPathSnapshot,
   meshcoreSnapshotContactPathFromContacts,
 } from '../lib/meshcoreRadioContactPath';
+import {
+  meshcoreClientRepeatFromDeviceInfo,
+  setMeshcoreRadioParamsOnRadio,
+} from '../lib/meshcoreRadioParams';
 import { waitForMeshcoreRadioSentAck } from '../lib/meshcoreRadioSentWait';
 import {
   type MeshcoreRepeaterRpcPendingMap,
@@ -327,6 +331,7 @@ import {
   setMeshcoreRoomCredential,
 } from '../lib/meshcoreRoomCredentialStorage';
 import {
+  meshcoreRoomLoginPathSyncOptionsFor,
   resetMeshcoreRoomCompanionSyncSinceForCatchUp,
   syncMeshcoreRoomContactPathBeforeLogin,
 } from '../lib/meshcoreRoomLoginPathSync';
@@ -776,7 +781,11 @@ export function useMeshcoreRuntime() {
   const outPathMapRef = useRef<Map<number, Uint8Array>>(new Map());
   /** Last-seen companion outPathLen per node (packed hash size survives intermittent getContacts misses). */
   const radioContactPathLenByNodeRef = useRef<Map<number, number>>(new Map());
+  /** Last radio contact per node from getContacts (room route sync re-adds it with its own flags). */
+  const radioContactByNodeRef = useRef<Map<number, MeshCoreContactRaw>>(new Map());
   const pathHashModeRef = useRef(state.pathHashMode);
+  /** Client-repeat byte from the last DeviceInfo (undefined when firmware did not report it). */
+  const clientRepeatRef = useRef<number | undefined>(undefined);
   // nodeId → nickname (from JSON import or DB)
   const nicknameMapRef = useRef<Map<number, string>>(new Map());
   /** Skip mount DB hydration commit when live ingest/import ran before async reload finishes. */
@@ -1586,6 +1595,7 @@ export function useMeshcoreRuntime() {
       pubKeyPrefixMapRef.current.clear();
       outPathMapRef.current.clear();
       radioContactPathLenByNodeRef.current.clear();
+      radioContactByNodeRef.current.clear();
       // Persisted hop counts from `nodes` are the source of truth across app restarts and
       // contact-table cleanups. Pre-fetch so each contact merge can fall back when the radio
       // reports no outPath and prevSnap has no entry yet.
@@ -1660,6 +1670,7 @@ export function useMeshcoreRuntime() {
         nextNodes.set(node.node_id, node);
         pubKeyMapRef.current.set(node.node_id, contact.publicKey);
         outPathMapRef.current.set(node.node_id, slicedPath);
+        radioContactByNodeRef.current.set(node.node_id, contact);
         const contactPathBytes = slicedPath.length > 0 ? Array.from(slicedPath) : [];
         if (!opts?.deferPathHistory && contactPathBytes.length > 0) {
           const pathHash = computePathHash(contactPathBytes);
@@ -3024,6 +3035,7 @@ export function useMeshcoreRuntime() {
               conn.deviceQuery(MESHCORE_DEVICE_QUERY_APP_VER),
             );
             const pathFields = parsePathHashModeFromDeviceQuery(deviceInfo);
+            clientRepeatRef.current = meshcoreClientRepeatFromDeviceInfo(deviceInfo);
             setState((prev) => {
               const next = { ...prev };
               if (deviceInfo?.firmware_build_date) {
@@ -3444,6 +3456,8 @@ export function useMeshcoreRuntime() {
       pubKeyPrefixMapRef.current.clear();
       outPathMapRef.current.clear();
       radioContactPathLenByNodeRef.current.clear();
+      radioContactByNodeRef.current.clear();
+      clientRepeatRef.current = undefined;
       nicknameMapRef.current.clear();
       setMessages([]);
       try {
@@ -4833,6 +4847,7 @@ export function useMeshcoreRuntime() {
     pubKeyPrefixMapRef.current.clear();
     outPathMapRef.current.clear();
     radioContactPathLenByNodeRef.current.clear();
+    radioContactByNodeRef.current.clear();
     if (pk && myId !== 0) {
       pubKeyMapRef.current.set(myId, pk);
       const prefix = Array.from(pk.slice(0, 6))
@@ -4965,7 +4980,15 @@ export function useMeshcoreRuntime() {
       try {
         // MeshCore protocol: freq as UInt32 in kHz (910525 = 910.525 MHz), bw in Hz.
         const freqKhz = Math.round(p.freq / 1000);
-        await connRef.current.setRadioParams(freqKhz, p.bw, p.sf, p.cr);
+        // Raw frame with the current client-repeat byte: meshcore.js setRadioParams leaves it off,
+        // and firmware v9+ saves a missing byte as "repeat off".
+        await setMeshcoreRadioParamsOnRadio(connRef.current, {
+          freqKhz,
+          bwHz: p.bw,
+          sf: p.sf,
+          cr: p.cr,
+          clientRepeat: clientRepeatRef.current,
+        });
       } catch (e) {
         console.error('[useMeshcoreRuntime] setRadioParams threw: ' + errLikeToLogString(e));
         throw normalizeMeshCoreError(
@@ -5413,6 +5436,7 @@ export function useMeshcoreRuntime() {
               tracePathInUse,
               firstTraceExtraTimeoutMs,
               repeaterRemoteRpcRef.current,
+              { hashSizeBytes: pathResolved.hashSizeBytes },
             );
             try {
               result = await withTimeout(
@@ -5460,12 +5484,17 @@ export function useMeshcoreRuntime() {
               }
             }
             const traceHops = meshcoreTracePathLenToHops(result.pathLen);
-            const verifiedOutPath = meshcoreTraceResultToOutPathBytes(
-              result.pathLenByte,
-              result.pathHashes,
-              pubKey,
-              result.flags,
-            );
+            const verifiedOutPath =
+              result.routePath ??
+              meshcoreTraceResultToOutPathBytes(
+                result.pathLenByte,
+                result.pathHashes,
+                pubKey,
+                result.flags,
+              );
+            // SARMesh sends trace flags 0 or 1 only, so TraceData hashes are 1 or 2 bytes.
+            const traceHashSizeBytes =
+              meshcorePathHashSizeFromTraceFlags(result.flags) === 2 ? 2 : 1;
             if (verifiedOutPath.length > 0) {
               outPathMapRef.current.set(nodeId, verifiedOutPath);
               const verifiedPathBytes = Array.from(verifiedOutPath);
@@ -5482,7 +5511,7 @@ export function useMeshcoreRuntime() {
               next.set(nodeId, {
                 pathLen: result.pathLen,
                 pathHashes: result.pathHashes ?? [],
-                hashSizeBytes: meshcorePathHashSizeFromTraceFlags(result.flags),
+                hashSizeBytes: traceHashSizeBytes,
                 pathSnrs: convertedSnrs,
                 lastSnr: convertedLastSnr,
                 tag: result.tag,
@@ -6410,6 +6439,12 @@ export function useMeshcoreRuntime() {
                 storedPath,
                 hopsAway,
                 (fn) => repeaterRemoteRpcRef.current(fn),
+                meshcoreRoomLoginPathSyncOptionsFor(
+                  nodeId,
+                  radioContactByNodeRef.current,
+                  radioContactPathLenByNodeRef.current.get(nodeId),
+                  pathHashModeRef.current,
+                ),
               ),
               loginAbortSignal,
             );
@@ -7588,6 +7623,7 @@ export function useMeshcoreRuntime() {
       if (!conn) return null;
       try {
         const result = await conn.deviceQuery(appTargetVer ?? MESHCORE_DEVICE_QUERY_APP_VER);
+        clientRepeatRef.current = meshcoreClientRepeatFromDeviceInfo(result);
         const mm = meshcoreManufacturerModelFromDeviceQuery(result);
         if (mm) {
           setState((prev) => ({ ...prev, manufacturerModel: mm }));
@@ -7681,6 +7717,13 @@ export function useMeshcoreRuntime() {
         getIdentityNode(meshcoreIdentityIdRef.current, nodeId),
         Uint8Array.from(path),
         hops,
+        undefined,
+        meshcoreRoomLoginPathSyncOptionsFor(
+          nodeId,
+          radioContactByNodeRef.current,
+          radioContactPathLenByNodeRef.current.get(nodeId),
+          pathHashModeRef.current,
+        ),
       );
       return result.synced;
     } catch (e: unknown) {

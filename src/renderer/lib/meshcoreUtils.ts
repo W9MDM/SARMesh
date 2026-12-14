@@ -2,6 +2,7 @@ import { touch } from '@/shared/touch';
 
 import { isValidLatLon } from '../../shared/geoCoords';
 import {
+  meshcoreNormalizeContactOutPathLen,
   meshcorePackPathLenByte,
   meshcorePubkeyPathPrefix,
   meshcoreTraceDataHashLayout,
@@ -136,7 +137,10 @@ export function meshcoreTraceResultToOutPathBytes(
 export function meshcoreTraceResultPackedPathLen(pathLenByte: number, traceFlags: number): number {
   const layout = meshcoreTraceDataHashLayout(pathLenByte, traceFlags);
   if (layout.hopCount <= 0) return 0;
-  return meshcorePackPathLenByte(layout.hopCount, layout.hashSizeBytes);
+  const hashSizeBytes = layout.hashSizeBytes;
+  // Contact routes carry 1 to 3-byte hashes; 4 and 8-byte trace prefixes have no packed form.
+  if (hashSizeBytes !== 1 && hashSizeBytes !== 2) return 0;
+  return meshcorePackPathLenByte(layout.hopCount, hashSizeBytes);
 }
 
 /** MeshCore companion lines that are transport metadata, not user channel chat (splitting on `:` would mispick `SNR:`). */
@@ -490,12 +494,14 @@ function meshcoreTrimTrailingZerosOutPath(outPath: Uint8Array): Uint8Array {
  */
 export function meshcoreSliceContactOutPathForTrace(
   outPath: Uint8Array | undefined,
-  outPathLen: number | null | undefined,
+  rawOutPathLen: number | null | undefined,
 ): Uint8Array {
   if (!outPath || outPath.length === 0) return new Uint8Array(0);
-  if (outPathLen === null || outPathLen === undefined) {
+  if (rawOutPathLen === null || rawOutPathLen === undefined) {
     return meshcoreTrimTrailingZerosOutPath(outPath);
   }
+  // Packed 3-byte lengths arrive as signed int8 from meshcore.js; 0xFF maps to -1 (unset).
+  const outPathLen = meshcoreNormalizeContactOutPathLen(rawOutPathLen);
   if (
     typeof outPathLen === 'number' &&
     Number.isFinite(outPathLen) &&
@@ -537,14 +543,19 @@ export function meshcoreSliceContactOutPathForTrace(
 /**
  * Infer UI hop count from contact path length and/or outbound path bytes.
  * Valid numeric `outPathLen` uses the same semantics as {@link meshcoreTracePathLenToHops}.
+ * Packed 2-byte and 3-byte lengths (0x40..0xBF, or the signed int8 form meshcore.js delivers)
+ * report the hop count from the low 6 bits.
  * When length is unset/invalid but `outPath` holds bytes, derives hops from the sliced path.
  */
 export function meshcoreInferHopsFromOutPath(contact: {
   outPathLen?: number;
   outPath?: Uint8Array;
 }): number | undefined {
-  const len = contact.outPathLen;
-  const sliced = meshcoreSliceContactOutPathForTrace(contact.outPath, contact.outPathLen);
+  const len =
+    contact.outPathLen == null
+      ? contact.outPathLen
+      : meshcoreNormalizeContactOutPathLen(contact.outPathLen);
+  const sliced = meshcoreSliceContactOutPathForTrace(contact.outPath, len);
   if (len != null && Number.isFinite(len) && len >= 0 && len <= MESHCORE_OUT_PATH_LEN_MAX) {
     // outPathLen 0 uses slice(0,1) in the trace helper — too short when the buffer still holds a
     // full route; re-slice with "length unset" semantics (trim) for hop inference only.
@@ -556,6 +567,10 @@ export function meshcoreInferHopsFromOutPath(contact: {
     }
     // Contact outPathLen is the last byte index (slice length − 1), not TraceData pathLen.
     return Math.max(0, Math.trunc(len));
+  }
+  if (len != null && Number.isFinite(len) && len >= 0x40 && len < 0xc0) {
+    // Packed path_length with 2-byte or 3-byte hashes: hop count is the low 6 bits, not bytes - 1.
+    return meshcoreUnpackPathLenByte(len).hopCount;
   }
   if (sliced.length > 1) {
     return Math.max(0, sliced.length - 1);

@@ -324,8 +324,12 @@ export const MAX_ENV_TELEMETRY_POINTS = 50;
 /** @see @liamcottle/meshcore.js Constants.ResponseCodes.DeviceInfo */
 export const MESHCORE_RESPONSE_DEVICE_INFO = 13;
 
-/** Companion protocol version byte sent with CMD DeviceQuery; must match meshcore.js onConnected. */
-export const MESHCORE_DEVICE_QUERY_APP_VER = 1;
+/**
+ * Companion protocol version byte sent with CMD DeviceQuery. Must equal meshcore.js
+ * `Constants.SupportedCompanionProtocolVersion` (sent from onConnected): firmware keeps the last
+ * value it saw, and anything below 3 switches it back to legacy message frames without SNR.
+ */
+export const MESHCORE_DEVICE_QUERY_APP_VER = 3;
 
 /**
  * Normalizes an error from a MeshCore RPC call into a proper Error object.

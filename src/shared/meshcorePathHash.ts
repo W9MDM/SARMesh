@@ -1,4 +1,4 @@
-import { type NodeHashCandidate, resolveNodeId } from './meshcoreNodeHash';
+import { meshcoreNodeHash, type NodeHashCandidate, resolveNodeId } from './meshcoreNodeHash';
 
 /** Companion / CLI path.hash.mode: 0 → 1-byte, 1 → 2-byte, 2 → 3-byte per hop. */
 export type MeshcorePathHashMode = 0 | 1 | 2;
@@ -26,11 +26,15 @@ export function meshcorePathHashModeFromSize(hashSizeBytes: number): MeshcorePat
   return null;
 }
 
-export function meshcorePathHashSizeFromTraceFlags(flags: number): 1 | 2 | 3 {
-  const code = flags & 0x03;
-  if (code === 1) return 2;
-  if (code === 2) return 3;
-  return 1;
+/** Hash sizes a trace can carry: firmware matches `1 << (flags & 3)` pubkey-prefix bytes per hop. */
+export type MeshcoreTraceHashSizeBytes = 1 | 2 | 4 | 8;
+
+/**
+ * Hash size from CMD_SEND_TRACE_PATH / TraceData flags. The low 2 bits are log2 of the size, so
+ * codes 0..3 mean 1, 2, 4 and 8 bytes. 3-byte path hashes have no trace code.
+ */
+export function meshcorePathHashSizeFromTraceFlags(flags: number): MeshcoreTraceHashSizeBytes {
+  return (1 << (flags & 0x03)) as MeshcoreTraceHashSizeBytes;
 }
 
 export interface MeshcoreUnpackedPathLen {
@@ -46,6 +50,20 @@ export function meshcoreUnpackPathLenByte(packed: number): MeshcoreUnpackedPathL
   const hashSizeCode = (safe >> 6) & 0x03;
   const hashSizeBytes = (hashSizeCode + 1) as 1 | 2 | 3;
   return { hopCount, hashSizeBytes, packed: safe };
+}
+
+/**
+ * Contact `out_path_len` as the app reads it. meshcore.js reads the firmware byte with readInt8, so
+ * packed 3-byte routes (0x80..0xBF) arrive as -128..-65; those are returned unsigned. 0xFF
+ * (OUT_PATH_UNKNOWN) and the reserved 0xC0..0xFE range map to -1, the app's "length unset" value.
+ * Every other value passes through, so the helper is safe to apply more than once.
+ */
+export function meshcoreNormalizeContactOutPathLen(outPathLen: number): number {
+  if (!Number.isFinite(outPathLen)) return outPathLen;
+  const n = Math.trunc(outPathLen);
+  if (n >= -128 && n <= -65) return n + 256;
+  if (n >= 0xc0) return -1;
+  return n;
 }
 
 /** Encode hop count + hash size into path_length byte. Throws when hop count exceeds mode limit. */
@@ -103,7 +121,8 @@ function prefixMatches(pubKey: Uint8Array, segment: Uint8Array): boolean {
 
 /**
  * Resolve a path hash segment back to node_id using pubkey prefixes when available.
- * Falls back to 1-byte XOR-fold matching for single-byte segments.
+ * A 1-byte hash is the first pubkey byte on air (firmware Identity::copyHashTo); the XOR-fold of
+ * node_id is only a fallback for candidates whose pubkey is unknown.
  */
 export function meshcoreResolveNodeFromPathPrefix(
   prefixBytes: Uint8Array,
@@ -115,7 +134,23 @@ export function meshcoreResolveNodeFromPathPrefix(
   if (prefixBytes.length === 1) {
     const prefix = prefixBytes.at(0);
     if (prefix === undefined) return null;
-    return resolveNodeId(prefix & 0xff, candidates);
+    if (!pubKeyByNodeId || pubKeyByNodeId.size === 0) {
+      return resolveNodeId(prefix & 0xff, candidates);
+    }
+    let bestOneByte: NodeHashCandidate | null = null;
+    for (const node of candidates) {
+      const pubKey = pubKeyByNodeId.get(node.node_id);
+      const firstByte = pubKey?.at(0);
+      const matches =
+        firstByte !== undefined
+          ? (firstByte & 0xff) === (prefix & 0xff)
+          : meshcoreNodeHash(node.node_id) === (prefix & 0xff);
+      if (!matches) continue;
+      if (bestOneByte === null || node.last_heard > bestOneByte.last_heard) {
+        bestOneByte = node;
+      }
+    }
+    return bestOneByte?.node_id ?? null;
   }
 
   let best: NodeHashCandidate | null = null;
@@ -159,18 +194,23 @@ export function meshcoreResolvePathSenderFromBytes(
   return bestId;
 }
 
-/** TraceData: pathLen byte is total hash bytes; flags low 2 bits encode hash size code. */
+/** TraceData: pathLen byte is total hash bytes; flags low 2 bits are log2 of the hash size. */
 export function meshcoreTraceDataHashLayout(
   pathLenByte: number,
   flags: number,
-): { hopCount: number; hashSizeBytes: 1 | 2 | 3; hashByteLength: number; snrByteLength: number } {
+): {
+  hopCount: number;
+  hashSizeBytes: MeshcoreTraceHashSizeBytes;
+  hashByteLength: number;
+  snrByteLength: number;
+} {
   const path_sz = flags & 0x03;
-  const hashSizeBytes = (path_sz + 1) as 1 | 2 | 3;
+  const hashSizeBytes = meshcorePathHashSizeFromTraceFlags(flags);
   const hashByteLength = pathLenByte & 0xff;
+  // Firmware appends one SNR byte per hash it matched (Mesh.cpp: offset = path_len << path_sz).
   const snrCount = hashByteLength >> path_sz;
-  const hopCount = hashSizeBytes > 0 ? Math.floor(hashByteLength / hashSizeBytes) : hashByteLength;
   return {
-    hopCount,
+    hopCount: snrCount,
     hashSizeBytes,
     hashByteLength,
     snrByteLength: snrCount + 1,

@@ -89,6 +89,32 @@ describe('planMeshcoreRepeaterTraceRoute', () => {
       companionPathHashMode: 1,
     });
     expect(plan.outPathSeed).toEqual(pubKey.subarray(0, 2));
+    expect(plan.outPathSeedHashSizeBytes).toBe(2);
+  });
+
+  it('sizes a stored multi-hop seed from the packed contact length (3-byte, signed int8)', () => {
+    const stored = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const plan = planMeshcoreRepeaterTraceRoute({
+      storedPath: stored,
+      hopsAway: 2,
+      pubKey,
+      radioContactPathLen: -126,
+      companionPathHashMode: 2,
+    });
+    expect(plan.outPathSeed).toEqual(stored);
+    expect(plan.outPathSeedHashSizeBytes).toBe(3);
+  });
+
+  it('keeps stored seeds 1-byte when the contact length is plain, whatever the companion mode', () => {
+    const stored = new Uint8Array([0x11, 0x22, 0x33]);
+    const plan = planMeshcoreRepeaterTraceRoute({
+      storedPath: stored,
+      hopsAway: 2,
+      pubKey,
+      radioContactPathLen: 2,
+      companionPathHashMode: 2,
+    });
+    expect(plan.outPathSeedHashSizeBytes).toBe(1);
   });
 
   it('0-hop: packed contact outPathLen wins over companion pathHashMode', () => {
@@ -198,6 +224,12 @@ describe('meshcoreRadioContactPathLenSaysMultiHop', () => {
   it('unpacks packed path_length bytes (64 = 0 hops / 2-byte hashes)', () => {
     expect(meshcoreRadioContactPathLenSaysMultiHop(64)).toBe(false);
     expect(meshcoreRadioContactPathLenSaysMultiHop(0x41)).toBe(true);
+  });
+
+  it('reads 3-byte packed lengths delivered as signed int8', () => {
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-126)).toBe(true);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-128)).toBe(false);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-1)).toBe(false);
   });
 });
 

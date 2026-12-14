@@ -47,4 +47,33 @@ describe('meshcoreRfResolvePathSender', () => {
     const candidates = meshcoreRfNodeHashCandidates(nodes, 0, { rssi: -50 });
     expect(meshcoreRfResolvePathSender([hash], candidates)).toBe(freshId);
   });
+
+  it('matches 1-byte hashes against the first pubkey byte when pubkeys are known', () => {
+    const realId = 0x01020304;
+    const decoyId = 0x9a000000;
+    expect(meshcoreNodeHash(decoyId)).toBe(0x9a);
+    const nodes = new Map([
+      [realId, minimalNode(realId, 10, 'Real')],
+      [decoyId, minimalNode(decoyId, 9999, 'Decoy')],
+    ]);
+    const candidates = meshcoreRfNodeHashCandidates(nodes, 0);
+    const pubKeyByNodeId = new Map([
+      [realId, Uint8Array.from([0x9a, 0x01, 0x02])],
+      [decoyId, Uint8Array.from([0x11, 0x01, 0x02])],
+    ]);
+    expect(meshcoreRfResolvePathSender([0x9a], candidates, { pubKeyByNodeId })).toBe(realId);
+  });
+
+  it('resolves 3-byte path hashes by pubkey prefix', () => {
+    const nodeId = 0x0badf00d;
+    const nodes = new Map([[nodeId, minimalNode(nodeId, 10, 'Tower')]]);
+    const candidates = meshcoreRfNodeHashCandidates(nodes, 0);
+    const pubKeyByNodeId = new Map([[nodeId, Uint8Array.from([0xde, 0xad, 0xbe, 0xef])]]);
+    expect(
+      meshcoreRfResolvePathSender([0xde, 0xad, 0xbe], candidates, {
+        hashSizeBytes: 3,
+        pubKeyByNodeId,
+      }),
+    ).toBe(nodeId);
+  });
 });
