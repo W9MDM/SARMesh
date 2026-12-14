@@ -198,8 +198,33 @@ export function buildCleanInstallPlan(options: {
 }
 
 /**
- * In-place update: one image at the app offset, nothing erased, so the node
- * database, channels and keys on the device survive.
+ * In-place update from a release manifest, as upstream `updateEspFlash` does:
+ * the app0 image at the app0 offset, plus the app1 OTA image at the app1 offset
+ * when the manifest has both. Nothing is erased, so the node database, channels
+ * and keys survive.
+ *
+ * Current releases (2.7.x, 2.8.x) ship no `-update.bin`; their app0 image is
+ * `firmware-<target>-<version>.bin`. Returns null when the manifest names no
+ * app0 file or offset, so the caller falls back to the legacy update image.
+ */
+export function buildManifestUpdatePlan(options: {
+  manifest: FirmwareManifest | null | undefined;
+  appFile: string | undefined;
+  otaFile: string | undefined;
+}): FlashPlan | null {
+  const appOffset = manifestPartitionOffset(options.manifest, PARTITION_NAMES.APP0);
+  if (!options.appFile || appOffset === undefined) return null;
+  const files: FlashFile[] = [{ name: options.appFile, address: appOffset }];
+  const otaOffset = manifestPartitionOffset(options.manifest, PARTITION_NAMES.APP1);
+  if (options.otaFile && otaOffset !== undefined) {
+    files.push({ name: options.otaFile, address: otaOffset });
+  }
+  return { files, eraseAll: false, source: 'manifest' };
+}
+
+/**
+ * Legacy in-place update for a release with no usable manifest: one
+ * `-update.bin` image at the app offset, nothing erased.
  */
 export function buildUpdatePlan(options: {
   updateFile: string;

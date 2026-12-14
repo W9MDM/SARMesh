@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { InventoryChannel } from '@/shared/inventory-types';
+
 import { DEVICE_ROLE_OPTIONS, REGION_OPTIONS } from '../meshtastic/protobufEnumOptions';
 import {
   type ApplyActions,
@@ -165,5 +167,56 @@ describe('owner writes', () => {
     const outcome = await applyInventoryConfig({ owner: {} }, undefined, a);
     expect(a.setOwner).not.toHaveBeenCalled();
     expect(outcome.rebooted).toBe(false);
+  });
+});
+
+describe('channel writes', () => {
+  const channel = (index: number, psk: string): InventoryChannel => ({
+    index,
+    name: 'SAR',
+    psk,
+    role: index === 0 ? 'PRIMARY' : 'SECONDARY',
+    uplinkEnabled: false,
+    downlinkEnabled: false,
+  });
+  const privateKey = Buffer.alloc(32, 7).toString('base64');
+  const writtenChannels = (a: ReturnType<typeof actions>) =>
+    (a.setDeviceChannel.mock.calls as Parameters<ApplyActions['setDeviceChannel']>[]).map(
+      ([c]) => c,
+    );
+
+  it("keeps the radio's position precision; 0 would stop position sharing on the channel", async () => {
+    const a = actions();
+    await applyInventoryConfig(
+      { channels: [channel(0, privateKey), channel(1, privateKey)] },
+      undefined,
+      a,
+      undefined,
+      [
+        { index: 0, positionPrecision: 32 },
+        { index: 1, positionPrecision: 16 },
+      ],
+    );
+
+    const written = writtenChannels(a).map((c) => [c.index, c.settings.positionPrecision]);
+    expect(written).toEqual([
+      [0, 32],
+      [1, 16],
+    ]);
+  });
+
+  it('never writes 0 for a slot the radio has no precision for', async () => {
+    const a = actions();
+    await applyInventoryConfig(
+      { channels: [channel(0, privateKey), channel(1, 'AQ==')] },
+      undefined,
+      a,
+      undefined,
+      [{ index: 0, positionPrecision: 0 }],
+    );
+
+    const precisions = writtenChannels(a).map((c) => c.settings.positionPrecision);
+    // Private key: full precision. Public default key (alias 1): the ~1.5 km default.
+    expect(precisions).toEqual([32, 13]);
   });
 });

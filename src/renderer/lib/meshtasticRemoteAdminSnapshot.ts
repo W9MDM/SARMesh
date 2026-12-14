@@ -73,7 +73,7 @@ function parseChannelEntry(channel: unknown, index: number) {
       psk?: Uint8Array;
       uplinkEnabled?: boolean;
       downlinkEnabled?: boolean;
-      positionPrecision?: number;
+      moduleSettings?: { positionPrecision?: number };
     };
   };
   const settings = ch.settings;
@@ -84,7 +84,9 @@ function parseChannelEntry(channel: unknown, index: number) {
     psk: settings?.psk ?? new Uint8Array(),
     uplinkEnabled: settings?.uplinkEnabled ?? false,
     downlinkEnabled: settings?.downlinkEnabled ?? false,
-    positionPrecision: settings?.positionPrecision ?? 0,
+    // ModuleSettings.position_precision; ChannelSettings has no such field, and
+    // reading it there showed 0 for every remote channel, which a save wrote back.
+    positionPrecision: settings?.moduleSettings?.positionPrecision ?? 0,
   };
 }
 
@@ -101,6 +103,7 @@ function parseSecurityConfig(value: unknown): MeshtasticRemoteConfigSnapshot['se
     serialEnabled?: boolean;
     debugLogApiEnabled?: boolean;
     adminChannelEnabled?: boolean;
+    packetSignaturePolicy?: number;
   } | null;
   if (!sec) return null;
   return {
@@ -110,16 +113,26 @@ function parseSecurityConfig(value: unknown): MeshtasticRemoteConfigSnapshot['se
     serialEnabled: sec.serialEnabled ?? false,
     debugLogApiEnabled: sec.debugLogApiEnabled ?? false,
     adminChannelEnabled: sec.adminChannelEnabled ?? false,
+    // Carried so a remote Security save does not reset a 2.8 node to COMPATIBLE.
+    ...(typeof sec.packetSignaturePolicy === 'number' && {
+      packetSignaturePolicy: sec.packetSignaturePolicy,
+    }),
   };
 }
 
 function parseOwner(value: unknown): MeshtasticRemoteConfigSnapshot['deviceOwner'] {
-  const owner = value as { longName?: string; shortName?: string; isLicensed?: boolean };
+  const owner = value as {
+    longName?: string;
+    shortName?: string;
+    isLicensed?: boolean;
+    isUnmessagable?: boolean;
+  };
   if (!owner.longName && !owner.shortName) return null;
   return {
     longName: owner.longName ?? '',
     shortName: owner.shortName ?? '',
     isLicensed: owner.isLicensed ?? false,
+    ...(owner.isUnmessagable !== undefined && { isUnmessagable: owner.isUnmessagable }),
   };
 }
 

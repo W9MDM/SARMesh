@@ -48,6 +48,7 @@ import type {
   MeshNode,
   TelemetryPoint,
 } from '../types';
+import type { MeshtasticOwnerFields } from './meshtasticOwnerWrite';
 import { processMeshtasticNodeDiagnostics } from './meshtasticProcessNodeDiagnostics';
 import { cacheTransportDisplayName } from './transportDisplayNameCache';
 
@@ -76,9 +77,7 @@ export interface MeshtasticNodeSideEffectsDeps {
   applyOwnNodeBatteryFromDeviceMetrics: (batteryLevel: number) => void;
   /** Nodes heard over RF this session; drives the MQTT-only badge. */
   rfHeardNodeIds: RefObject<Set<number>>;
-  setDeviceOwner: Dispatch<
-    SetStateAction<{ longName: string; shortName: string; isLicensed: boolean } | null>
-  >;
+  setDeviceOwner: Dispatch<SetStateAction<MeshtasticOwnerFields | null>>;
   setTelemetry: Dispatch<SetStateAction<TelemetryPoint[]>>;
   setEnvironmentTelemetry: Dispatch<SetStateAction<EnvironmentTelemetryPoint[]>>;
 }
@@ -185,6 +184,7 @@ function handleUserPacketNodeInfo(
       longName: preferNonEmptyTrimmedString(info.longName, ''),
       shortName: preferNonEmptyTrimmedString(info.shortName, ''),
       isLicensed: info.isLicensed ?? false,
+      ...(info.isUnmessagable !== undefined && { isUnmessagable: info.isUnmessagable }),
     });
   }
 }

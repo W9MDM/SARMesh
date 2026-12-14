@@ -5,6 +5,7 @@ import { Admin, Mesh, Portnums } from '@meshtastic/protobufs';
 import { hexToBytesExact } from '@/shared/hexBytes';
 
 import { errLikeToLogString } from './errLikeToLogString';
+import type { MeshtasticFixedPosition } from './meshtastic/meshtasticFixedPosition';
 import { writeToRadioWithoutQueue } from './meshtasticBacklogUtils';
 import { parseMeshtasticAdminKeyBase64 } from './meshtasticRemoteAdminKeyStorage';
 import { REMOTE_ADMIN_MODULE_CONFIG_FETCH_COUNT } from './meshtasticRemoteAdminModuleFetches';
@@ -1288,6 +1289,38 @@ export class MeshtasticRemoteAdminClient {
       () =>
         adminMessage({
           payloadVariant: { case: 'setRingtoneMessage', value: ringtone },
+        }),
+      { wantResponse: false, requireSession: true },
+    );
+  }
+
+  /**
+   * `AdminMessage.set_fixed_position`: firmware stores the position and turns
+   * `position.fixed_position` on. Applied immediately, outside an edit transaction.
+   */
+  async setRemoteFixedPosition(
+    destNodeNum: number,
+    position: MeshtasticFixedPosition,
+  ): Promise<void> {
+    await this.ensureSessionKey(destNodeNum);
+    await this.sendAdminRequest(
+      destNodeNum,
+      () =>
+        adminMessage({
+          payloadVariant: { case: 'setFixedPosition', value: { ...position } },
+        }),
+      { wantResponse: false, requireSession: true },
+    );
+  }
+
+  /** `AdminMessage.remove_fixed_position`: clears the stored position and the flag. */
+  async removeRemoteFixedPosition(destNodeNum: number): Promise<void> {
+    await this.ensureSessionKey(destNodeNum);
+    await this.sendAdminRequest(
+      destNodeNum,
+      () =>
+        adminMessage({
+          payloadVariant: { case: 'removeFixedPosition', value: true },
         }),
       { wantResponse: false, requireSession: true },
     );

@@ -8,6 +8,7 @@ const LIVE = join(REPO_ROOT, 'reticulum-sidecar/src/stack/live.rs');
 const STACK_MOD = join(REPO_ROOT, 'reticulum-sidecar/src/stack/mod.rs');
 const PN_APPLY = join(REPO_ROOT, 'reticulum-sidecar/src/stack/pn_hosting_apply.rs');
 const CI_YAML = join(REPO_ROOT, '.github/workflows/ci.yaml');
+const PRE_COMMIT = join(REPO_ROOT, '.githooks/pre-commit');
 const RRC_SESSION = join(REPO_ROOT, 'reticulum-sidecar/src/stack/rrc_session.rs');
 
 /** Slice from `fnName` through the next same-indent `pub async fn` (or EOF). */
@@ -80,11 +81,19 @@ describe('reticulum PN hosting / propagation hardening contracts', () => {
 
   it('ci.yaml pnpm audit is blocking (no || echo fallback)', () => {
     const yaml = readFileSync(CI_YAML, 'utf8');
-    // Accept either the raw audit command or the scripts/audit-high.sh wrapper
-    // (which preserves the --audit-level=high gate while carrying documented
-    // GHSA ignores for advisories whose only patched floor is tar v8).
-    expect(yaml).toMatch(/(?:pnpm audit --audit-level=high|bash scripts\/audit-high\.sh)\s*$/m);
+    expect(yaml).toMatch(/pnpm audit --audit-level=high\s*$/m);
     expect(yaml).not.toMatch(/pnpm audit[\s\S]{0,120}\|\|\s*echo/);
-    expect(yaml).not.toMatch(/bash scripts\/audit-high\.sh[\s\S]{0,120}\|\|\s*echo/);
+  });
+
+  // `pnpm audit --ignore <GHSA>` only writes the ID into auditConfig and exits 0
+  // without auditing, so a gate built on it never fails. Ignores belong in
+  // pnpm-workspace.yaml auditConfig.ignoreGhsas, which plain `pnpm audit` reads.
+  it.each([
+    ['ci.yaml', CI_YAML],
+    ['pre-commit', PRE_COMMIT],
+  ])('%s never runs pnpm audit in --ignore mode', (_label, file) => {
+    const src = readFileSync(file, 'utf8');
+    expect(src).toMatch(/pnpm audit --audit-level=high/);
+    expect(src).not.toMatch(/pnpm audit[^\n]*--ignore(?:\s|=)/);
   });
 });

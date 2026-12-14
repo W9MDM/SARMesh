@@ -484,6 +484,8 @@ vi.mock('./lib/appSettingsStorage', () => ({
 vi.mock('./lib/firmwareCheck', () => ({
   fetchLatestMeshtasticRelease: vi.fn().mockResolvedValue(null),
   fetchLatestMeshCoreRelease: vi.fn().mockResolvedValue(null),
+  fetchLatestMeshtasticReleaseCached: vi.fn().mockResolvedValue(null),
+  fetchLatestMeshCoreReleaseCached: vi.fn().mockResolvedValue(null),
   parseMeshCoreBuildDate: vi.fn(),
   semverGt: vi.fn().mockReturnValue(false),
 }));
