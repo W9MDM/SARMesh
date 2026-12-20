@@ -9,11 +9,12 @@ import {
   routeTakChat,
   TakChatResultTracker,
 } from '../lib/tak/takChatBridge';
+import { MS_PER_MINUTE } from '../lib/timeConstants';
 import type { MeshtasticSendOptions, StatusUpdateEvent } from '../lib/transport/types';
 import type { DeviceState, MeshNode } from '../lib/types';
 
 /** A chat with no result this long after it was sent is reported as not delivered. */
-export const TAK_CHAT_RESULT_TIMEOUT_MS = 3 * 60_000;
+export const TAK_CHAT_RESULT_TIMEOUT_MS = 3 * MS_PER_MINUTE;
 
 /** The parts of the Meshtastic runtime the TAK chat bridge uses. */
 export interface TakChatBridgeRuntime {

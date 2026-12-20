@@ -1,3 +1,4 @@
+import { MS_PER_DAY } from '../../shared/timeConstants';
 import { escapeXml } from '../../shared/xmlEscape';
 
 /**
@@ -10,7 +11,7 @@ import { escapeXml } from '../../shared/xmlEscape';
 export const GEOCHAT_TYPE = 'b-t-f';
 /** Conversation id ATAK uses for its shared room. */
 export const ALL_CHAT_ROOMS = 'All Chat Rooms';
-const GEOCHAT_STALE_MS = 24 * 60 * 60 * 1000;
+const GEOCHAT_STALE_MS = MS_PER_DAY;
 /** Longest chat text read from a TAK client; longer text is cut. */
 export const GEOCHAT_MAX_TEXT_CHARS = 4000;
 /** Longest uid or callsign read from a TAK client. */

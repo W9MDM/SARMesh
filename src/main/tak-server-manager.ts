@@ -27,6 +27,7 @@ import {
   type TAKServerStatus,
   type TAKSettings,
 } from '../shared/tak-types';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../shared/timeConstants';
 import { sanitizeLogMessage } from './log-service';
 import { type CertBundle, loadOrGenerateCerts, regenerateCerts } from './tak/certificate-manager';
 import { meshNodeToCot } from './tak/cot-converter';
@@ -68,9 +69,9 @@ interface TakChatPeer {
 /** TAK uid of a unit, as sent in its position and Contacts events. */
 const MESH_UID_RE = /^MESH-(\d{1,10})$/;
 /** How long a chat waits for its send result before it is forgotten. */
-const TAK_CHAT_PENDING_MS = 10 * 60_000;
+const TAK_CHAT_PENDING_MS = 10 * MS_PER_MINUTE;
 /** A direct message older than this when saved (history, a late sync) is not sent to TAK. */
-export const TAK_REPLY_MAX_AGE_MS = 10 * 60_000;
+export const TAK_REPLY_MAX_AGE_MS = 10 * MS_PER_MINUTE;
 /** Start of the text of a status chat SARMesh sends to a TAK user. */
 export const TAK_CHAT_STATUS_PREFIX = '[SARMesh] ';
 /** Sender of status chats about All Chat Rooms chats, which no unit sent. */
@@ -87,13 +88,12 @@ const TAK_CLIENT_IDLE_MS = 24 * 60 * 60 * 1000;
 
 /** Keepalive ping a TAK client sends; the server answers with `t-x-c-t-r`. */
 const TAK_PING_RE = /<event\b[^>]*\btype\s*=\s*["']t-x-c-t["']/g;
-const TAK_PONG_STALE_MS = 20_000;
+const TAK_PONG_STALE_MS = 20 * MS_PER_SECOND;
 /**
  * How often every cached node is re-sent to connected clients. Keeps parked
  * units on the map and restores a marker a TAK user deleted by hand.
  */
-export const TAK_RESEND_INTERVAL_MS = 60_000;
-const MS_PER_MINUTE = 60_000;
+export const TAK_RESEND_INTERVAL_MS = MS_PER_MINUTE;
 
 /** Number of complete `t-x-c-t` ping events in a run of received CoT. */
 export function countTakPings(cot: string): number {

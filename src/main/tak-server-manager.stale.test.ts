@@ -17,7 +17,12 @@ vi.mock('./log-service', async () => {
 });
 
 import { TAK_SETTINGS_DEFAULT } from '../shared/tak-types';
-import { TAK_RESEND_INTERVAL_MS, TakServerManager } from './tak-server-manager';
+import { MS_PER_MINUTE } from '../shared/timeConstants';
+import {
+  TAK_REPLY_MAX_AGE_MS,
+  TAK_RESEND_INTERVAL_MS,
+  TakServerManager,
+} from './tak-server-manager';
 
 const MIN = 60_000;
 const NOW = Date.parse('2026-11-29T23:00:00.000Z');
@@ -83,6 +88,12 @@ describe('TAK stale time and resend', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('keeps its timings in whole shared minutes', () => {
+    expect(TAK_RESEND_INTERVAL_MS).toBe(MS_PER_MINUTE);
+    expect(TAK_REPLY_MAX_AGE_MS).toBe(10 * MS_PER_MINUTE);
+    expect(MIN).toBe(MS_PER_MINUTE);
   });
 
   it('re-sends cached units every 60 seconds', () => {

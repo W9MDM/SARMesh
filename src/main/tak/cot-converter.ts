@@ -8,9 +8,8 @@ import {
   TAK_TEAM_ROLE_DEFAULT,
   type TakListedUnit,
 } from '../../shared/tak-types';
+import { MS_PER_MINUTE } from '../../shared/timeConstants';
 import { escapeXml } from '../../shared/xmlEscape';
-
-const MS_PER_MINUTE = 60 * 1000;
 
 export interface CotOptions {
   /** How long a node stays on TAK maps after it was last heard. */
