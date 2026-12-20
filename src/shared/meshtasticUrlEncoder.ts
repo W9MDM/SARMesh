@@ -1,10 +1,6 @@
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 
 import {
-  MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES,
-  normalizeMeshtasticPskTo16Bytes,
-} from './meshtasticDefaultPublicPsk';
-import {
   meshtasticChannelSetSchema,
   meshtasticChannelSettingsSchema,
   meshtasticModuleSettingsSchema,
@@ -116,18 +112,19 @@ function channelSettingsFromProtobuf(settings: {
   downlinkEnabled?: boolean;
   moduleSettings?: { positionPrecision?: number };
 }): MeshtasticChannelSettingsInput {
+  // Keep the PSK exactly as the link carries it; it is written to the radio as-is.
+  // Firmware gives each length its own meaning: empty = no encryption on PRIMARY
+  // (SECONDARY reuses the primary key), 1 byte = alias (0 = off, 1 = default key,
+  // 2-10 = simple presets), 16 = AES-128, 32 = AES-256. Expanding or truncating
+  // here changes the key, and expanding alias 1 also loses the firmware's
+  // "default channel" status.
   const pskRaw = settings.psk;
-  const pskBytes =
-    pskRaw == null
-      ? MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES
-      : pskRaw instanceof Uint8Array
-        ? pskRaw.length === 0
-          ? MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES
-          : pskRaw
-        : typeof pskRaw === 'string'
-          ? base64ToBytes(pskRaw)
-          : MESHTASTIC_DEFAULT_PUBLIC_PSK_BYTES;
-  const psk = normalizeMeshtasticPskTo16Bytes(pskBytes);
+  const psk =
+    pskRaw instanceof Uint8Array
+      ? new Uint8Array(pskRaw)
+      : typeof pskRaw === 'string'
+        ? base64ToBytes(pskRaw)
+        : new Uint8Array(0);
   return {
     name: settings.name ?? '',
     psk,

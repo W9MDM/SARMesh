@@ -253,7 +253,12 @@ export interface MeshtasticRemoteConfigSnapshot {
   /** True when primary channel (index 0) could not be loaded. */
   primaryChannelConfigFetchFailed?: boolean;
   loraConfig?: MeshtasticLoraConfig | null;
-  deviceOwner?: { longName: string; shortName: string; isLicensed: boolean } | null;
+  deviceOwner?: {
+    longName: string;
+    shortName: string;
+    isLicensed: boolean;
+    isUnmessagable?: boolean;
+  } | null;
   securityConfig?: {
     publicKey: Uint8Array;
     privateKey?: Uint8Array;
@@ -262,6 +267,7 @@ export interface MeshtasticRemoteConfigSnapshot {
     serialEnabled: boolean;
     debugLogApiEnabled: boolean;
     adminChannelEnabled: boolean;
+    packetSignaturePolicy?: number;
   } | null;
   channelConfigs?: {
     index: number;

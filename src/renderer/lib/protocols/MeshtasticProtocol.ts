@@ -16,6 +16,7 @@ import {
 import { createPacketDedupeRegistry } from '../drivers/packetDedupeRegistry';
 import { meshtasticHwModelName } from '../hardwareModels';
 import { meshtasticDeviceStatusForCode } from '../meshtastic/meshtasticDeviceStatus';
+import { meshtasticOwnerUserInit } from '../meshtastic/meshtasticOwnerWrite';
 import { meshtasticPacketRxTimeMs } from '../meshtasticLastHeard';
 import { meshtasticComputedRfHopsAway } from '../meshtasticRfHops';
 import type { ProtocolCapabilities } from '../radio/BaseRadioProvider';
@@ -694,11 +695,9 @@ export class MeshtasticProtocol implements Protocol {
   async setOwner(handle: unknown, opts: SetOwnerOptions): Promise<void> {
     assertMeshtasticShortNameValid(opts.shortName);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- External SDK value is validated by surrounding boundary logic.
-    const user = create(Mesh.UserSchema, {
-      longName: opts.longName,
-      shortName: opts.shortName,
-      isLicensed: opts.isLicensed,
-    }) as Parameters<MeshDevice['setOwner']>[0];
+    const user = create(Mesh.UserSchema, { ...meshtasticOwnerUserInit(opts, null) }) as Parameters<
+      MeshDevice['setOwner']
+    >[0];
     await (handle as MeshDevice).setOwner(user);
   }
 
@@ -841,6 +840,7 @@ export class MeshtasticProtocol implements Protocol {
         role?: number;
         publicKey?: Uint8Array;
         isLicensed?: boolean;
+        isUnmessagable?: boolean;
       };
     };
     const nodeId = normalizedNodeNum(p.from);
@@ -857,6 +857,7 @@ export class MeshtasticProtocol implements Protocol {
           role: user.role,
           publicKey: user.publicKey,
           isLicensed: user.isLicensed,
+          isUnmessagable: user.isUnmessagable,
           lastHeardAt: meshtasticPacketRxTimeMs(p.rxTime) || Date.now(),
           fromUserPacket: true,
         },
@@ -873,6 +874,8 @@ export class MeshtasticProtocol implements Protocol {
         hwModel?: number;
         role?: number;
         publicKey?: Uint8Array;
+        isLicensed?: boolean;
+        isUnmessagable?: boolean;
       };
       lastHeard?: number;
       snr?: number;
@@ -904,6 +907,8 @@ export class MeshtasticProtocol implements Protocol {
           hwModel: p.user?.hwModel != null ? meshtasticHwModelName(p.user.hwModel) : undefined,
           role: p.user?.role,
           publicKey: p.user?.publicKey,
+          isLicensed: p.user?.isLicensed,
+          isUnmessagable: p.user?.isUnmessagable,
           lastHeardAt: p.lastHeard,
           snr: p.snr,
           hopsAway: p.hopsAway,

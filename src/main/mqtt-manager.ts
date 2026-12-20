@@ -274,6 +274,13 @@ function coordWarning(lat: number, lon: number): string | null {
 }
 
 const BROADCAST_ID = 0xffffffff >>> 0;
+/**
+ * Hop budget for packets this client originates on MQTT. hop_start must equal
+ * hop_limit on an originated packet: firmware 2.8 drops packets whose hop_start
+ * is below hop_limit, and a missing hop_start leaves receivers unable to work
+ * out hops_away.
+ */
+const MQTT_ORIGINATED_HOP_LIMIT = 3;
 
 /** TCP/TLS/WSS + MQTT CONNACK window — shorter than MeshCore so bad brokers fail fast in UI. */
 const MESHTASTIC_MQTT_CONNECT_ACK_MS = 12_000;
@@ -847,7 +854,8 @@ export class MQTTManager extends EventEmitter {
       to: toId,
       id: packetId,
       channel: channelHash,
-      hopLimit: 3,
+      hopLimit: MQTT_ORIGINATED_HOP_LIMIT,
+      hopStart: MQTT_ORIGINATED_HOP_LIMIT,
       payloadVariant: { case: 'encrypted', value: encrypted },
     });
     const gatewayId = formatMeshtasticNodeId(fromId);

@@ -7,6 +7,7 @@
  * a hand-edited one take identical paths to the radio.
  */
 import type { InventoryChannel, InventoryConfig } from '@/shared/inventory-types';
+import { isMeshtasticDefaultPublicPsk } from '@/shared/meshtasticDefaultPublicPsk';
 
 import { mergeMeshtasticConfigApplyValue } from '../meshtastic/meshtasticConfigApply';
 import {
@@ -36,6 +37,29 @@ export interface ApplyActions {
 
 /** Live config slices read off the radio, merged onto so partials do not blank fields. */
 export type ConfigSlices = Record<string, unknown> | undefined;
+
+/** A channel slot as the radio holds it now; only what a channel write must keep. */
+export interface CurrentChannel {
+  index: number;
+  positionPrecision?: number;
+}
+
+/**
+ * Position precision for a register channel write. The register does not
+ * manage precision, but a Channel write replaces the whole channel and firmware
+ * stops sending positions on a channel whose precision is 0, so keep what the
+ * radio has in that slot. A slot the radio has no value for gets full precision
+ * (32) on a private key and 13 (about 1.5 km) on the public default key.
+ */
+export function inventoryChannelPositionPrecision(
+  index: number,
+  psk: Uint8Array,
+  currentChannels: CurrentChannel[] | undefined,
+): number {
+  const current = currentChannels?.find((c) => c.index === index)?.positionPrecision;
+  if (typeof current === 'number' && current > 0) return current;
+  return isMeshtasticDefaultPublicPsk(psk) ? 13 : 32;
+}
 
 /** The radio's current owner, so a partial name change cannot blank the rest. */
 export interface CurrentOwner {
@@ -98,6 +122,7 @@ export async function applyInventoryConfig(
   slices: ConfigSlices,
   actions: ApplyActions,
   currentOwner?: CurrentOwner,
+  currentChannels?: CurrentChannel[],
 ): Promise<ApplyOutcome> {
   const steps: ApplyStep[] = [];
   let touched = false;
@@ -186,18 +211,17 @@ export async function applyInventoryConfig(
 
   for (const channel of config.channels ?? []) {
     touched = true;
+    const psk = decodePsk(channel.psk);
     const ok = await run(`channel ${channel.index}`, () =>
       actions.setDeviceChannel({
         index: channel.index,
         role: CHANNEL_ROLE[channel.role],
         settings: {
           name: channel.name,
-          psk: decodePsk(channel.psk),
+          psk,
           uplinkEnabled: channel.uplinkEnabled,
           downlinkEnabled: channel.downlinkEnabled,
-          // The register does not manage position precision; 0 keeps the
-          // radio's channel default rather than narrowing it.
-          positionPrecision: 0,
+          positionPrecision: inventoryChannelPositionPrecision(channel.index, psk, currentChannels),
         },
       }),
     );

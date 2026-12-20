@@ -1590,6 +1590,45 @@ describe('MeshtasticRemoteAdminClient', () => {
     await expect(promise).rejects.toThrow('remoteAdmin.errors.configResponseUnexpected');
   });
 
+  it.each([
+    [
+      'setRemoteFixedPosition',
+      (c: MeshtasticRemoteAdminClient) =>
+        c.setRemoteFixedPosition(0x200, {
+          latitudeI: 414_931_000,
+          longitudeI: -870_583_000,
+          altitude: 213,
+          time: 1_765_000_000,
+        }),
+      'setFixedPosition',
+    ],
+    [
+      'removeRemoteFixedPosition',
+      (c: MeshtasticRemoteAdminClient) => c.removeRemoteFixedPosition(0x200),
+      'removeFixedPosition',
+    ],
+  ])('%s sends the admin message to the remote node', async (_name, run, expectedCase) => {
+    client.sessionStore.set(0x200, new Uint8Array(8).fill(4));
+    await run(client);
+
+    expect(writeToRadioWithoutQueue).toHaveBeenCalledTimes(1);
+    const written = vi.mocked(writeToRadioWithoutQueue).mock.calls[0][1];
+    const decoded = fromBinary(Mesh.ToRadioSchema, written) as {
+      payloadVariant?: {
+        value?: {
+          to?: number;
+          payloadVariant?: { value?: { portnum?: number; payload?: Uint8Array } };
+        };
+      };
+    };
+    const packet = decoded.payloadVariant?.value;
+    expect(packet?.to).toBe(0x200);
+    expect(packet?.payloadVariant?.value?.portnum).toBe(Portnums.PortNum.ADMIN_APP);
+    const adminMsg = fromBinary(Admin.AdminMessageSchema, packet!.payloadVariant!.value!.payload!);
+    expect(adminMsg.payloadVariant.case).toBe(expectedCase);
+    expect(adminMsg.sessionPasskey).toEqual(new Uint8Array(8).fill(4));
+  });
+
   it('ensureSessionKey bootstraps via getDeviceMetadata when no passkey is cached', async () => {
     const dest = 0x200;
     const promise = client.ensureSessionKey(dest);

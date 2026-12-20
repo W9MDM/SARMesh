@@ -141,6 +141,11 @@ import { setMeshtasticRemoteConfigTarget } from '../lib/meshtastic/meshtasticCon
 import { setMeshtasticConfigurePhase } from '../lib/meshtastic/meshtasticConfigurePhase';
 import { configureMeshtasticDeviceWithRetry } from '../lib/meshtastic/meshtasticConfigureRetry';
 import {
+  buildMeshtasticFixedPosition,
+  encodeRemoveFixedPosition,
+  encodeSetFixedPosition,
+} from '../lib/meshtastic/meshtasticFixedPosition';
+import {
   applyMeshtasticBroadcastTransportStatus,
   isMeshtasticBroadcastDestination,
   markMeshtasticBroadcastPending,
@@ -162,6 +167,10 @@ import {
   endMeshtasticNonChatOutbound,
   registerMeshtasticNonChatWirePacketId,
 } from '../lib/meshtastic/meshtasticOutboundCoordination';
+import {
+  type MeshtasticOwnerFields,
+  meshtasticOwnerUserInit,
+} from '../lib/meshtastic/meshtasticOwnerWrite';
 import {
   attachMeshtasticRuntimeWireEffects,
   type MeshtasticRuntimeWireEffectsDeps,
@@ -533,11 +542,7 @@ export function useMeshtasticRuntime() {
     myNodeNum: 0,
     connectionType: null,
   });
-  const [deviceOwner, setDeviceOwner] = useState<{
-    longName: string;
-    shortName: string;
-    isLicensed: boolean;
-  } | null>(null);
+  const [deviceOwner, setDeviceOwner] = useState<MeshtasticOwnerFields | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [nodes, setNodes] = useState<Map<number, MeshNode>>(new Map());
   const [telemetry, setTelemetry] = useState<TelemetryPoint[]>([]);
@@ -3698,14 +3703,13 @@ export function useMeshtasticRuntime() {
   );
 
   const setOwner = useCallback(
-    async (owner: { longName: string; shortName: string; isLicensed: boolean }) => {
+    async (owner: MeshtasticOwnerFields) => {
       assertMeshtasticShortNameValid(owner.shortName);
       const dest = configureTargetNodeNumRef.current;
       const client = remoteAdminClientRef.current;
+      const current = dest != null ? remoteConfigSnapshot?.deviceOwner : deviceOwner;
       const user: unknown = createMeshtasticMessage(meshtasticMeshProtobuf.UserSchema, {
-        longName: owner.longName,
-        shortName: owner.shortName,
-        isLicensed: owner.isLicensed,
+        ...meshtasticOwnerUserInit(owner, current),
       });
       if (dest != null && client) {
         await runRemoteAdminOp(() => client.setRemoteOwner(dest, user as never));
@@ -3714,7 +3718,7 @@ export function useMeshtasticRuntime() {
       if (!deviceRef.current) return;
       await deviceRef.current.setOwner(user);
     },
-    [runRemoteAdminOp],
+    [runRemoteAdminOp, remoteConfigSnapshot, deviceOwner],
   );
 
   const reboot = useCallback(
@@ -4223,22 +4227,47 @@ export function useMeshtasticRuntime() {
     });
   }, []);
 
-  const sendPositionToDevice = useCallback(async (lat: number, lon: number, alt?: number) => {
+  // Fixed position is an admin write (set_fixed_position) to the configure target.
+  // A POSITION_APP packet to self is not: firmware drops its coordinates once
+  // fixed_position is on, and it would always hit the local radio.
+  const sendPositionToDevice = useCallback(
+    async (lat: number, lon: number, alt?: number) => {
+      const meshtasticRole = readAppliedMeshtasticRole(
+        meshtasticIdentityIdRef.current,
+        myNodeNumRef.current,
+      );
+      if (!canTransmitLocation({ protocol: 'meshtastic', meshtasticRole })) return;
+      const position = buildMeshtasticFixedPosition(lat, lon, alt);
+      const dest = configureTargetNodeNumRef.current;
+      const client = remoteAdminClientRef.current;
+      if (dest != null && client) {
+        await runRemoteAdminOp(() => client.setRemoteFixedPosition(dest, position));
+        return;
+      }
+      if (!deviceRef.current) return;
+      await deviceRef.current.sendPacket(
+        encodeSetFixedPosition(position),
+        meshtasticPortnums.PortNum.ADMIN_APP,
+        'self',
+      );
+    },
+    [runRemoteAdminOp],
+  );
+
+  const removeFixedPosition = useCallback(async () => {
+    const dest = configureTargetNodeNumRef.current;
+    const client = remoteAdminClientRef.current;
+    if (dest != null && client) {
+      await runRemoteAdminOp(() => client.removeRemoteFixedPosition(dest));
+      return;
+    }
     if (!deviceRef.current) return;
-    const meshtasticRole = readAppliedMeshtasticRole(
-      meshtasticIdentityIdRef.current,
-      myNodeNumRef.current,
+    await deviceRef.current.sendPacket(
+      encodeRemoveFixedPosition(),
+      meshtasticPortnums.PortNum.ADMIN_APP,
+      'self',
     );
-    if (!canTransmitLocation({ protocol: 'meshtastic', meshtasticRole })) return;
-    await deviceRef.current.setPosition(
-      createMeshtasticMessage(meshtasticMeshProtobuf.PositionSchema, {
-        latitudeI: Math.round(lat * 1e7),
-        longitudeI: Math.round(lon * 1e7),
-        altitude: alt ?? 0,
-        time: Math.floor(Date.now() / 1000),
-      }) as PositionType,
-    );
-  }, []);
+  }, [runRemoteAdminOp]);
 
   const updateGpsInterval = useCallback(
     (secs: number) => {
@@ -4666,6 +4695,7 @@ export function useMeshtasticRuntime() {
       gpsLoading,
       refreshOurPosition,
       sendPositionToDevice,
+      removeFixedPosition,
       updateGpsInterval,
       getNodeName,
       getPickerStyleNodeLabel,
@@ -4774,6 +4804,7 @@ export function useMeshtasticRuntime() {
       gpsLoading,
       refreshOurPosition,
       sendPositionToDevice,
+      removeFixedPosition,
       updateGpsInterval,
       getNodeName,
       getPickerStyleNodeLabel,
