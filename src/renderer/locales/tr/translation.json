@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Yerel APRS - IS sunucusu",
       "aprs-is-upstream": "Kamu APRS - IS",
       "kiss-tcp": "TCP üzerinden ÖPÜCÜK",
-      "caltopo-desktop": "CalTopo Masaüstü"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Paletli telsizler",
     "rosterHint": "Sadece bu listedeki radyolar işaretlenir. Ağdaki diğer her şey göz ardı edilir, bu nedenle meşgul bir ağ olay haritanızda yer almaz.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Takip edilen telsizleri ara",
     "rosterSearchPlaceholder": "Çağrı işareti, ekip, düğüm kimliği veya türüne göre ara",
     "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok.",
-    "localHintAprsIs": "Herhangi bir APRS-IS istemcisini (APRSIS32, YAAC, Xastir) 127.0.0.1:{{port}} adresine APRS-IS sunucusu olarak yönlendirin. CalTopo Masaüstü için aşağıdaki CalTopo Masaüstü çıkışını kullanın. RF üzerinden veya halka açık APRS ağına hiçbir şey gönderilmez, dolayısıyla amatör lisans söz konusu değildir.",
-    "caltopoTitle": "CalTopo Masaüstü çıkışı",
-    "caltopoHint": "Her telsiz telsizinin konumunu yayınlar ve doğrudan CalTopo Masaüstünde açık olan bir haritaya yönlendirir. Harita kimliğini haritanın URL'sinden kopyalayın. Köprüyü bir sonraki başlatışınızda değişiklikler geçerli olur.",
-    "caltopoEnabled": "CalTopo Masaüstüne Gönder",
+    "localHintAprsIs": "Herhangi bir APRS-IS istemcisini (APRSIS32, YAAC, Xastir) APRS-IS sunucusu olarak 127.0.0.1:{{port}} adresine yönlendirin. CalTopo Desktop için aşağıdaki CalTopo Desktop çıkışını kullanın. RF üzerinden veya herkese açık APRS ağına hiçbir şey gönderilmez, bu nedenle amatör telsiz lisansı gerekmez.",
+    "caltopoTitle": "CalTopo Desktop çıkışı",
+    "caltopoHint": "İzlenen her telsizin konumunu ve izini doğrudan CalTopo Desktop'ta açık olan bir haritaya gönderir. Harita kimliğini haritanın URL'sinden kopyalayın. Değişiklikler köprüyü bir sonraki başlatışınızda geçerli olur.",
+    "caltopoEnabled": "CalTopo Desktop'a gönder",
     "caltopoMapId": "Harita Kimliği",
     "caltopoMapIdInvalid": "Harita kimliği yalnızca harf, rakam, - ve _ içerebilir. Haritanın URL'sinin sonundan kopyalayın.",
-    "caltopoHost": "CalTopo Masaüstü ana bilgisayarı",
-    "caltopoTrackClass": "Parça türü",
-    "caltopoTrackShape": "Şekil (varsayılan)",
-    "caltopoTrackTrack": "İzlemek"
+    "caltopoHost": "CalTopo Desktop ana makinesi",
+    "caltopoTrackClass": "İz türü",
+    "caltopoTrackShape": "Shape (varsayılan)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radyo Envanteri",

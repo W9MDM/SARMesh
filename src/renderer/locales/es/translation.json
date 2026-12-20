@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
       "kiss-tcp": "BESO sobre TCP",
-      "caltopo-desktop": "Escritorio CalTopo"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radios de seguimiento",
     "rosterHint": "Solo las radios de esta lista tienen balizas. Todo lo demás en la malla se ignora, por lo que una malla ocupada no termina en su mapa de incidentes.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Buscar radios rastreadas",
     "rosterSearchPlaceholder": "Buscar por indicativo, equipo, ID de nodo o tipo",
     "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}».",
-    "localHintAprsIs": "Apunte cualquier cliente APRS-IS (APRSIS32, YAAC, Xastir) a 127.0.0.1:{{port}} como servidor APRS-IS. Para CalTopo Desktop, utilice el resultado de CalTopo Desktop a continuación. No se envía nada por RF ni a la red pública APRS, por lo que no se requiere ninguna licencia de aficionado.",
-    "caltopoTitle": "Salida de escritorio CalTopo",
-    "caltopoHint": "Publica la posición de cada radio de la lista y rastrea directamente en un mapa abierto en CalTopo Desktop. Copie el ID del mapa de la URL del mapa. Los cambios se aplican la próxima vez que inicie el puente.",
-    "caltopoEnabled": "Enviar al escritorio CalTopo",
+    "localHintAprsIs": "Configure cualquier cliente APRS-IS (APRSIS32, YAAC, Xastir) para usar 127.0.0.1:{{port}} como servidor APRS-IS. Para CalTopo Desktop, use la salida a CalTopo Desktop de más abajo. No se envía nada por RF ni a la red pública APRS, por lo que no se necesita licencia de radioaficionado.",
+    "caltopoTitle": "Salida a CalTopo Desktop",
+    "caltopoHint": "Envía la posición y la traza de cada radio de la lista directamente a un mapa abierto en CalTopo Desktop. Copie el ID del mapa de la URL del mapa. Los cambios se aplican la próxima vez que inicie el puente.",
+    "caltopoEnabled": "Enviar a CalTopo Desktop",
     "caltopoMapId": "ID del mapa",
     "caltopoMapIdInvalid": "El ID del mapa solo puede contener letras, dígitos, - y _. Cópielo del final de la URL del mapa.",
-    "caltopoHost": "Host de escritorio CalTopo",
-    "caltopoTrackClass": "Tipo de pista",
-    "caltopoTrackShape": "Forma (predeterminada)",
-    "caltopoTrackTrack": "Pista"
+    "caltopoHost": "Host de CalTopo Desktop",
+    "caltopoTrackClass": "Tipo de traza",
+    "caltopoTrackShape": "Shape (predeterminado)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventario de radio",

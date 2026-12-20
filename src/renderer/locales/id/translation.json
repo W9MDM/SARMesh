@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Server APRS - IS lokal",
       "aprs-is-upstream": "Public APRS - IS",
       "kiss-tcp": "KISS over TCP",
-      "caltopo-desktop": "Desktop CalTopo"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radio terlacak",
     "rosterHint": "Hanya radio dalam daftar ini yang disorot. Semua hal lain di jala diabaikan, sehingga jala yang sibuk tidak berakhir di peta insiden Anda.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Cari radio yang dilacak",
     "rosterSearchPlaceholder": "Cari berdasarkan tanda panggil, tim, ID node, atau jenis",
     "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
-    "localHintAprsIs": "Arahkan klien APRS-IS mana pun (APRSIS32, YAAC, Xastir) di 127.0.0.1:{{port}} sebagai server APRS-IS. Untuk CalTopo Desktop, gunakan keluaran CalTopo Desktop di bawah ini. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi tidak ada lisensi amatir yang terlibat.",
-    "caltopoTitle": "Keluaran CalTopo Desktop",
-    "caltopoHint": "Posting posisi setiap daftar radio dan lacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat berikutnya Anda memulai jembatan.",
+    "localHintAprsIs": "Arahkan klien APRS-IS mana pun (APRSIS32, YAAC, Xastir) ke 127.0.0.1:{{port}} sebagai server APRS-IS. Untuk CalTopo Desktop, gunakan keluaran CalTopo Desktop di bawah. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi lisensi amatir tidak diperlukan.",
+    "caltopoTitle": "Keluaran ke CalTopo Desktop",
+    "caltopoHint": "Mengirim posisi dan trek setiap radio yang dilacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat Anda memulai jembatan berikutnya.",
     "caltopoEnabled": "Kirim ke CalTopo Desktop",
     "caltopoMapId": "ID Peta",
     "caltopoMapIdInvalid": "ID peta hanya boleh berisi huruf, angka, - dan _. Salin dari bagian akhir URL peta.",
-    "caltopoHost": "Tuan rumah CalTopo Desktop",
+    "caltopoHost": "Host CalTopo Desktop",
     "caltopoTrackClass": "Jenis trek",
-    "caltopoTrackShape": "Bentuk (standar)",
-    "caltopoTrackTrack": "Melacak"
+    "caltopoTrackShape": "Shape (bawaan)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",

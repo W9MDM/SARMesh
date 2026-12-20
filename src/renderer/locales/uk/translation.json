@@ -6090,7 +6090,7 @@
       "aprs-is-server": "Локальний APRS-IS сервер",
       "aprs-is-upstream": "Громадські APRS-IS",
       "kiss-tcp": "ПОЦІЛУНОК через TCP",
-      "caltopo-desktop": "Робочий стіл CalTopo"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Відстежувані радіостанції",
     "rosterHint": "Тільки радіостанції з цього списку мають радіосигнал. Все інше на сіті ігнорується, тому зайнята сіть не опиняється на вашій карті інцидентів.",
@@ -6136,16 +6136,16 @@
     "rosterSearch": "Пошук відстежуваних радіостанцій",
     "rosterSearchPlaceholder": "Пошук за позивним, командою, ідентифікатором вузла або типом",
     "rosterNoMatch": "Жодна відстежувана радіостанція не відповідає запиту «{{query}}».",
-    "localHintAprsIs": "Укажіть будь-який клієнт APRS-IS (APRSIS32, YAAC, Xastir) на 127.0.0.1:{{port}} як сервер APRS-IS. Для CalTopo Desktop використовуйте наведені нижче результати CalTopo Desktop. Нічого не надсилається через радіочастоту чи загальнодоступну мережу APRS, тому ліцензія для аматорів не задіяна.",
-    "caltopoTitle": "Вивід CalTopo Desktop",
-    "caltopoHint": "Публікує позицію та трек кожного радіостанції безпосередньо на карті, відкритої в CalTopo Desktop. Скопіюйте ідентифікатор карти з URL-адреси карти. Зміни застосовуються наступного разу, коли ви запускаєте міст.",
-    "caltopoEnabled": "Надіслати на робочий стіл CalTopo",
+    "localHintAprsIs": "Вкажіть у будь-якому клієнті APRS-IS (APRSIS32, YAAC, Xastir) адресу 127.0.0.1:{{port}} як сервер APRS-IS. Для CalTopo Desktop використовуйте вивід у CalTopo Desktop нижче. Нічого не передається по радіо й не надсилається до публічної мережі APRS, тому аматорська ліцензія не потрібна.",
+    "caltopoTitle": "Вивід у CalTopo Desktop",
+    "caltopoHint": "Надсилає позицію й трек кожної відстежуваної радіостанції прямо на карту, відкриту в CalTopo Desktop. Скопіюйте ID карти з URL-адреси карти. Зміни набудуть чинності під час наступного запуску моста.",
+    "caltopoEnabled": "Надсилати в CalTopo Desktop",
     "caltopoMapId": "ID карти",
     "caltopoMapIdInvalid": "ID карти може містити лише літери, цифри, - і _. Скопіюйте його з кінця URL-адреси карти.",
     "caltopoHost": "Хост CalTopo Desktop",
-    "caltopoTrackClass": "Тип доріжки",
-    "caltopoTrackShape": "Форма (за замовчуванням)",
-    "caltopoTrackTrack": "Трек"
+    "caltopoTrackClass": "Тип треку",
+    "caltopoTrackShape": "Shape (за замовчуванням)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Радіоінвентаризація",

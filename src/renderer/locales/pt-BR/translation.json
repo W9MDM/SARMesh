@@ -6042,16 +6042,16 @@
     "rosterSearch": "Pesquisar rádios rastreados",
     "rosterSearchPlaceholder": "Pesquisar por indicativo, equipe, ID do nó ou tipo",
     "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”.",
-    "localHintAprsIs": "Aponte qualquer cliente APRS-IS (APRSIS32, YAAC, Xastir) para 127.0.0.1:{{port}} como um servidor APRS-IS. Para CalTopo Desktop, use a saída do CalTopo Desktop abaixo. Nada é enviado por RF ou para a rede pública APRS, portanto não há licença de amador envolvida.",
-    "caltopoTitle": "Saída do CalTopo Desktop",
-    "caltopoHint": "Publica a posição de cada rádio da escalação e rastreia diretamente em um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações serão aplicadas na próxima vez que você iniciar a ponte.",
-    "caltopoEnabled": "Enviar para CalTopo Desktop",
+    "localHintAprsIs": "Aponte qualquer cliente APRS-IS (APRSIS32, YAAC, Xastir) para 127.0.0.1:{{port}} como servidor APRS-IS. Para o CalTopo Desktop, use a saída para o CalTopo Desktop abaixo. Nada é enviado por RF nem para a rede APRS pública, portanto não é necessária licença de radioamador.",
+    "caltopoTitle": "Saída para o CalTopo Desktop",
+    "caltopoHint": "Envia a posição e a trilha de cada rádio rastreado diretamente para um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações valem a partir da próxima vez que você iniciar a ponte.",
+    "caltopoEnabled": "Enviar para o CalTopo Desktop",
     "caltopoMapId": "ID do mapa",
     "caltopoMapIdInvalid": "O ID do mapa só pode conter letras, dígitos, - e _. Copie-o do final do URL do mapa.",
     "caltopoHost": "Host do CalTopo Desktop",
     "caltopoTrackClass": "Tipo de trilha",
-    "caltopoTrackShape": "Forma (padrão)",
-    "caltopoTrackTrack": "Acompanhar"
+    "caltopoTrackShape": "Shape (padrão)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventário de Rádio",

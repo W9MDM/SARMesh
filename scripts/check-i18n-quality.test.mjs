@@ -2082,6 +2082,12 @@ describe('roomsPanel saved passwords per-key quality', () => {
 });
 
 describe('protectedBrandIssues', () => {
+  it('flags CalTopo Desktop when the translator turns Desktop into a word', () => {
+    const issues = protectedBrandIssues('Send to CalTopo Desktop', 'Enviar al escritorio CalTopo');
+    expectIssue(issues, 'Brand "CalTopo Desktop" missing');
+    expect(protectedBrandIssues('Send to CalTopo Desktop', "CalTopo Desktop'a gönder")).toEqual([]);
+  });
+
   it('flags missing Meshtastic brand when English has one', () => {
     const issues = protectedBrandIssues(
       'Connect a local Meshtastic radio to use remote administration.',

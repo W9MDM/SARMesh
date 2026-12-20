@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Lokaler APRS-IS-Server",
       "aprs-is-upstream": "Öffentliche APRS-IS",
       "kiss-tcp": "KUSS über TCP",
-      "caltopo-desktop": "CalTopo-Desktop"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Verfolgte Funkgeräte",
     "rosterHint": "Es werden nur Funkgeräte auf dieser Liste angezeigt. Alles andere auf dem Netz wird ignoriert, so dass ein besetztes Netz nicht auf Ihrer Ereigniskarte landet.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Verfolgte Funkgeräte suchen",
     "rosterSearchPlaceholder": "Nach Rufzeichen, Team, Knoten-ID oder Typ suchen",
     "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“.",
-    "localHintAprsIs": "Richten Sie einen beliebigen APRS-IS-Client (APRSIS32, YAAC, Xastir) auf 127.0.0.1:{{port}} als APRS-IS-Server. Verwenden Sie für CalTopo Desktop die CalTopo Desktop-Ausgabe unten. Da nichts über Funk oder an das öffentliche APRS-Netzwerk gesendet wird, ist keine Amateurlizenz erforderlich.",
-    "caltopoTitle": "CalTopo Desktop-Ausgabe",
-    "caltopoHint": "Veröffentlicht die Position und Spur jedes Dienstplanradios direkt auf einer Karte, die in CalTopo Desktop geöffnet ist. Kopieren Sie die Karten-ID aus der URL der Karte. Die Änderungen werden beim nächsten Start der Bridge wirksam.",
+    "localHintAprsIs": "Richten Sie einen beliebigen APRS-IS-Client (APRSIS32, YAAC, Xastir) auf 127.0.0.1:{{port}} als APRS-IS-Server ein. Für CalTopo Desktop verwenden Sie die Ausgabe an CalTopo Desktop weiter unten. Da nichts über Funk oder an das öffentliche APRS-Netzwerk gesendet wird, ist keine Amateurfunklizenz erforderlich.",
+    "caltopoTitle": "Ausgabe an CalTopo Desktop",
+    "caltopoHint": "Sendet Position und Spur jedes verfolgten Funkgeräts direkt an eine in CalTopo Desktop geöffnete Karte. Kopieren Sie die Karten-ID aus der URL der Karte. Änderungen gelten ab dem nächsten Start der Bridge.",
     "caltopoEnabled": "An CalTopo Desktop senden",
     "caltopoMapId": "Karten-ID",
     "caltopoMapIdInvalid": "Die Karten-ID darf nur Buchstaben, Ziffern, - und _ enthalten. Kopieren Sie sie vom Ende der Karten-URL.",
-    "caltopoHost": "CalTopo Desktop-Host",
+    "caltopoHost": "Host von CalTopo Desktop",
     "caltopoTrackClass": "Spurtyp",
-    "caltopoTrackShape": "Form (Standard)",
-    "caltopoTrackTrack": "Schiene"
+    "caltopoTrackShape": "Shape (Standard)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radio-Inventar",

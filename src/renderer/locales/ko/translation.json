@@ -5996,7 +5996,7 @@
       "aprs-is-server": "로컬 APRS-IS 서버",
       "aprs-is-upstream": "공용 APRS-IS",
       "kiss-tcp": "TCP에 키스",
-      "caltopo-desktop": "CalTopo 데스크탑"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "추적된 라디오",
     "rosterHint": "이 목록의 라디오만 비컨됩니다. 메시의 다른 모든 내용은 무시되므로 바쁜 메시는 사고 지도에 표시되지 않습니다.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "추적 중인 무전기 검색",
     "rosterSearchPlaceholder": "호출부호, 팀, 노드 ID 또는 유형으로 검색",
     "rosterNoMatch": "“{{query}}”와 일치하는 추적 중인 무전기가 없습니다.",
-    "localHintAprsIs": "127.0.0.1:{{port}}의 모든 APRS-IS 클라이언트(APRSSIS32, YAAC, Xastir)를 APRS-IS 서버로 지정합니다. CalTopo Desktop의 경우 아래 CalTopo Desktop 출력을 사용하세요. RF 또는 공용 APRS 네트워크를 통해 아무 것도 전송되지 않으므로 아마추어 라이센스가 필요하지 않습니다.",
-    "caltopoTitle": "CalTopo 데스크탑 출력",
-    "caltopoHint": "각 명단 라디오의 위치와 트랙을 CalTopo Desktop에 열려 있는 지도에 바로 게시합니다. 지도의 URL에서 지도 ID를 복사하세요. 변경 사항은 다음에 브리지를 시작할 때 적용됩니다.",
-    "caltopoEnabled": "CalTopo 데스크탑으로 보내기",
+    "localHintAprsIs": "모든 APRS-IS 클라이언트(APRSIS32, YAAC, Xastir)에서 127.0.0.1:{{port}}을(를) APRS-IS 서버로 지정하세요. CalTopo Desktop에는 아래의 CalTopo Desktop 출력을 사용하세요. RF나 공용 APRS 네트워크로는 아무것도 전송되지 않으므로 아마추어 무선 자격이 필요하지 않습니다.",
+    "caltopoTitle": "CalTopo Desktop 출력",
+    "caltopoHint": "추적 중인 각 무전기의 위치와 트랙을 CalTopo Desktop에 열려 있는 지도로 바로 전송합니다. 지도 URL에서 지도 ID를 복사하세요. 변경 사항은 다음에 브리지를 시작할 때 적용됩니다.",
+    "caltopoEnabled": "CalTopo Desktop으로 보내기",
     "caltopoMapId": "지도 ID",
     "caltopoMapIdInvalid": "지도 ID에는 영문자, 숫자, - 및 _만 사용할 수 있습니다. 지도 URL의 끝부분에서 복사하세요.",
-    "caltopoHost": "CalTopo 데스크탑 호스트",
+    "caltopoHost": "CalTopo Desktop 호스트",
     "caltopoTrackClass": "트랙 유형",
-    "caltopoTrackShape": "모양(기본값)",
-    "caltopoTrackTrack": "길"
+    "caltopoTrackShape": "Shape (기본값)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "라디오 인벤토리",

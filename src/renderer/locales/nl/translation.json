@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Lokale APRS-IS server",
       "aprs-is-upstream": "Openbare APRS-IS",
       "kiss-tcp": "KISS over TCP",
-      "caltopo-desktop": "CalTopo-bureaublad"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Gevolgde radio's",
     "rosterHint": "Alleen radio's op deze lijst worden gebaakt. Al het andere op het mesh-netwerk wordt genegeerd, zodat een druk mesh-netwerk niet op je incidentkaart terechtkomt.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Gevolgde radio's zoeken",
     "rosterSearchPlaceholder": "Zoeken op roepnaam, team, knooppunt-ID of type",
     "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”.",
-    "localHintAprsIs": "Wijs een willekeurige APRS-IS-client (APRSIS32, YAAC, Xastir) op 127.0.0.1:{{port}} aan als een APRS-IS-server. Voor CalTopo Desktop gebruikt u de CalTopo Desktop-uitvoer hieronder. Er wordt niets over RF of naar het openbare APRS-netwerk verzonden, er is dus geen sprake van een amateurlicentie.",
-    "caltopoTitle": "CalTopo Desktop-uitvoer",
-    "caltopoHint": "Plaatst de positie en track van elke roosterradio rechtstreeks op een kaart die is geopend in CalTopo Desktop. Kopieer de kaart-ID van de URL van de kaart. Wijzigingen zijn van toepassing de volgende keer dat u de bridge start.",
-    "caltopoEnabled": "Verzenden naar CalTopo Desktop",
+    "localHintAprsIs": "Stel een willekeurige APRS-IS-client (APRSIS32, YAAC, Xastir) in op 127.0.0.1:{{port}} als APRS-IS-server. Gebruik voor CalTopo Desktop de uitvoer naar CalTopo Desktop hieronder. Er wordt niets via RF of naar het openbare APRS-netwerk verzonden, dus een zendamateurlicentie is niet nodig.",
+    "caltopoTitle": "Uitvoer naar CalTopo Desktop",
+    "caltopoHint": "Stuurt de positie en track van elke gevolgde radio rechtstreeks naar een kaart die open is in CalTopo Desktop. Kopieer de kaart-ID uit de URL van de kaart. Wijzigingen gelden vanaf de volgende keer dat u de bridge start.",
+    "caltopoEnabled": "Naar CalTopo Desktop sturen",
     "caltopoMapId": "Kaart-ID",
     "caltopoMapIdInvalid": "Een kaart-ID bevat alleen letters, cijfers, - en _. Kopieer het van het einde van de kaart-URL.",
-    "caltopoHost": "CalTopo Desktop-host",
+    "caltopoHost": "Host van CalTopo Desktop",
     "caltopoTrackClass": "Tracktype",
-    "caltopoTrackShape": "Vorm (standaard)",
-    "caltopoTrackTrack": "Spoor"
+    "caltopoTrackShape": "Shape (standaard)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radio-inventaris",

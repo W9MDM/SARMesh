@@ -5996,7 +5996,7 @@
       "aprs-is-server": "Serveur local aprs-is",
       "aprs-is-upstream": "APRS-IS public",
       "kiss-tcp": "BAISER sur TCP",
-      "caltopo-desktop": "CalTopo Bureau"
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radios suivies",
     "rosterHint": "Seules les radios de cette liste sont balisées. Tout le reste sur le maillage est ignoré, de sorte qu'un maillage occupé ne se retrouve pas sur votre carte d'incident.",
@@ -6042,16 +6042,16 @@
     "rosterSearch": "Rechercher des radios suivies",
     "rosterSearchPlaceholder": "Rechercher par indicatif, équipe, ID de nœud ou type",
     "rosterNoMatch": "Aucune radio suivie ne correspond à « {{query}} ».",
-    "localHintAprsIs": "Pointez n'importe quel client APRS-IS (APRSIS32, YAAC, Xastir) sur 127.0.0.1:{{port}} en tant que serveur APRS-IS. Pour CalTopo Desktop, utilisez la sortie CalTopo Desktop ci-dessous. Rien n'est envoyé via RF ou vers le réseau public APRS, donc aucune licence amateur n'est impliquée.",
-    "caltopoTitle": "Sortie du bureau CalTopo",
-    "caltopoHint": "Affiche la position de chaque radio de la liste et suit directement sur une carte ouverte dans CalTopo Desktop. Copiez l'ID de la carte à partir de l'URL de la carte. Les modifications s'appliqueront la prochaine fois que vous démarrerez le pont.",
-    "caltopoEnabled": "Envoyer vers le bureau CalTopo",
+    "localHintAprsIs": "Configurez n'importe quel client APRS-IS (APRSIS32, YAAC, Xastir) pour utiliser 127.0.0.1:{{port}} comme serveur APRS-IS. Pour CalTopo Desktop, utilisez la sortie vers CalTopo Desktop ci-dessous. Rien n'est envoyé par RF ni vers le réseau APRS public, aucune licence de radioamateur n'est donc nécessaire.",
+    "caltopoTitle": "Sortie vers CalTopo Desktop",
+    "caltopoHint": "Envoie la position et la trace de chaque radio suivie directement sur une carte ouverte dans CalTopo Desktop. Copiez l'ID de la carte depuis l'URL de la carte. Les modifications s'appliquent au prochain démarrage du pont.",
+    "caltopoEnabled": "Envoyer vers CalTopo Desktop",
     "caltopoMapId": "ID de carte",
     "caltopoMapIdInvalid": "L'ID de carte ne peut contenir que des lettres, des chiffres, - et _. Copiez-le depuis la fin de l'URL de la carte.",
-    "caltopoHost": "Hôte de bureau CalTopo",
-    "caltopoTrackClass": "Type de piste",
-    "caltopoTrackShape": "Forme (par défaut)",
-    "caltopoTrackTrack": "Piste"
+    "caltopoHost": "Hôte de CalTopo Desktop",
+    "caltopoTrackClass": "Type de trace",
+    "caltopoTrackShape": "Shape (par défaut)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventaire radio",
