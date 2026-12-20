@@ -184,6 +184,7 @@ import {
   defaultSupportBundleFilename,
   isSupportBundleMode,
 } from './support-bundle';
+import { offerNodeToTak } from './tak/tak-node-feed';
 import type { TakServerManager } from './tak-server-manager';
 import { updateUnreadAppBadge } from './unreadAppBadge';
 import { getCheckNowFromMenu, initUpdater } from './updater';
@@ -4257,6 +4258,8 @@ ipcMain.handle('db:saveNode', (event, node) => {
     // Every transport (RF, BLE, serial, MQTT) funnels node positions through
     // db:saveNode, so this is the one place the APRS bridge has to observe.
     offerNodeToAprs(node);
+    // Same for TAK: without this only MQTT nodes reached TAK clients.
+    offerNodeToTak(takServerManager, node);
     // Keep the asset register's "last seen" current without a disk write per
     // packet; markSeen defers persistence to the next real change.
     if (inventoryManager) {
