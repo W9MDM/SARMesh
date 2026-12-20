@@ -6052,12 +6052,12 @@
     "stop": "Zastavit most",
     "up": "Nahoru",
     "down": "Dolů",
-    "localHint": "Bod CalTopo Desktop nebo jakýkoli klient APRS na 127.0.0.1:{{port}} jako server APRS-IS. Nic se neposílá přes RF nebo do veřejné sítě APRS, takže se nejedná o amatérskou licenci.",
     "sinkStats": "{{clients}} klienti · {{emitted}} odeslané majáky",
     "sink": {
       "aprs-is-server": "Lokální server APRS-IS",
       "aprs-is-upstream": "Veřejné APRS-IS",
-      "kiss-tcp": "POLIBEK nad TCP"
+      "kiss-tcp": "POLIBEK nad TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Pásová rádia",
     "rosterHint": "Zobrazí se pouze rádia na tomto seznamu. Vše ostatní na síti je ignorováno, takže zaneprázdněná síť neskončí na mapě incidentů.",
@@ -6105,7 +6105,17 @@
     "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice.",
     "colTakColor": "Barva TAK",
     "colTakRole": "Role TAK",
-    "takTeamHelp": "Barva TAK a role TAK nastavují barvu týmu a roli jednotky na mapách TAK a v Kontaktech TAK."
+    "takTeamHelp": "Barva TAK a role TAK nastavují barvu týmu a roli jednotky na mapách TAK a v Kontaktech TAK.",
+    "localHintAprsIs": "Nasměrujte libovolného klienta APRS-IS (APRSIS32, YAAC, Xastir) na 127.0.0.1:{{port}} jako na server APRS-IS. Pro CalTopo Desktop použijte níže výstup do CalTopo Desktop. Nic se neodesílá rádiem ani do veřejné sítě APRS, takže radioamatérská licence není potřeba.",
+    "caltopoTitle": "Výstup do CalTopo Desktop",
+    "caltopoHint": "Odesílá polohu a stopu každého sledovaného rádia přímo do mapy otevřené v CalTopo Desktop. ID mapy zkopírujte z adresy URL mapy. Změny se projeví při příštím spuštění mostu.",
+    "caltopoEnabled": "Odesílat do CalTopo Desktop",
+    "caltopoMapId": "ID mapy",
+    "caltopoMapIdInvalid": "ID mapy smí obsahovat jen písmena, číslice, - a _. Zkopírujte ho z konce adresy URL mapy.",
+    "caltopoHost": "Hostitel CalTopo Desktop",
+    "caltopoTrackClass": "Typ stopy",
+    "caltopoTrackShape": "Shape (výchozí)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventář rádia",

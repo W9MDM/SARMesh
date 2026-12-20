@@ -6004,12 +6004,12 @@
     "stop": "STOP BRIDG",
     "up": "위로",
     "down": "아래로",
-    "localHint": "CalTopo Desktop 또는 모든 APRS 클라이언트를 127.0.0.1: {{port}} 로 APRS-IS 서버로 지정합니다. RF를 통해 또는 공용 APRS 네트워크로 전송되지 않으므로 아마추어 라이센스가 관련되지 않습니다.",
     "sinkStats": "{{clients}} 고객 · {{emitted}} 비콘 전송 완료",
     "sink": {
       "aprs-is-server": "로컬 APRS-IS 서버",
       "aprs-is-upstream": "공용 APRS-IS",
-      "kiss-tcp": "TCP에 키스"
+      "kiss-tcp": "TCP에 키스",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "추적된 라디오",
     "rosterHint": "이 목록의 라디오만 비컨됩니다. 메시의 다른 모든 내용은 무시되므로 바쁜 메시는 사고 지도에 표시되지 않습니다.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "“{{query}}”와 일치하는 추적 중인 무전기가 없습니다.",
     "colTakColor": "TAK 색상",
     "colTakRole": "TAK 역할",
-    "takTeamHelp": "TAK 색상과 TAK 역할은 TAK 지도와 TAK 연락처에서 부대의 팀 색상과 역할을 설정합니다."
+    "takTeamHelp": "TAK 색상과 TAK 역할은 TAK 지도와 TAK 연락처에서 부대의 팀 색상과 역할을 설정합니다.",
+    "localHintAprsIs": "모든 APRS-IS 클라이언트(APRSIS32, YAAC, Xastir)에서 127.0.0.1:{{port}}을(를) APRS-IS 서버로 지정하세요. CalTopo Desktop에는 아래의 CalTopo Desktop 출력을 사용하세요. RF나 공용 APRS 네트워크로는 아무것도 전송되지 않으므로 아마추어 무선 자격이 필요하지 않습니다.",
+    "caltopoTitle": "CalTopo Desktop 출력",
+    "caltopoHint": "추적 중인 각 무전기의 위치와 트랙을 CalTopo Desktop에 열려 있는 지도로 바로 전송합니다. 지도 URL에서 지도 ID를 복사하세요. 변경 사항은 다음에 브리지를 시작할 때 적용됩니다.",
+    "caltopoEnabled": "CalTopo Desktop으로 보내기",
+    "caltopoMapId": "지도 ID",
+    "caltopoMapIdInvalid": "지도 ID에는 영문자, 숫자, - 및 _만 사용할 수 있습니다. 지도 URL의 끝부분에서 복사하세요.",
+    "caltopoHost": "CalTopo Desktop 호스트",
+    "caltopoTrackClass": "트랙 유형",
+    "caltopoTrackShape": "Shape (기본값)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "라디오 인벤토리",

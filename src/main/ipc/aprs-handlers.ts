@@ -1,6 +1,11 @@
 import { ipcMain } from 'electron';
 
 import type { AprsSettings, AprsTrackedClient } from '../../shared/aprs-types';
+import {
+  CALTOPO_MAP_ID_MAX_LENGTH,
+  CALTOPO_TRACK_CLASSES,
+  isCaltopoMapId,
+} from '../../shared/aprs-types';
 import { isTakTeamColor, isTakTeamRole } from '../../shared/tak-types';
 import {
   DEFAULT_TRACKER_TYPE_ID,
@@ -46,11 +51,13 @@ export function validateAprsSettings(
   const server = asRecord(s.localServer, channel);
   const upstream = asRecord(s.upstream, channel);
   const kiss = asRecord(s.kiss, channel);
+  const caltopo = asRecord(s.caltopo, channel);
 
   for (const [label, block] of [
     ['localServer', server],
     ['upstream', upstream],
     ['kiss', kiss],
+    ['caltopo', caltopo],
   ] as const) {
     const port = requireFiniteNumber(block.port, channel, `${label}.port`);
     if (port < 1 || port > 65535) throw new Error(`${channel}: ${label}.port out of range`);
@@ -59,6 +66,20 @@ export function validateAprsSettings(
 
   requireBoundedString(upstream.callsign, channel, 'upstream.callsign', 16);
   requireBoundedString(upstream.passcode, channel, 'upstream.passcode', 16);
+  const mapId = requireBoundedString(
+    caltopo.mapId,
+    channel,
+    'caltopo.mapId',
+    CALTOPO_MAP_ID_MAX_LENGTH,
+  );
+  // Empty means "not set up yet" and is reported at Start. Anything else must be
+  // an ID the sink will accept, so a bad paste fails here, not at Start.
+  if (mapId !== '' && !isCaltopoMapId(mapId)) {
+    throw new Error(`${channel}: caltopo.mapId must be letters, digits, '-' or '_'`);
+  }
+  if (!CALTOPO_TRACK_CLASSES.some((value) => value === caltopo.trackClass)) {
+    throw new Error(`${channel}: caltopo.trackClass must be Shape or Track`);
+  }
   requireBoundedString(s.commentSuffix, channel, 'commentSuffix', 120);
   requireFiniteNumber(s.minIntervalSeconds, channel, 'minIntervalSeconds');
   requireFiniteNumber(s.maxAgeSeconds, channel, 'maxAgeSeconds');

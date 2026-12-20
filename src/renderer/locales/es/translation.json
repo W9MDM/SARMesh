@@ -6004,12 +6004,12 @@
     "stop": "Puente de parada",
     "up": "Subir",
     "down": "Abajo",
-    "localHint": "Apunte a CalTopo Desktop, o cualquier cliente APRS, a 127.0.0.1:{{port}} como servidor APRS-IS. No se envía nada a través de RF o a la red pública de APRS, por lo que no se trata de una licencia de aficionado.",
     "sinkStats": "{{clients}} cliente(s) · {{emitted}} baliza(s) enviada (s)",
     "sink": {
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
-      "kiss-tcp": "BESO sobre TCP"
+      "kiss-tcp": "BESO sobre TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radios de seguimiento",
     "rosterHint": "Solo las radios de esta lista tienen balizas. Todo lo demás en la malla se ignora, por lo que una malla ocupada no termina en su mapa de incidentes.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "Ninguna radio rastreada coincide con «{{query}}».",
     "colTakColor": "Color TAK",
     "colTakRole": "Rol TAK",
-    "takTeamHelp": "El color TAK y el rol TAK establecen el color y el rol del equipo de la unidad en los mapas TAK y en los contactos de TAK."
+    "takTeamHelp": "El color TAK y el rol TAK establecen el color y el rol del equipo de la unidad en los mapas TAK y en los contactos de TAK.",
+    "localHintAprsIs": "Configure cualquier cliente APRS-IS (APRSIS32, YAAC, Xastir) para usar 127.0.0.1:{{port}} como servidor APRS-IS. Para CalTopo Desktop, use la salida a CalTopo Desktop de más abajo. No se envía nada por RF ni a la red pública APRS, por lo que no se necesita licencia de radioaficionado.",
+    "caltopoTitle": "Salida a CalTopo Desktop",
+    "caltopoHint": "Envía la posición y la traza de cada radio de la lista directamente a un mapa abierto en CalTopo Desktop. Copie el ID del mapa de la URL del mapa. Los cambios se aplican la próxima vez que inicie el puente.",
+    "caltopoEnabled": "Enviar a CalTopo Desktop",
+    "caltopoMapId": "ID del mapa",
+    "caltopoMapIdInvalid": "El ID del mapa solo puede contener letras, dígitos, - y _. Cópielo del final de la URL del mapa.",
+    "caltopoHost": "Host de CalTopo Desktop",
+    "caltopoTrackClass": "Tipo de traza",
+    "caltopoTrackShape": "Shape (predeterminado)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventario de radio",

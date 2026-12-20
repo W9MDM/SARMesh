@@ -6004,12 +6004,12 @@
     "stop": "Ponte de parada",
     "up": "Para cima",
     "down": "Baixo",
-    "localHint": "Point CalTopo Desktop, ou qualquer cliente APRS, em 127.0.0.1:{{port}} como um servidor APRS-IS. Nada é enviado por RF ou para a rede pública da APRs, portanto, nenhuma licença amadora está envolvida.",
     "sinkStats": "{{clients}} cliente(s) · {{emitted}} beacon(s) enviado (s)",
     "sink": {
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
-      "kiss-tcp": "BEIJO sobre TCP"
+      "kiss-tcp": "BEIJO sobre TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Rádios rastreados",
     "rosterHint": "Apenas os rádios desta lista são sinalizados. Todo o resto na malha é ignorado, então uma malha ocupada não acaba no seu mapa de incidentes.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”.",
     "colTakColor": "Cor TAK",
     "colTakRole": "Função TAK",
-    "takTeamHelp": "A cor TAK e a função TAK definem a cor e a função da equipe da unidade nos mapas TAK e nos Contatos TAK."
+    "takTeamHelp": "A cor TAK e a função TAK definem a cor e a função da equipe da unidade nos mapas TAK e nos Contatos TAK.",
+    "localHintAprsIs": "Aponte qualquer cliente APRS-IS (APRSIS32, YAAC, Xastir) para 127.0.0.1:{{port}} como servidor APRS-IS. Para o CalTopo Desktop, use a saída para o CalTopo Desktop abaixo. Nada é enviado por RF nem para a rede APRS pública, portanto não é necessária licença de radioamador.",
+    "caltopoTitle": "Saída para o CalTopo Desktop",
+    "caltopoHint": "Envia a posição e a trilha de cada rádio rastreado diretamente para um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações valem a partir da próxima vez que você iniciar a ponte.",
+    "caltopoEnabled": "Enviar para o CalTopo Desktop",
+    "caltopoMapId": "ID do mapa",
+    "caltopoMapIdInvalid": "O ID do mapa só pode conter letras, dígitos, - e _. Copie-o do final do URL do mapa.",
+    "caltopoHost": "Host do CalTopo Desktop",
+    "caltopoTrackClass": "Tipo de trilha",
+    "caltopoTrackShape": "Shape (padrão)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventário de Rádio",

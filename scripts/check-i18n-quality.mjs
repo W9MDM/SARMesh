@@ -2315,6 +2315,8 @@ export const PROTECTED_BRANDS = [
   'RNode',
   'Heltec',
   'CalTopo',
+  // Product name: machine translators render "Desktop" as escritorio, Bureau, etc.
+  'CalTopo Desktop',
   'LoRa',
 ];
 
@@ -2340,6 +2342,7 @@ const BRAND_WORD_RES = new Map([
   ['RNode', /\bRNode\b/g],
   ['Heltec', /\bHeltec\b/g],
   ['CalTopo', /\bCalTopo\b/g],
+  ['CalTopo Desktop', /\bCalTopo Desktop/g],
   ['LoRa', /\bLoRa\b/g],
 ]);
 

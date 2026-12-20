@@ -6004,12 +6004,12 @@
     "stop": "Hentikan jembatan",
     "up": "Atas",
     "down": "Turun",
-    "localHint": "Point CalTopo Desktop, atau klien APRS, di 127.0.0.1:{{port}} sebagai server APRS - IS. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi tidak ada lisensi amatir yang terlibat.",
     "sinkStats": "{{clients}} klien· {{emitted}} suar terkirim",
     "sink": {
       "aprs-is-server": "Server APRS - IS lokal",
       "aprs-is-upstream": "Public APRS - IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radio terlacak",
     "rosterHint": "Hanya radio dalam daftar ini yang disorot. Semua hal lain di jala diabaikan, sehingga jala yang sibuk tidak berakhir di peta insiden Anda.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
     "colTakColor": "Warna TAK",
     "colTakRole": "Peran TAK",
-    "takTeamHelp": "Warna TAK dan peran TAK menentukan warna dan peran tim unit pada peta TAK dan Kontak TAK."
+    "takTeamHelp": "Warna TAK dan peran TAK menentukan warna dan peran tim unit pada peta TAK dan Kontak TAK.",
+    "localHintAprsIs": "Arahkan klien APRS-IS mana pun (APRSIS32, YAAC, Xastir) ke 127.0.0.1:{{port}} sebagai server APRS-IS. Untuk CalTopo Desktop, gunakan keluaran CalTopo Desktop di bawah. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi lisensi amatir tidak diperlukan.",
+    "caltopoTitle": "Keluaran ke CalTopo Desktop",
+    "caltopoHint": "Mengirim posisi dan trek setiap radio yang dilacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat Anda memulai jembatan berikutnya.",
+    "caltopoEnabled": "Kirim ke CalTopo Desktop",
+    "caltopoMapId": "ID Peta",
+    "caltopoMapIdInvalid": "ID peta hanya boleh berisi huruf, angka, - dan _. Salin dari bagian akhir URL peta.",
+    "caltopoHost": "Host CalTopo Desktop",
+    "caltopoTrackClass": "Jenis trek",
+    "caltopoTrackShape": "Shape (bawaan)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",

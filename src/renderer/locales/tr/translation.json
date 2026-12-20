@@ -6004,12 +6004,12 @@
     "stop": "Durdurma köprüsü",
     "up": "Yukarı",
     "down": "Down",
-    "localHint": "CalTopo Masaüstü'nü veya herhangi bir APRS istemcisini 127.0.0.1:{{port}} adresinden bir APRS - IS sunucusu olarak işaretleyin. RF üzerinden veya halka açık APRS ağına hiçbir şey gönderilmez, bu nedenle amatör lisans söz konusu değildir.",
     "sinkStats": "{{clients}} müşteri(ler) · {{emitted}} yol gösterici(ler) gönderildi",
     "sink": {
       "aprs-is-server": "Yerel APRS - IS sunucusu",
       "aprs-is-upstream": "Kamu APRS - IS",
-      "kiss-tcp": "TCP üzerinden ÖPÜCÜK"
+      "kiss-tcp": "TCP üzerinden ÖPÜCÜK",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Paletli telsizler",
     "rosterHint": "Sadece bu listedeki radyolar işaretlenir. Ağdaki diğer her şey göz ardı edilir, bu nedenle meşgul bir ağ olay haritanızda yer almaz.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok.",
     "colTakColor": "TAK rengi",
     "colTakRole": "TAK rolü",
-    "takTeamHelp": "TAK rengi ve TAK rolü, birimin TAK haritalarında ve TAK Kişilerinde takım rengini ve rolünü belirler."
+    "takTeamHelp": "TAK rengi ve TAK rolü, birimin TAK haritalarında ve TAK Kişilerinde takım rengini ve rolünü belirler.",
+    "localHintAprsIs": "Herhangi bir APRS-IS istemcisini (APRSIS32, YAAC, Xastir) APRS-IS sunucusu olarak 127.0.0.1:{{port}} adresine yönlendirin. CalTopo Desktop için aşağıdaki CalTopo Desktop çıkışını kullanın. RF üzerinden veya herkese açık APRS ağına hiçbir şey gönderilmez, bu nedenle amatör telsiz lisansı gerekmez.",
+    "caltopoTitle": "CalTopo Desktop çıkışı",
+    "caltopoHint": "İzlenen her telsizin konumunu ve izini doğrudan CalTopo Desktop'ta açık olan bir haritaya gönderir. Harita kimliğini haritanın URL'sinden kopyalayın. Değişiklikler köprüyü bir sonraki başlatışınızda geçerli olur.",
+    "caltopoEnabled": "CalTopo Desktop'a gönder",
+    "caltopoMapId": "Harita Kimliği",
+    "caltopoMapIdInvalid": "Harita kimliği yalnızca harf, rakam, - ve _ içerebilir. Haritanın URL'sinin sonundan kopyalayın.",
+    "caltopoHost": "CalTopo Desktop ana makinesi",
+    "caltopoTrackClass": "İz türü",
+    "caltopoTrackShape": "Shape (varsayılan)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radyo Envanteri",

@@ -6004,12 +6004,12 @@
     "stop": "Stopp-Brücke",
     "up": "Auf",
     "down": "Ab",
-    "localHint": "Zeigen Sie CalTopo Desktop oder einen beliebigen APRS-Client auf 127.0.0.1:{{port}} als APRS-IS-Server. Nichts wird über RF oder an das öffentliche APRS-Netzwerk gesendet, daher ist keine Amateurlizenz erforderlich.",
     "sinkStats": "{{clients}} Client(s) · {{emitted}} Beacon(s) gesendet",
     "sink": {
       "aprs-is-server": "Lokaler APRS-IS-Server",
       "aprs-is-upstream": "Öffentliche APRS-IS",
-      "kiss-tcp": "KUSS über TCP"
+      "kiss-tcp": "KUSS über TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Verfolgte Funkgeräte",
     "rosterHint": "Es werden nur Funkgeräte auf dieser Liste angezeigt. Alles andere auf dem Netz wird ignoriert, so dass ein besetztes Netz nicht auf Ihrer Ereigniskarte landet.",
@@ -6057,7 +6057,17 @@
     "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“.",
     "colTakColor": "TAK-Farbe",
     "colTakRole": "TAK-Rolle",
-    "takTeamHelp": "TAK-Farbe und TAK-Rolle legen die Teamfarbe und Rolle der Einheit auf TAK-Karten und in TAK-Kontakten fest."
+    "takTeamHelp": "TAK-Farbe und TAK-Rolle legen die Teamfarbe und Rolle der Einheit auf TAK-Karten und in TAK-Kontakten fest.",
+    "localHintAprsIs": "Richten Sie einen beliebigen APRS-IS-Client (APRSIS32, YAAC, Xastir) auf 127.0.0.1:{{port}} als APRS-IS-Server ein. Für CalTopo Desktop verwenden Sie die Ausgabe an CalTopo Desktop weiter unten. Da nichts über Funk oder an das öffentliche APRS-Netzwerk gesendet wird, ist keine Amateurfunklizenz erforderlich.",
+    "caltopoTitle": "Ausgabe an CalTopo Desktop",
+    "caltopoHint": "Sendet Position und Spur jedes verfolgten Funkgeräts direkt an eine in CalTopo Desktop geöffnete Karte. Kopieren Sie die Karten-ID aus der URL der Karte. Änderungen gelten ab dem nächsten Start der Bridge.",
+    "caltopoEnabled": "An CalTopo Desktop senden",
+    "caltopoMapId": "Karten-ID",
+    "caltopoMapIdInvalid": "Die Karten-ID darf nur Buchstaben, Ziffern, - und _ enthalten. Kopieren Sie sie vom Ende der Karten-URL.",
+    "caltopoHost": "Host von CalTopo Desktop",
+    "caltopoTrackClass": "Spurtyp",
+    "caltopoTrackShape": "Shape (Standard)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radio-Inventar",
