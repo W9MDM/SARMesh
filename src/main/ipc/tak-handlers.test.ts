@@ -74,10 +74,28 @@ describe('tak-handlers', () => {
       ) => unknown;
     const event = {};
 
-    await handler('tak:setChatBridge')(event, [0x1234, 0, -5, 'x', 0xffffffff]);
+    await handler('tak:setChatBridge')(event, [0x1234, 0x5678]);
     expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:setChatBridge');
-    expect(setChatBridge).toHaveBeenCalledWith([0x1234]);
-    await expect(handler('tak:setChatBridge')(event, 'nope')).rejects.toThrow();
+    expect(setChatBridge).toHaveBeenCalledWith([0x1234, 0x5678]);
+    // No node numbers yet (radio not connected) is a valid answer.
+    await handler('tak:setChatBridge')(event, []);
+    expect(setChatBridge).toHaveBeenLastCalledWith([]);
+    setChatBridge.mockClear();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(handler('tak:setChatBridge')(event, 'nope')).rejects.toThrow();
+      // Any bad entry rejects the whole call; nothing is dropped silently,
+      // so an all-invalid list cannot clear this app's own node numbers.
+      for (const bad of [[0xffffffff], [0], [-5], ['x'], [1.5], [0x1234, 0xffffffff]]) {
+        await expect(handler('tak:setChatBridge')(event, bad)).rejects.toThrow(
+          'each selfNodeId must be a whole node number',
+        );
+      }
+      expect(setChatBridge).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith('[IPC] tak:setChatBridge failed:', expect.any(String));
+    } finally {
+      error.mockRestore();
+    }
 
     handler('tak:chatResult')(event, { requestId: 'r1', ok: false, error: 'x'.repeat(500) });
     expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:chatResult');

@@ -20,6 +20,11 @@ export interface TakIpcDeps {
   validateTakSettings: (settings: unknown) => asserts settings is TAKSettings;
 }
 
+/** A node number this app may own: a whole number, not 0 and not the broadcast address. */
+function isTakSelfNodeId(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 0xffffffff;
+}
+
 /** Register TAK server IPC handlers (`tak:*`). */
 export function registerTakIpcHandlers(deps: TakIpcDeps): void {
   const { idleTakStatus, ensureTakServerManager, getTakServerManager } = deps;
@@ -188,14 +193,27 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
    */
   ipcMain.handle('tak:setChatBridge', async (event, selfNodeIds: unknown) => {
     assertIpcSender(event, 'tak:setChatBridge');
-    if (!Array.isArray(selfNodeIds) || selfNodeIds.length > 8) {
-      throw new Error('tak:setChatBridge: selfNodeIds must be an array of up to 8 node numbers');
+    try {
+      if (!Array.isArray(selfNodeIds) || selfNodeIds.length > 8) {
+        throw new Error('tak:setChatBridge: selfNodeIds must be an array of up to 8 node numbers');
+      }
+      // Reject the call rather than drop bad entries: an all-invalid list
+      // would otherwise clear this app's own node numbers, and every unit
+      // reply would then be ignored with no error anywhere.
+      if (!selfNodeIds.every(isTakSelfNodeId)) {
+        throw new Error(
+          'tak:setChatBridge: each selfNodeId must be a whole node number from 1 to 4294967294',
+        );
+      }
+      const m = await ensureTakServerManager();
+      m.setChatBridge(selfNodeIds);
+    } catch (err) {
+      console.error(
+        '[IPC] tak:setChatBridge failed:',
+        sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
+      );
+      throw err;
     }
-    const ids = selfNodeIds.filter(
-      (n): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 0xffffffff,
-    );
-    const m = await ensureTakServerManager();
-    m.setChatBridge(ids);
   });
 
   /** How a TAK chat the window sent over Meshtastic ended. */
