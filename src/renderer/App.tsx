@@ -3956,6 +3956,11 @@ function AppContent() {
                                     meshtasticPanelActions.sendPositionToDevice,
                                     meshcorePanelActions.sendPositionToDevice,
                                   )}
+                                  onRemoveFixedPosition={
+                                    capabilities.hasFullPositionConfig
+                                      ? meshtasticPanelActions.removeFixedPosition
+                                      : undefined
+                                  }
                                   deviceOwner={effectiveDeviceOwner}
                                   onSetOwner={resolvePanelSetOwnerHandler(
                                     capabilities,

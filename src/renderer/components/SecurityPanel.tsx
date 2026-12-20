@@ -10,6 +10,7 @@ import {
   mergeMeshtasticConfigApplyValue,
   stripMeshtasticProtobufMeta,
 } from '@/renderer/lib/meshtastic/meshtasticConfigApply';
+import { generateMeshtasticX25519KeyPair } from '@/renderer/lib/meshtastic/meshtasticX25519KeyPair';
 import type { ConfigTargetContext, MeshProtocol } from '@/renderer/lib/types';
 import { writeClipboardText } from '@/renderer/lib/writeClipboardText';
 
@@ -26,6 +27,8 @@ interface SecurityConfig {
   serialEnabled: boolean;
   debugLogApiEnabled: boolean;
   adminChannelEnabled: boolean;
+  /** `SecurityConfig.packet_signature_policy` (2.8+); not edited here, only carried. */
+  packetSignaturePolicy?: number;
 }
 
 interface Props {
@@ -228,14 +231,11 @@ export default function SecurityPanel({
       ) as unknown as SecurityConfig;
       let payload: SecurityConfig = merged;
       if (isRemoteTarget && (!merged.privateKey || merged.privateKey.length === 0)) {
-        payload = {
-          publicKey: merged.publicKey,
-          adminKey: merged.adminKey,
-          isManaged: merged.isManaged,
-          serialEnabled: merged.serialEnabled,
-          debugLogApiEnabled: merged.debugLogApiEnabled,
-          adminChannelEnabled: merged.adminChannelEnabled,
-        };
+        // 2.8 strips private_key from remote get_config; leave it out rather than
+        // send an empty one. Firmware replaces the whole SecurityConfig, so every
+        // other field (packet_signature_policy included) must go back as read.
+        payload = { ...merged };
+        delete payload.privateKey;
       }
       await onSetConfig({
         payloadVariant: {
@@ -253,10 +253,10 @@ export default function SecurityPanel({
     setPendingRegenerate(false);
     setApplyingRegen(true);
     try {
-      await applyConfig({
-        publicKey: new Uint8Array(32),
-        privateKey: new Uint8Array(32),
-      });
+      // Firmware only derives a public key from the private key we send; it does
+      // not generate a pair, and an all-zero private key fails derivation.
+      const { publicKey, privateKey } = await generateMeshtasticX25519KeyPair();
+      await applyConfig({ publicKey, privateKey });
       addToast(t('securityPanel.keyRegenRequested'), 'success');
     } catch (err) {
       console.warn('[SecurityPanel] handleRegenerate ' + errLikeToLogString(err));

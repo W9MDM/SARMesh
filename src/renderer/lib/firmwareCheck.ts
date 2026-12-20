@@ -108,6 +108,64 @@ export async function fetchLatestMeshCoreRelease(): Promise<{
   };
 }
 
+/**
+ * How long a latest-release answer is reused. These calls are unauthenticated,
+ * so they share GitHub's 60 requests per hour per IP with the app updater.
+ */
+export const FIRMWARE_RELEASE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Wrap a latest-release fetch so callers within the TTL share one answer and
+ * concurrent callers share one request. Failures are not cached.
+ */
+export function cachedReleaseFetcher<T>(
+  fetcher: () => Promise<T>,
+  ttlMs: number = FIRMWARE_RELEASE_CACHE_TTL_MS,
+  now: () => number = Date.now,
+): { fetch: () => Promise<T>; clear: () => void } {
+  let cached: { at: number; value: T } | undefined;
+  let inflight: Promise<T> | undefined;
+  return {
+    fetch() {
+      if (cached && now() - cached.at < ttlMs) return Promise.resolve(cached.value);
+      inflight ??= fetcher()
+        .then((value) => {
+          cached = { at: now(), value };
+          return value;
+        })
+        .finally(() => {
+          inflight = undefined;
+        });
+      return inflight;
+    },
+    clear() {
+      cached = undefined;
+      inflight = undefined;
+    },
+  };
+}
+
+const meshtasticReleaseCache = cachedReleaseFetcher(fetchLatestMeshtasticRelease);
+const meshCoreReleaseCache = cachedReleaseFetcher(fetchLatestMeshCoreRelease);
+
+/** `fetchLatestMeshtasticRelease`, reused for `FIRMWARE_RELEASE_CACHE_TTL_MS`. */
+export function fetchLatestMeshtasticReleaseCached(): ReturnType<
+  typeof fetchLatestMeshtasticRelease
+> {
+  return meshtasticReleaseCache.fetch();
+}
+
+/** `fetchLatestMeshCoreRelease`, reused for `FIRMWARE_RELEASE_CACHE_TTL_MS`. */
+export function fetchLatestMeshCoreReleaseCached(): ReturnType<typeof fetchLatestMeshCoreRelease> {
+  return meshCoreReleaseCache.fetch();
+}
+
+/** Forget cached release answers (tests, or a manual re-check). */
+export function clearFirmwareReleaseCache(): void {
+  meshtasticReleaseCache.clear();
+  meshCoreReleaseCache.clear();
+}
+
 /** Parses a MeshCore build date string like "19 Feb 2025" or "06-Jun-2026" into a Date (UTC midnight). */
 export function parseMeshCoreBuildDate(buildDate: string): Date | null {
   const trimmed = buildDate.trim();

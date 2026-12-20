@@ -178,6 +178,8 @@ interface Props {
   deviceFixedPosition?: boolean | null;
   ourPosition?: OurPosition | null;
   onSendPositionToDevice?: (lat: number, lon: number, alt?: number) => Promise<void>;
+  /** AdminMessage.remove_fixed_position to the configure target. */
+  onRemoveFixedPosition?: () => Promise<void>;
   deviceOwner?: { longName: string; shortName: string; isLicensed: boolean } | null;
   onSetOwner?: (owner: {
     longName: string;
@@ -718,6 +720,7 @@ export default function RadioPanel({
   deviceFixedPosition,
   ourPosition,
   onSendPositionToDevice,
+  onRemoveFixedPosition,
   deviceOwner,
   onSetOwner,
   capabilities,
@@ -1298,6 +1301,36 @@ export default function RadioPanel({
     } finally {
       setApplyingSection(null);
     }
+  };
+
+  const applyPositionSection = async (): Promise<boolean> => {
+    // Clearing the fixed_position flag alone leaves the stored coordinates in
+    // the radio's NodeDB; remove_fixed_position clears both.
+    if (isConnected && deviceFixedPosition === true && !fixedPosition && onRemoveFixedPosition) {
+      try {
+        await onRemoveFixedPosition();
+      } catch (err) {
+        console.warn('[RadioPanel] remove fixed position failed ' + errLikeToLogString(err));
+        showSectionStatus(
+          'position',
+          t('radioPanel.applyStatusFailed', {
+            message: formatMeshtasticModuleApplyError(err, t),
+          }),
+          'error',
+        );
+        return false;
+      }
+    }
+    return applyConfig(t('radioPanel.sectionPositionGps'), 'position', {
+      positionBroadcastSecs,
+      gpsUpdateInterval,
+      fixedPosition,
+      gpsMode,
+      positionPrecision,
+      smartPositionEnabled,
+      broadcastSmartMinimumDistance: smartPositionMinDistance,
+      broadcastSmartMinimumIntervalSecs: smartPositionMinInterval,
+    });
   };
 
   const handleSendAdvert = async () => {
@@ -2291,21 +2324,7 @@ export default function RadioPanel({
       {/* ═══ Position / GPS ═══ */}
       <ConfigSection
         title={t('radioPanel.sectionPositionGps')}
-        onApply={
-          capabilities?.hasFullPositionConfig === false
-            ? undefined
-            : () =>
-                applyConfig(t('radioPanel.sectionPositionGps'), 'position', {
-                  positionBroadcastSecs,
-                  gpsUpdateInterval,
-                  fixedPosition,
-                  gpsMode,
-                  positionPrecision,
-                  smartPositionEnabled,
-                  broadcastSmartMinimumDistance: smartPositionMinDistance,
-                  broadcastSmartMinimumIntervalSecs: smartPositionMinInterval,
-                })
-        }
+        onApply={capabilities?.hasFullPositionConfig === false ? undefined : applyPositionSection}
         applying={applyingSection === 'position'}
         status={sectionStatus('position')}
         disabled={positionApplyDisabled}

@@ -5638,7 +5638,7 @@
     "resultCount": "{{count}} result(s) — click to navigate"
   },
   "securityPanel": {
-    "keyRegenRequested": "Key regeneration requested. Device will generate new keys.",
+    "keyRegenRequested": "New keys generated and sent to the device.",
     "failed": "Failed: {{message}}",
     "adminKeysApplied": "Admin keys applied.",
     "adminSettingsApplied": "Administration settings applied.",

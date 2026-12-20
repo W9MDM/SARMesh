@@ -116,6 +116,7 @@ export function useInventoryAutoApply(options: UseInventoryAutoApplyOptions): vo
             latest.current.configSlices,
             { setConfig, setDeviceChannel, setOwner, commitConfig },
             latest.current.currentOwner,
+            latest.current.channels,
           );
 
           if (outcome.rebooted) result.rebooted = true;

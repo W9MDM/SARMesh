@@ -95,17 +95,35 @@ export async function fetchFirmwareReleases(
   return [...stable, ...alpha];
 }
 
-/** Flashable hardware targets, keyed by PlatformIO env. */
+/**
+ * Flashable hardware targets, one per PlatformIO env.
+ *
+ * The catalog also lists Linux (`portduino`) boards, which all share the
+ * `native` env and run meshtasticd rather than taking a USB flash; several of
+ * them under one env also broke the board list's keys. Keep only the families
+ * this panel can write, and the first entry for any env listed twice.
+ */
 export async function fetchDeviceTargets(fetchFn: FetchLike): Promise<DeviceTarget[]> {
   const response = await fetchFn(deviceHardwareUrl());
   if (!response.ok) {
     throw new Error(`Device catalog unavailable (HTTP ${response.status})`);
   }
   const body = (await response.json()) as DeviceTarget[];
-  return Array.isArray(body) ? body.filter((t) => Boolean(t.platformioTarget)) : [];
+  if (!Array.isArray(body)) return [];
+  const seen = new Set<string>();
+  return body.filter((t) => {
+    const env = t.platformioTarget;
+    if (!env || env === 'native' || !isFlashableArchitecture(t.architecture)) return false;
+    if (seen.has(env)) return false;
+    seen.add(env);
+    return true;
+  });
 }
 
-/** The manifest is optional: releases before 2.8 shipped none. */
+/**
+ * The manifest is optional: older releases shipped none (2.7.26 and 2.8.x do),
+ * and a 404 here falls back to the conventional file names.
+ */
 export async function fetchTargetManifest(
   fetchFn: FetchLike,
   version: string,
@@ -133,8 +151,10 @@ export function findTargetByPioEnv(
   return targets.find((t) => t.platformioTarget.toLowerCase() === needle);
 }
 
-/** Legacy `bleota.bin` / `bleota-s3.bin`, or the 2.8+ `mt-*-ota.bin`. */
+/** The app1 OTA image: by partition name, else legacy `bleota*.bin` or `mt-*-ota.bin`. */
 export function findOtaFile(manifest: FirmwareManifest | null | undefined): string | undefined {
+  const byPart = manifest?.files?.find((f) => f.part_name === 'app1')?.name;
+  if (byPart) return byPart;
   return manifest?.files?.find(
     (f) => /^bleota(-s3)?\.bin$/.test(f.name) || /^mt-.*-ota\.bin$/.test(f.name),
   )?.name;
@@ -153,7 +173,11 @@ export function findFileSystemFile(
   return manifest?.files?.find((f) => /^littlefs(webui)?-.*\.bin$/.test(f.name))?.name;
 }
 
-/** The application image for a clean install (never the `-update` one). */
+/**
+ * The app0 application image: by partition name, else `firmware-<target>-*.bin`
+ * that is neither the `-update` image nor the `.factory.bin` full-chip image
+ * (and never the `.elf` the manifest also lists).
+ */
 export function findAppFile(
   manifest: FirmwareManifest | null | undefined,
   target: string,
@@ -161,11 +185,24 @@ export function findAppFile(
   const byPart = manifest?.files?.find((f) => f.part_name === 'app0')?.name;
   if (byPart) return byPart;
   return manifest?.files?.find(
-    (f) => f.name.startsWith(`firmware-${target}-`) && !f.name.includes('-update.'),
+    (f) =>
+      f.name.startsWith(`firmware-${target}-`) &&
+      f.name.endsWith('.bin') &&
+      !f.name.endsWith('.factory.bin') &&
+      !f.name.includes('-update.'),
   )?.name;
 }
 
-/** The OTA image applied in place, keeping the node database. */
+/**
+ * The full-chip `.factory.bin` image (bootloader, partition table and app) that
+ * a clean install writes at 0x00. The app0 image must never go there: after the
+ * chip erase it leaves the radio with no bootloader.
+ */
+export function findFactoryFile(manifest: FirmwareManifest | null | undefined): string | undefined {
+  return manifest?.files?.find((f) => f.name.endsWith('.factory.bin'))?.name;
+}
+
+/** The legacy `-update.bin` image, only in releases that still shipped one. */
 export function findUpdateFile(
   manifest: FirmwareManifest | null | undefined,
   target: string,
@@ -175,18 +212,34 @@ export function findUpdateFile(
   )?.name;
 }
 
-/** Conventional names for a release that shipped no manifest. */
+/**
+ * Conventional names for a release that shipped no manifest. `appFile` is the
+ * pre-manifest full image; `factoryFile` is its name in releases that ship one.
+ */
 export function conventionalFileNames(
   version: string,
   target: string,
-): { appFile: string; updateFile: string; littleFsFile: string; otaFile: string } {
+): {
+  appFile: string;
+  factoryFile: string;
+  updateFile: string;
+  littleFsFile: string;
+  otaFile: string;
+} {
   const v = cleanVersion(version);
   return {
     appFile: `firmware-${target}-${v}.bin`,
+    factoryFile: `firmware-${target}-${v}.factory.bin`,
     updateFile: `firmware-${target}-${v}-update.bin`,
     littleFsFile: `littlefs-${v}.bin`,
     otaFile: 'bleota.bin',
   };
+}
+
+/** ESP32-family boards flash over serial; nRF52 and RP2040 take a UF2. Nothing else. */
+export function isFlashableArchitecture(architecture: string | undefined): boolean {
+  if (!architecture) return false;
+  return architecture.toLowerCase().startsWith('esp32') || isUf2Architecture(architecture);
 }
 
 /** nRF52 and RP2040 boards take a UF2 drag-and-drop, not a serial flash. */
