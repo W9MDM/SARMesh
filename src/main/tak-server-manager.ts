@@ -77,6 +77,8 @@ const TAK_STATUS_SENDER_UID = 'SARMesh-TAK-Server';
 const TAK_STATUS_SENDER_CALLSIGN = 'SARMesh';
 
 const NODE_CACHE_MAX_SIZE = 2000;
+/** Most units whose reply recipient (the TAK user who last wrote to them) is kept. */
+export const TAK_CHAT_PEERS_MAX = NODE_CACHE_MAX_SIZE;
 /** Local ATAK/iTAK connections; cap prevents unbounded TLS client growth. */
 const MAX_TAK_CLIENTS = 16;
 /** Disconnect idle clients after 24h without inbound data. */
@@ -641,12 +643,7 @@ export class TakServerManager extends EventEmitter {
     }
     // Only a chat that actually goes to the mesh makes this TAK user the
     // unit's reply recipient; a refused one must not redirect its replies.
-    this.lastChatPeer.delete(nodeId);
-    this.lastChatPeer.set(nodeId, peer);
-    if (this.lastChatPeer.size > NODE_CACHE_MAX_SIZE) {
-      const oldest = this.lastChatPeer.keys().next().value;
-      if (oldest !== undefined) this.lastChatPeer.delete(oldest);
-    }
+    this.rememberChatPeer(nodeId, peer);
     const requestId = this.addPendingChat(peer, nodeId);
     const request: TakChatToMesh = {
       requestId,
@@ -660,6 +657,21 @@ export class TakServerManager extends EventEmitter {
       `[TakServer] DM to node ${nodeId} on channel ${channel.index} handed to the window (${requestId})`,
     );
     this.emit('chat-to-mesh', request);
+  }
+
+  /**
+   * Records `peer` as the TAK user a unit's replies go back to, most recent
+   * last. Evicts the oldest entries until the map is within
+   * TAK_CHAT_PEERS_MAX, however far over the cap it got.
+   */
+  private rememberChatPeer(nodeId: number, peer: TakChatPeer): void {
+    this.lastChatPeer.delete(nodeId);
+    this.lastChatPeer.set(nodeId, peer);
+    while (this.lastChatPeer.size > TAK_CHAT_PEERS_MAX) {
+      const oldest = this.lastChatPeer.keys().next().value;
+      if (oldest === undefined) break;
+      this.lastChatPeer.delete(oldest);
+    }
   }
 
   /** An All Chat Rooms chat: a public broadcast on the chosen group channel. */

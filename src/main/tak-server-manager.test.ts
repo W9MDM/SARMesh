@@ -27,7 +27,7 @@ vi.mock('./tak/certificate-manager', () => ({
 }));
 
 import { regenerateCerts } from './tak/certificate-manager';
-import { TakServerManager } from './tak-server-manager';
+import { TAK_CHAT_PEERS_MAX, TakServerManager } from './tak-server-manager';
 
 interface CertBundleLike {
   caCert: string;
@@ -227,5 +227,35 @@ describe('TakServerManager.regenerateCertificates', () => {
 
     expect(startSpy).not.toHaveBeenCalled();
     expect(internal.certBundle).toEqual(NEW_CERT_BUNDLE);
+  });
+});
+
+describe('TakServerManager chat reply recipients', () => {
+  interface PeerInternals {
+    lastChatPeer: Map<number, { uid: string; callsign: string }>;
+    rememberChatPeer: (nodeId: number, peer: { uid: string; callsign: string }) => void;
+  }
+
+  it('trims the reply-recipient map back to its cap even when it is several over', () => {
+    const manager = new TakServerManager() as unknown as PeerInternals;
+    for (let n = 1; n <= TAK_CHAT_PEERS_MAX + 5; n++) {
+      manager.lastChatPeer.set(n, { uid: `U${n}`, callsign: `C${n}` });
+    }
+    manager.rememberChatPeer(999_999, { uid: 'CP', callsign: 'CP-SMITH' });
+    expect(manager.lastChatPeer.size).toBe(TAK_CHAT_PEERS_MAX);
+    // The newest entry stays; the oldest ones went first.
+    expect(manager.lastChatPeer.get(999_999)).toEqual({ uid: 'CP', callsign: 'CP-SMITH' });
+    expect(manager.lastChatPeer.has(1)).toBe(false);
+    expect(manager.lastChatPeer.has(6)).toBe(false);
+    expect(manager.lastChatPeer.has(7)).toBe(true);
+  });
+
+  it('moves a unit that writes again to the newest end', () => {
+    const manager = new TakServerManager() as unknown as PeerInternals;
+    manager.rememberChatPeer(1, { uid: 'A', callsign: 'A' });
+    manager.rememberChatPeer(2, { uid: 'B', callsign: 'B' });
+    manager.rememberChatPeer(1, { uid: 'C', callsign: 'C' });
+    expect([...manager.lastChatPeer.keys()]).toEqual([2, 1]);
+    expect(manager.lastChatPeer.get(1)?.uid).toBe('C');
   });
 });
