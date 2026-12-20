@@ -16,6 +16,7 @@ vi.mock('./log-service', async () => {
   return { sanitizeLogMessage };
 });
 
+import { TAK_SETTINGS_DEFAULT } from '../shared/tak-types';
 import { TAK_RESEND_INTERVAL_MS, TakServerManager } from './tak-server-manager';
 
 const MIN = 60_000;
@@ -223,5 +224,32 @@ describe('TAK stale time and resend', () => {
     expect(saved.staleMinutes).toBe(480);
     expect(saved.autoStart).toBe(true);
     expect(manager.getSavedSettings()?.staleMinutes).toBe(480);
+  });
+
+  it('keeps a stale time and chat channels set before the server was ever started', () => {
+    // Fresh install: no settings file until Start. The user picks the
+    // channels and a stale time, then quits without starting the server.
+    expect(fs.existsSync(SETTINGS_FILE)).toBe(false);
+    const first = new TakServerManager();
+    first.setStaleMinutes(720);
+    first.setChatChannels({ index: 2, name: 'SAR' }, null);
+
+    // Next launch: a new manager reads what was saved.
+    const saved = new TakServerManager().getSavedSettings();
+    expect(saved).toEqual({
+      ...TAK_SETTINGS_DEFAULT,
+      staleMinutes: 720,
+      chatDmChannel: { index: 2, name: 'SAR' },
+      chatGroupChannel: null,
+    });
+    // Whole settings, not a fragment: the fields tak:getSettings and the
+    // startup auto-start check require are all there, and nothing starts.
+    expect(saved).toMatchObject({
+      enabled: false,
+      port: 8089,
+      serverName: 'sarmesh',
+      requireClientCert: true,
+      autoStart: false,
+    });
   });
 });

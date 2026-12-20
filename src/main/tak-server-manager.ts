@@ -12,6 +12,7 @@ import {
   parseTakChatChannel,
   resolveTakOnlyListedUnits,
   resolveTakStaleMinutes,
+  TAK_SETTINGS_DEFAULT,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
   TAK_TEAM_COLOR_DEFAULT,
@@ -268,13 +269,7 @@ export class TakServerManager extends EventEmitter {
     }
     this.staleMinutes = minutes;
     if (this.settings) this.settings = { ...this.settings, staleMinutes: minutes };
-    const saved = this.getSavedSettings();
-    if (saved) {
-      fs.writeFileSync(
-        this.settingsPath,
-        JSON.stringify({ ...saved, staleMinutes: minutes }, null, 2),
-      );
-    }
+    this.saveSettingsChange({ staleMinutes: minutes });
     this.resendAllNodes();
   }
 
@@ -293,10 +288,21 @@ export class TakServerManager extends EventEmitter {
     this.chatGroupChannel = group ? parseTakChatChannel(group) : null;
     const update = { chatDmChannel: this.chatDmChannel, chatGroupChannel: this.chatGroupChannel };
     if (this.settings) this.settings = { ...this.settings, ...update };
+    this.saveSettingsChange(update);
+  }
+
+  /**
+   * Writes `change` into the settings file. On a fresh install, before the
+   * server was ever started, there is no file yet: the change is saved on top
+   * of TAK_SETTINGS_DEFAULT, so it survives a restart and the file still
+   * loads as whole settings (port, server name and the rest).
+   */
+  private saveSettingsChange(change: Partial<TAKSettings>): void {
     const saved = this.getSavedSettings();
-    if (saved) {
-      fs.writeFileSync(this.settingsPath, JSON.stringify({ ...saved, ...update }, null, 2));
-    }
+    fs.writeFileSync(
+      this.settingsPath,
+      JSON.stringify({ ...TAK_SETTINGS_DEFAULT, ...saved, ...change }, null, 2),
+    );
   }
 
   getChatChannels(): { dm: TakChatChannel | null; group: TakChatChannel | null } {

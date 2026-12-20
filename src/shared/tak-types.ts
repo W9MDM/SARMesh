@@ -171,6 +171,23 @@ export function resolveTakStaleMinutes(value: unknown): number {
   return isValidTakStaleMinutes(value) ? value : TAK_STALE_MINUTES_DEFAULT;
 }
 
+/**
+ * Settings for a fresh install, before anything was saved. Also the base a
+ * settings file is completed from, so a file written before the server was
+ * ever started still loads as a whole TAKSettings.
+ */
+export const TAK_SETTINGS_DEFAULT: Readonly<TAKSettings> = {
+  enabled: false,
+  port: 8089,
+  serverName: 'sarmesh',
+  requireClientCert: true,
+  autoStart: false,
+  staleMinutes: TAK_STALE_MINUTES_DEFAULT,
+  onlyListedUnits: TAK_ONLY_LISTED_UNITS_DEFAULT,
+  chatDmChannel: null,
+  chatGroupChannel: null,
+};
+
 export interface TAKServerStatus {
   running: boolean;
   port: number;

@@ -1,25 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  TAK_ONLY_LISTED_UNITS_DEFAULT,
-  TAK_STALE_MINUTES_DEFAULT,
+  TAK_SETTINGS_DEFAULT,
   type TakChatChannel,
   type TAKClientInfo,
   type TAKServerStatus,
   type TAKSettings,
 } from '@/shared/tak-types';
 
-const DEFAULT_SETTINGS: TAKSettings = {
-  enabled: false,
-  port: 8089,
-  serverName: 'sarmesh',
-  requireClientCert: true,
-  autoStart: false,
-  staleMinutes: TAK_STALE_MINUTES_DEFAULT,
-  onlyListedUnits: TAK_ONLY_LISTED_UNITS_DEFAULT,
-  chatDmChannel: null,
-  chatGroupChannel: null,
-};
+const DEFAULT_SETTINGS: TAKSettings = TAK_SETTINGS_DEFAULT;
 
 interface UseTakServerResult {
   status: TAKServerStatus;

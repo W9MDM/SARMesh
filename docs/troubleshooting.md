@@ -931,7 +931,7 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 
 **Fix**:
 
-- Set **Stale time** to cover how long units may sit without reporting. A change applies at once, without restarting the TAK server.
+- Set **Stale time** to cover how long units may sit without reporting. A change applies at once, without restarting the TAK server, and is saved straight away, even before the server is first started.
 - A unit drops off only when SARMesh has heard **nothing** from it for longer than Stale time. Check that its radio is on and in range.
 - Builds before this setting used a fixed 10-minute stale time counted from each send, so units that report less often than every 10 minutes went stale between reports.
 - Builds before this fix put a newline in front of every CoT event after the first. WinTAK logged those events as malformed and kept only a bare grey point with no callsign or detail, stale on arrival, so units greyed out or never appeared. SARMesh now writes events back to back with nothing between them.
@@ -954,7 +954,7 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 
 **Symptoms**: A chat sent from WinTAK or ATAK to a unit never reaches its radio, a **[SARMesh] Not sent** chat comes back, or the unit's reply does not show in the TAK client.
 
-**Channels**: In SARMesh's **TAK** tab, under **Chat channels for WinTAK / ATAK**, choose a **DM channel** and a **Group chat channel**. Both start **Off**; while one is Off, those chats are not sent. A choice applies at once, with no server restart. If the radio's channels are later renamed or reordered, the chat is refused rather than sent on the wrong channel, and the TAK tab asks for the channel again.
+**Channels**: In SARMesh's **TAK** tab, under **Chat channels for WinTAK / ATAK**, choose a **DM channel** and a **Group chat channel**. Both start **Off**; while one is Off, those chats are not sent. A choice applies at once, with no server restart, and is saved straight away, even before the TAK server is first started. If the radio's channels are later renamed or reordered, the chat is refused rather than sent on the wrong channel, and the TAK tab asks for the channel again.
 
 **How it works**: Open the unit in the TAK client's **Contacts** and chat with it one to one. SARMesh sends the chat over Meshtastic as a **direct message** (only that unit sees it) to the unit's radio, on the DM channel, starting with the TAK sender's callsign (`CP-SMITH: Hold at staging`). A chat longer than one Meshtastic packet (228 bytes) is split into up to 9 parts marked `[1/3]`, `[2/3]`, … A unit heard only over MQTT this session is sent over SARMesh's MQTT link only; any other unit goes out the way SARMesh's own chat sends (radio, plus MQTT when the channel has uplink on). Every message also shows in SARMesh's chat with its delivery status.
 
