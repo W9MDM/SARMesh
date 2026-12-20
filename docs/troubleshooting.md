@@ -940,14 +940,15 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 
 **Symptoms**: A team radio never appears on ATAK, WinTAK, or iTAK; or public MQTT nodes crowd the map.
 
-**How it works**: With **Only send listed units** on (TAK tab → Server Settings, the default), SARMesh sends TAK clients only the units on the APRS tab's **tracker list** that are switched **On** there. Every other node, RF or MQTT, is never sent. Each listed unit is drawn with the marker its **Type** picks, and the **TAK color** and **TAK role** set beside it (defaults Cyan and Team Member). The list is read on every send, so a change reaches connected clients within 60 seconds.
+**How it works**: With **Only send listed units** on (TAK tab → Server Settings, the default), SARMesh sends TAK clients only the units on the APRS tab's **tracker list** that are switched **On** there. Every other node, RF or MQTT, is never sent. Each listed unit is sent under its **list callsign** as a TAK contact, so it shows in **Contacts** as well as on the map, drawn as the standard TAK team icon in the **TAK color** with the **TAK role** set beside it (defaults Cyan and Team Member). The list is read on every send, so a change reaches connected clients within 60 seconds.
 
 **Fix**:
 
 - Missing unit: add its radio to the tracker list (APRS tab) and make sure **On** is ticked. It must also have a position.
 - Unwanted nodes: leave **Only send listed units** on. A node taken off the list stops being sent and drops off when its stale time runs out; delete it by hand in the TAK client to clear it sooner.
 - To send every node with a position (the old behaviour), stop the TAK server, untick **Only send listed units**, and start it again. Unlisted nodes are then drawn as Cyan team members.
-- A marker that shows as a plain friendly symbol: the TAK client may not draw that CoT type. Pick another **Type** for the unit.
+- A unit on the map but not in **Contacts**: check it is on the tracker list and switched **On**; with **Only send listed units** off, unlisted nodes are sent on the map only, never as contacts.
+- A unit shown under its radio name instead of its list callsign: it is not on the tracker list, or is switched off there.
 
 ## MeshCore
 

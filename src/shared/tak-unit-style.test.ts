@@ -5,12 +5,13 @@ import {
   isTakTeamRole,
   resolveTakOnlyListedUnits,
   TAK_ONLY_LISTED_UNITS_DEFAULT,
+  TAK_SERVER_CONTACT_ENDPOINT,
   TAK_TEAM_COLOR_DEFAULT,
   TAK_TEAM_COLORS,
+  TAK_TEAM_MEMBER_COT_TYPE,
   TAK_TEAM_ROLE_DEFAULT,
   TAK_TEAM_ROLES,
 } from './tak-types';
-import { TRACKER_TYPE_IDS, TRACKER_TYPES } from './tracker-types';
 
 describe('TAK team colors and roles', () => {
   it("lists ATAK's 14 team colors, Cyan by default", () => {
@@ -46,29 +47,12 @@ describe('only send listed units', () => {
   });
 });
 
-describe('TAK marker for each tracker type', () => {
-  /** Pinned to MITRE CoTtypes.xml v1.80 entries; a change here is deliberate. */
-  const EXPECTED: Record<string, string> = {
-    'ground-team': 'a-f-G-U-C',
-    'k9-team': 'a-f-G-U-i-s-cwi',
-    'hasty-team': 'a-f-G-U-C',
-    utv: 'a-f-G-E-V-U',
-    vehicle: 'a-f-G-E-V-C',
-    truck: 'a-f-G-E-V-U-X',
-    ambulance: 'a-f-G-E-V-m',
-    helicopter: 'a-f-A-C-H',
-    aircraft: 'a-f-A-C-F',
-    boat: 'a-f-G-E-V-U-R',
-    'command-post': 'a-f-G-I-i-e-icp',
-    base: 'a-f-G-I',
-    repeater: 'a-f-G-I-U-T-r',
-  };
+describe('TAK constants', () => {
+  it('sends every unit as a friendly ground team member', () => {
+    expect(TAK_TEAM_MEMBER_COT_TYPE).toBe('a-f-G-U-C');
+  });
 
-  it('gives every tracker type a friendly CoT type', () => {
-    expect(Object.keys(EXPECTED).sort()).toEqual([...TRACKER_TYPE_IDS].sort());
-    for (const type of TRACKER_TYPES) {
-      expect(type.cotType, type.id).toBe(EXPECTED[type.id]);
-      expect(type.cotType.startsWith('a-f-'), type.id).toBe(true);
-    }
+  it("uses ATAK's endpoint for contacts relayed by a TAK server", () => {
+    expect(TAK_SERVER_CONTACT_ENDPOINT).toBe('*:-1:stcp');
   });
 });

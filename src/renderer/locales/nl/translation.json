@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”.",
     "colTakColor": "TAK-kleur",
     "colTakRole": "TAK-rol",
-    "takStyleHelp": "Type stelt ook de markering van de eenheid in op TAK-kaarten. TAK-kleur en TAK-rol bepalen daar de teamkleur en rol."
+    "takTeamHelp": "TAK-kleur en TAK-rol bepalen de teamkleur en rol van de eenheid op TAK-kaarten en in TAK-contacten."
   },
   "inventoryPanel": {
     "title": "Radio-inventaris",

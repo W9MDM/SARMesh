@@ -153,20 +153,30 @@ describe('meshNodeToCot', () => {
     const cot = meshNodeToCot(node);
     expect(cot).toContain('callsign="42"');
   });
-  describe('unit style (marker, team color, role)', () => {
-    it('draws a unit with no style as a Cyan team member', () => {
-      const cot = meshNodeToCot(makeNode());
+  describe('listed unit (callsign, contact, team color, role)', () => {
+    it('sends a node off the list under its radio name, on the map only', () => {
+      const cot = meshNodeToCot(makeNode({ short_name: 'K9x2' }))!;
       expect(cot).toContain('type="a-f-G-U-C"');
+      expect(cot).toContain('<contact callsign="K9x2"/>');
+      expect(cot).not.toContain('endpoint=');
       expect(cot).toContain('<__group name="Cyan" role="Team Member"/>');
     });
 
-    it('uses the marker type, team color and role it is given', () => {
-      const cot = meshNodeToCot(makeNode(), {
-        style: { cotType: 'a-f-G-U-i-s-cwi', color: 'Dark Green', role: 'K9' },
-      });
-      expect(cot).toContain('type="a-f-G-U-i-s-cwi"');
+    it('sends a listed unit under its list callsign, as a TAK contact', () => {
+      const cot = meshNodeToCot(makeNode({ short_name: 'K9x2' }), {
+        unit: { callsign: 'TEAM2', color: 'Dark Green', role: 'K9' },
+      })!;
+      expect(cot).toContain('type="a-f-G-U-C"');
+      expect(cot).toContain('<contact callsign="TEAM2" endpoint="*:-1:stcp"/>');
+      expect(cot).not.toContain('K9x2');
       expect(cot).toContain('<__group name="Dark Green" role="K9"/>');
-      expect(cot).not.toContain('Cyan');
+    });
+
+    it('escapes a list callsign', () => {
+      const cot = meshNodeToCot(makeNode(), {
+        unit: { callsign: 'A&B<1>', color: 'Red', role: 'HQ' },
+      })!;
+      expect(cot).toContain('callsign="A&amp;B&lt;1&gt;"');
     });
   });
 });

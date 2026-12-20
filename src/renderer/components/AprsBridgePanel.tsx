@@ -366,7 +366,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                 ))}
               </tbody>
             </table>
-            <p className="text-muted mt-2 text-xs">{t('aprsPanel.takStyleHelp')}</p>
+            <p className="text-muted mt-2 text-xs">{t('aprsPanel.takTeamHelp')}</p>
           </div>
         )}
       </section>

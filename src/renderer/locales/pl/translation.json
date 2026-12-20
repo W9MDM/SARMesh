@@ -6143,7 +6143,7 @@
     "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”.",
     "colTakColor": "TAK kolor",
     "colTakRole": "Rola TAK",
-    "takStyleHelp": "Typ ustawia również znacznik jednostki na mapach TAK. Kolor TAK i rola TAK wyznaczają kolor i rolę drużyny."
+    "takTeamHelp": "Kolor TAK i rola TAK określają kolor drużyny i rolę jednostki na mapach TAK oraz w kontaktach TAK."
   },
   "inventoryPanel": {
     "title": "Inwentaryzacja radiowa",

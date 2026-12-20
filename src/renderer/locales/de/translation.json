@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“.",
     "colTakColor": "TAK-Farbe",
     "colTakRole": "TAK-Rolle",
-    "takStyleHelp": "Der Typ legt auch die Markierung der Einheit auf TAK-Karten fest. TAK-Farbe und TAK-Rolle legen dort die Teamfarbe und -rolle fest."
+    "takTeamHelp": "TAK-Farbe und TAK-Rolle legen die Teamfarbe und Rolle der Einheit auf TAK-Karten und in TAK-Kontakten fest."
   },
   "inventoryPanel": {
     "title": "Radio-Inventar",

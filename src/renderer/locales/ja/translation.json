@@ -6049,7 +6049,7 @@
     "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。",
     "colTakColor": "TAKカラー",
     "colTakRole": "TAKの役割",
-    "takStyleHelp": "タイプは、TAK マップ上にユニットのマーカーも設定します。 TAKカラーとTAKロールはそこにチームカラーと役割を設定します。"
+    "takTeamHelp": "TAK の色と TAK の役割は、TAK マップおよび TAK 連絡先でのユニットのチームの色と役割を設定します。"
   },
   "inventoryPanel": {
     "title": "ラジオインベントリ",

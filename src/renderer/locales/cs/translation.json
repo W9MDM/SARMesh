@@ -6097,7 +6097,7 @@
     "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice.",
     "colTakColor": "Barva TAK",
     "colTakRole": "TAK roli",
-    "takStyleHelp": "Typ také nastavuje značku jednotky na mapách TAK. Barva TAK a role TAK zde nastavují barvu a roli týmu."
+    "takTeamHelp": "Barva TAK a role TAK nastavují barvu týmu a roli jednotky na mapách TAK a v Kontaktech TAK."
   },
   "inventoryPanel": {
     "title": "Inventář rádia",

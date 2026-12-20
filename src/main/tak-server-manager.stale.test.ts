@@ -152,6 +152,29 @@ describe('TAK stale time and resend', () => {
     const [cot] = cotFor(write, 9);
     expect(cot).toContain('type="a-f-G-U-C"');
     expect(cot).toContain('<__group name="Cyan" role="Team Member"/>');
+    // Not on the list, so not a TAK contact.
+    expect(cot).not.toContain('endpoint=');
+  });
+
+  it('with the filter off, sends a switched-off unit as an unlisted node', () => {
+    const { manager, write } = withClient();
+    (manager as unknown as { onlyListedUnits: boolean }).onlyListedUnits = false;
+    manager.setListedUnitsSource(() => [
+      {
+        nodeId: 1,
+        callsign: 'LIST1',
+        trackerType: 'ground-team',
+        symbolTable: '/',
+        symbolCode: '[',
+        enabled: false,
+        takColor: 'Red',
+      },
+    ]);
+    manager.onNodeUpdate(parkedUnit(1, 5));
+    const [cot] = cotFor(write, 1);
+    expect(cot).not.toContain('endpoint=');
+    expect(cot).toContain('<contact callsign="U1"/>');
+    expect(cot).toContain('<__group name="Cyan" role="Team Member"/>');
   });
 
   it('keeps running and sends nothing when the tracker list cannot be read', () => {
