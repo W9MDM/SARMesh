@@ -14,6 +14,7 @@ import {
   isBlePeripheralConflictErrorMessage,
   isBleScanBusyErrorMessage,
 } from './reticulum/reticulumBleAdapterLease';
+import { isSerialPortPickerCancelError } from './serialPortPickerCancel';
 
 export function hostFromAddressInput(address: string): string {
   const raw = address.trim();
@@ -52,6 +53,13 @@ function runtimePlatform(): RuntimePlatform {
 }
 
 export function humanizeSerialError(err: unknown, t: TFunction): string {
+  // The user closed the port picker without choosing a port: a cancel, not a failure. Same
+  // contract as humanizeHttpError / humanizeBleError for MeshCore setup aborts: empty string
+  // means the Connection panel shows no error. Checked before the /no port/ hint below, which
+  // used to match this message and blame a disconnected device.
+  if (isSerialPortPickerCancelError(err)) {
+    return '';
+  }
   const msg = err instanceof Error ? err.message : String(err);
   const platform = runtimePlatform();
   if (/access denied|permission|not allowed/i.test(msg)) {

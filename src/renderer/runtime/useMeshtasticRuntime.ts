@@ -235,6 +235,7 @@ import {
   captureSerialIdentityForRediscovery,
   startSerialRediscovery,
 } from '../lib/serialPortAutoRediscovery';
+import { isSerialPortPickerCancelError } from '../lib/serialPortPickerCancel';
 import {
   escalateSerialReconnectExhaustion,
   forgetGrantedSerialPortBestEffort,
@@ -2716,10 +2717,18 @@ export function useMeshtasticRuntime() {
     async (driverIdentityId?: string, reason?: unknown): Promise<void> => {
       clearConfigureTimeout();
       clearMeshtasticConfigureState();
-      console.error(
-        '[useMeshtasticRuntime] Connection failed: ' +
-          errLikeToLogString(reason ?? new Error('unknown connection failure')),
-      );
+      if (isSerialPortPickerCancelError(reason)) {
+        // The user closed the serial port picker: a cancel, not a failure. Cleanup below
+        // still runs so the session returns to disconnected.
+        console.debug(
+          '[useMeshtasticRuntime] connect cancelled: serial port picker closed without a port',
+        );
+      } else {
+        console.error(
+          '[useMeshtasticRuntime] Connection failed: ' +
+            errLikeToLogString(reason ?? new Error('unknown connection failure')),
+        );
+      }
       isReconnectingRef.current = false;
       reconnectGenerationRef.current += 1;
       cleanupSubscriptions();

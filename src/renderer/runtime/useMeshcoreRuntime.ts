@@ -471,6 +471,7 @@ import {
   captureSerialIdentityForRediscovery,
   startSerialRediscovery,
 } from '../lib/serialPortAutoRediscovery';
+import { isSerialPortPickerCancelError } from '../lib/serialPortPickerCancel';
 import {
   escalateSerialReconnectExhaustion,
   forgetGrantedSerialPortBestEffort,
@@ -4167,14 +4168,22 @@ export function useMeshcoreRuntime() {
                 )}`,
           );
         }
-        const errForLog = serializeErrorLike(err) || '(no error object)';
-        console.error(
-          `[useMeshcoreRuntime] connect error ${formatStructuredLogDetail({
-            userMessage: normalizedErr.message,
-            raw: errForLog,
-            bleTimeoutStage: isBleConnectTimeout ? bleTimeoutStage : null,
-          })}`,
-        );
+        if (type === 'serial' && isSerialPortPickerCancelError(err)) {
+          // The user closed the serial port picker: a cancel, not a failure. Cleanup below
+          // still runs; normalizedErr keeps the message so the Connection panel can tell.
+          console.debug(
+            '[useMeshcoreRuntime] connect cancelled: serial port picker closed without a port',
+          );
+        } else {
+          const errForLog = serializeErrorLike(err) || '(no error object)';
+          console.error(
+            `[useMeshcoreRuntime] connect error ${formatStructuredLogDetail({
+              userMessage: normalizedErr.message,
+              raw: errForLog,
+              bleTimeoutStage: isBleConnectTimeout ? bleTimeoutStage : null,
+            })}`,
+          );
+        }
         await handleRfConnectFailure(type, opened?.driverIdentityId);
         throw normalizedErr;
       } finally {
