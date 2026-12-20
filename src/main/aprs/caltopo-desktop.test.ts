@@ -115,6 +115,18 @@ describe('feature builders', () => {
       'http://[::1]:8080/api/v1/map/BQ4/Shape/a%2Fb',
     );
   });
+
+  it.each([
+    ['::1', 'http://[::1]:8080'],
+    ['[::1]', 'http://[::1]:8080'],
+    ['fe80::1', 'http://[fe80::1]:8080'],
+    ['127.0.0.1', 'http://127.0.0.1:8080'],
+    [' localhost ', 'http://localhost:8080'],
+  ])('builds a valid URL for host %j', (host, origin) => {
+    const url = caltopoFeatureUrl({ ...SETTINGS, host }, 'Marker', 'TEAM-01-marker');
+    expect(url).toBe(`${origin}/api/v1/map/BQ4/Marker/TEAM-01-marker`);
+    expect(() => new URL(url)).not.toThrow();
+  });
 });
 
 describe('CaltopoDesktopSink', () => {

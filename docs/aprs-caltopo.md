@@ -49,6 +49,9 @@ Set it up on the APRS tab, in the **CalTopo Desktop output** card:
 | Port                    | the port in that map's URL, `8080` unless you changed it |
 | Track type              | `Shape` (default); try `Track` if lines do not draw      |
 
+For an IPv6 host, type the address with or without brackets: `::1` and
+`[::1]` both work.
+
 The port is saved when you leave the field. A port outside 1 to 65535, or an
 empty field, puts the saved port back and saves nothing.
 

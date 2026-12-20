@@ -163,7 +163,11 @@ export function caltopoFeatureUrl(
   featureClass: string,
   featureId: string,
 ): string {
-  const host = settings.host.includes(':') ? `[${settings.host}]` : settings.host;
+  // An IPv6 literal needs brackets in a URL. Strip any the operator pasted
+  // first, so `::1` and `[::1]` both give `http://[::1]:port`.
+  const raw = settings.host.trim();
+  const bare = raw.startsWith('[') && raw.endsWith(']') ? raw.slice(1, -1) : raw;
+  const host = bare.includes(':') ? `[${bare}]` : bare;
   return (
     `http://${host}:${settings.port}/api/v1/map/${encodeURIComponent(settings.mapId)}` +
     `/${featureClass}/${encodeURIComponent(featureId)}`
