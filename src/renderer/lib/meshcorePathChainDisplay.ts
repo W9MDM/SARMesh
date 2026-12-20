@@ -3,6 +3,7 @@ import {
   meshcoreResolveNodeFromPathPrefix,
   meshcoreSplitPathHashSegments,
 } from '../../shared/meshcorePathHash';
+import { getMeshcorePubKey } from './meshcore/meshcorePubKeyRegistry';
 
 export interface MeshcorePathChainSegment {
   hex: string;
@@ -74,6 +75,9 @@ function parsePublicKeyHex(hex: string | null | undefined): Uint8Array | null {
 
 /**
  * Build path-hash resolution inputs from a MeshCore nodes map (same shape as Raw Packet Log).
+ * MeshCore nodes rarely carry `public_key_hex`; contact sync keeps their keys in the pubkey
+ * registry, so a node without the hex uses its registered key. Without a key, a 1-byte hop falls
+ * back to the node_id fold and can name the wrong repeater, and a 2 or 3-byte hop stays unresolved.
  */
 export function buildMeshcorePathResolutionFromNodes(
   nodes: ReadonlyMap<number, MeshcorePathResolutionNode>,
@@ -82,7 +86,7 @@ export function buildMeshcorePathResolutionFromNodes(
   const candidates: NodeHashCandidate[] = [];
   for (const [nodeId, node] of nodes) {
     candidates.push({ node_id: nodeId, last_heard: node.last_heard ?? 0 });
-    const key = parsePublicKeyHex(node.public_key_hex);
+    const key = parsePublicKeyHex(node.public_key_hex) ?? getMeshcorePubKey(nodeId);
     if (key) pubKeyByNodeId.set(nodeId, key);
   }
   return {
