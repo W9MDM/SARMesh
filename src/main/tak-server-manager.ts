@@ -630,13 +630,6 @@ export class TakServerManager extends EventEmitter {
       this.sendChatFromUnit(nodeId, 'Not sent: this unit is not on the tracker list', peer);
       return;
     }
-    this.lastChatPeer.delete(nodeId);
-    this.lastChatPeer.set(nodeId, peer);
-    if (this.lastChatPeer.size > NODE_CACHE_MAX_SIZE) {
-      const oldest = this.lastChatPeer.keys().next().value;
-      if (oldest !== undefined) this.lastChatPeer.delete(oldest);
-    }
-
     const channel = this.chatDmChannel;
     if (!channel) {
       this.sendChatFromUnit(nodeId, "Not sent: no DM channel is chosen in SARMesh's TAK tab", peer);
@@ -645,6 +638,14 @@ export class TakServerManager extends EventEmitter {
     if (!this.chatBridgeReady || this.listenerCount('chat-to-mesh') === 0) {
       this.sendChatFromUnit(nodeId, 'Not sent: the SARMesh window is not ready', peer);
       return;
+    }
+    // Only a chat that actually goes to the mesh makes this TAK user the
+    // unit's reply recipient; a refused one must not redirect its replies.
+    this.lastChatPeer.delete(nodeId);
+    this.lastChatPeer.set(nodeId, peer);
+    if (this.lastChatPeer.size > NODE_CACHE_MAX_SIZE) {
+      const oldest = this.lastChatPeer.keys().next().value;
+      if (oldest !== undefined) this.lastChatPeer.delete(oldest);
     }
     const requestId = this.addPendingChat(peer, nodeId);
     const request: TakChatToMesh = {

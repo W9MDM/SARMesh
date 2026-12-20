@@ -843,6 +843,51 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
     expect(c.text).toBe('At staging, 4 PAX <ok> & "fine"');
   });
 
+  it("keeps a unit's replies with the TAK user whose chat went out, not one that was refused", async () => {
+    const cp = await connect(CP.uid, CP.callsign);
+    const base2 = await connect(WINTAK2_UID, 'BASE2');
+    cp.socket.write(geoChat(CP, `MESH-${TEAM1}`, 'Report'));
+    await until(() => {
+      expect(requests).toHaveLength(1);
+    });
+    // BASE2's chat is refused (no DM channel chosen): it never reached the unit.
+    manager.setChatChannels(null, GROUP_CHANNEL);
+    base2.socket.write(geoChat({ uid: WINTAK2_UID, callsign: 'BASE2' }, `MESH-${TEAM1}`, 'Hi'));
+    await until(() => {
+      expect(chats(base2)).toHaveLength(1);
+    });
+    expect(chats(base2)[0].text).toBe(
+      "[SARMesh] Not sent: no DM channel is chosen in SARMesh's TAK tab",
+    );
+    // The window not ready refuses it too.
+    manager.setChatChannels(DM_CHANNEL, GROUP_CHANNEL);
+    const listeners = manager.listeners('chat-to-mesh');
+    manager.removeAllListeners('chat-to-mesh');
+    try {
+      base2.socket.write(geoChat({ uid: WINTAK2_UID, callsign: 'BASE2' }, `MESH-${TEAM1}`, 'Hi'));
+      await until(() => {
+        expect(chats(base2)).toHaveLength(2);
+      });
+    } finally {
+      for (const l of listeners) manager.on('chat-to-mesh', l as (r: TakChatToMesh) => void);
+    }
+    expect(requests).toHaveLength(1);
+
+    offerMessageToTak(
+      manager,
+      { sender_id: TEAM1, to: SELF, payload: 'Copy, at staging', timestamp: Date.now() },
+      1,
+    );
+    await until(() => {
+      expect(chats(cp)).toHaveLength(1);
+    });
+    await settle();
+    expect(chats(cp)[0].text).toBe('Copy, at staging');
+    expect(chats(cp)[0].recipientUid).toBe(WINTAK_UID);
+    // BASE2 only has its two refusals, not the reply.
+    expect(chats(base2)).toHaveLength(2);
+  });
+
   it('sends a reply nobody asked for to every connected TAK user', async () => {
     const known = await connect(WINTAK2_UID, 'BASE2');
     const unknown = await connect();
