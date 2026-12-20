@@ -25,6 +25,7 @@ import type {
   AprsTrackedClient,
 } from '../shared/aprs-types';
 import { DEFAULT_APRS_SETTINGS } from '../shared/aprs-types';
+import { normalizeLastHeardToUnixSec } from '../shared/lastHeardUnits';
 import { AprsIsServer } from './aprs/aprs-is-server';
 import { AprsIsUpstream } from './aprs/aprs-is-upstream';
 import { CaltopoDesktopSink, type CaltopoPosition } from './aprs/caltopo-desktop';
@@ -243,8 +244,11 @@ export class AprsBridgeManager extends EventEmitter {
     if (!latitude && !longitude) return 'no-fix';
 
     const now = Date.now();
-    // `last_heard` is unix seconds on the nodes table.
-    const fixTime = node.last_heard ? node.last_heard * MS_PER_SECOND : now;
+    // `last_heard` reaches us raw from the save path: seconds from some
+    // transports, epoch ms from others. Normalize before scaling, or a ms value
+    // becomes a timestamp ~1000x in the future and is never stale.
+    const lastHeardSec = node.last_heard ? normalizeLastHeardToUnixSec(node.last_heard) : 0;
+    const fixTime = lastHeardSec ? lastHeardSec * MS_PER_SECOND : now;
 
     if (this.settings.maxAgeSeconds > 0) {
       if ((now - fixTime) / MS_PER_SECOND > this.settings.maxAgeSeconds) return 'stale';
