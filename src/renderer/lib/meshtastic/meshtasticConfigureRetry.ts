@@ -34,17 +34,63 @@ export function resetMeshtasticLateConfigureRetryableSwallowForTests(): void {
   lateConfigureRetryableSwallowUntilMs = 0;
 }
 
+/** How often {@link configureMeshtasticDeviceWithRetry} checks its `isSuperseded` option. */
+export const MESHTASTIC_CONFIGURE_SUPERSEDE_POLL_MS = 250;
+
+export const MESHTASTIC_CONFIGURE_SUPERSEDED_MESSAGE =
+  'Meshtastic configure superseded (link lost during configure)';
+
+/**
+ * Settle with `work`, or reject once `isSuperseded()` is true (checked every `pollMs`).
+ * device.configure() can stay pending after its transport drops: the SDK clears its queue and the
+ * promise never settles, so a caller that only checks between awaits waits forever.
+ */
+async function raceUnlessSuperseded<T>(
+  work: Promise<T>,
+  isSuperseded: (() => boolean) | undefined,
+  pollMs: number,
+): Promise<T> {
+  if (!isSuperseded) return work;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const superseded = new Promise<never>((_, reject) => {
+    timer = setInterval(() => {
+      if (isSuperseded()) reject(new Error(MESHTASTIC_CONFIGURE_SUPERSEDED_MESSAGE));
+    }, pollMs);
+  });
+  try {
+    return await Promise.race([work, superseded]);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
 /** Retry configure when the radio is still booting after a settings commit reboot. */
 export async function configureMeshtasticDeviceWithRetry(
   device: MeshDevice,
-  options?: { maxAttempts?: number; logTag?: string },
+  options?: {
+    maxAttempts?: number;
+    logTag?: string;
+    /**
+     * Stop waiting once this is true: the caller's attempt was superseded (link lost). Rejects
+     * with {@link MESHTASTIC_CONFIGURE_SUPERSEDED_MESSAGE} and does not retry.
+     */
+    isSuperseded?: () => boolean;
+  },
 ): Promise<void> {
   const maxAttempts = options?.maxAttempts ?? MESHTASTIC_CONFIGURE_RETRY_MAX_ATTEMPTS;
   const logTag = options?.logTag ?? 'configureMeshtasticDeviceWithRetry';
+  const isSuperseded = options?.isSuperseded;
   let lastErr: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (isSuperseded?.()) {
+      throw new Error(MESHTASTIC_CONFIGURE_SUPERSEDED_MESSAGE);
+    }
     try {
-      await device.configure();
+      await raceUnlessSuperseded(
+        device.configure(),
+        isSuperseded,
+        MESHTASTIC_CONFIGURE_SUPERSEDE_POLL_MS,
+      );
       if (attempt > 1) {
         console.debug(`[${logTag}] configure succeeded on attempt ${attempt}`);
       }

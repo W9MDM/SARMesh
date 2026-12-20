@@ -2341,6 +2341,13 @@ export function useMeshtasticRuntime() {
         meshtasticIngestSessionRef.current?.setConfiguring(true);
         await configureMeshtasticDeviceWithRetry(opened.device, {
           logTag: 'useMeshtasticRuntime reconnect',
+          // A link drop mid-configure bumps the generation while the cycle is still reconnecting.
+          // configure() never settles once the SDK clears its queue, so the attempt used to sit out
+          // the whole attempt deadline (about 2 minutes) before the deferred reconnect ran.
+          // Manual connect and power suspend clear isReconnecting and keep the checkpoint path.
+          isSuperseded: () =>
+            !attemptActive() ||
+            (isReconnectingRef.current && reconnectGenerationRef.current !== generation),
         });
 
         if (reconnectGenerationRef.current !== generation || !attemptActive()) {
