@@ -39,6 +39,17 @@ function managerWithClient(): {
     write,
   }) as unknown as tls.TLSSocket;
   const manager = new TakServerManager();
+  // Only listed units reach TAK by default; list this node as a ground team.
+  manager.setListedUnitsSource(() => [
+    {
+      nodeId: RF_NODE.node_id,
+      callsign: 'VPB',
+      trackerType: 'ground-team',
+      symbolTable: '/',
+      symbolCode: '[',
+      enabled: true,
+    },
+  ]);
   (manager as unknown as { _handleClient: (s: tls.TLSSocket) => void })._handleClient(socket);
   write.mockClear();
   return { manager, write };

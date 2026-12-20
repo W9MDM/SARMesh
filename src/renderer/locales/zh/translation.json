@@ -5161,7 +5161,9 @@
     "atakUndecodable": "有效负载未识别为TAK数据包",
     "staleLabel": "陈旧时间，分钟 ({{min}}–{{max}})",
     "staleHelp": "最后一次听到某个单位在 TAK 地图上停留的时间。来自该单元的任何数据包都会计入，而不仅仅是一个位置。 720 = 12 小时。更改会立即应用，无需重新启动服务器。",
-    "staleError": "过时时间必须是整数分钟，{{min}}–{{max}}"
+    "staleError": "过时时间必须是整数分钟，{{min}}–{{max}}",
+    "onlyListedUnits": "仅发送列出的单位",
+    "onlyListedUnitsHelp": "仅将 APRS 跟踪器列表（并在那里打开）上的设备发送到 TAK。其他 RF 和 MQTT 节点远离 TAK 地图。当一个单位的过时时间用完时，从列表中删除的单位就会被删除。"
   },
   "telemetryPanel": {
     "title": "遥测",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "尚未发送任何信息。",
     "rosterSearch": "搜索已跟踪的电台",
     "rosterSearchPlaceholder": "按呼号、队伍、节点 ID 或类型搜索",
-    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。"
+    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。",
+    "colTakColor": "TAK 颜色",
+    "colTakRole": "TAK角色",
+    "takStyleHelp": "类型还可以在 TAK 地图上设置单位的标记。 TAK 颜色和 TAK 角色在那里设置其团队颜色和角色。"
   },
   "inventoryPanel": {
     "title": "无线电库存",

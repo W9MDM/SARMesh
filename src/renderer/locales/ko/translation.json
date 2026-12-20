@@ -5161,7 +5161,9 @@
     "atakUndecodable": "페이로드가 TAK 패킷으로 인식되지 않음",
     "staleLabel": "오래된 시간, 분({{min}}~{{max}})",
     "staleHelp": "마지막으로 들은 후 유닛이 TAK 지도에 머무르는 기간입니다. 위치뿐만 아니라 장치의 모든 패킷도 중요합니다. 720 = 12시간. 서버를 다시 시작하지 않고도 변경 사항이 한 번에 적용됩니다.",
-    "staleError": "오래된 시간은 {{min}}~{{max}}(분)의 정수여야 합니다."
+    "staleError": "오래된 시간은 {{min}}~{{max}}(분)의 정수여야 합니다.",
+    "onlyListedUnits": "나열된 단위만 보내십시오.",
+    "onlyListedUnitsHelp": "APRS 추적기 목록에 있는(그리고 거기에서 켜진) 장치만 TAK로 보냅니다. 다른 RF 및 MQTT 노드는 TAK 맵에서 벗어나 있습니다. 목록에서 제외된 유닛은 유효 시간이 지나면 삭제됩니다."
   },
   "telemetryPanel": {
     "title": "원격 측정",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "아직 전송된 것이 없습니다.",
     "rosterSearch": "추적 중인 무전기 검색",
     "rosterSearchPlaceholder": "호출부호, 팀, 노드 ID 또는 유형으로 검색",
-    "rosterNoMatch": "“{{query}}”와 일치하는 추적 중인 무전기가 없습니다."
+    "rosterNoMatch": "“{{query}}”와 일치하는 추적 중인 무전기가 없습니다.",
+    "colTakColor": "TAK 색상",
+    "colTakRole": "TAK 역할",
+    "takStyleHelp": "유형은 또한 TAK 지도에서 유닛의 마커를 설정합니다. TAK 색상과 TAK 역할은 그곳에서 팀 색상과 역할을 설정합니다."
   },
   "inventoryPanel": {
     "title": "라디오 인벤토리",

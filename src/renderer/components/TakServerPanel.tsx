@@ -8,6 +8,7 @@ import { MS_PER_MINUTE } from '@/renderer/lib/timeConstants';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
 import {
   isValidTakStaleMinutes,
+  resolveTakOnlyListedUnits,
   resolveTakStaleMinutes,
   TAK_STALE_MINUTES_MAX,
   TAK_STALE_MINUTES_MIN,
@@ -80,6 +81,9 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
   const [localServerName, setLocalServerName] = useState(settings.serverName);
   const [localRequireCert, setLocalRequireCert] = useState(settings.requireClientCert);
   const [localAutoStart, setLocalAutoStart] = useState(settings.autoStart);
+  const [localOnlyListed, setLocalOnlyListed] = useState(
+    resolveTakOnlyListedUnits(settings.onlyListedUnits),
+  );
   const [localStaleMinutes, setLocalStaleMinutes] = useState(
     String(resolveTakStaleMinutes(settings.staleMinutes)),
   );
@@ -92,6 +96,7 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     setLocalServerName(settings.serverName);
     setLocalRequireCert(settings.requireClientCert);
     setLocalAutoStart(settings.autoStart);
+    setLocalOnlyListed(resolveTakOnlyListedUnits(settings.onlyListedUnits));
     setLocalStaleMinutes(String(resolveTakStaleMinutes(settings.staleMinutes)));
   }
   const [packageGenerated, setPackageGenerated] = useState(false);
@@ -124,6 +129,7 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     requireClientCert: localRequireCert,
     autoStart: localAutoStart,
     staleMinutes: staleValid ? staleNum : resolveTakStaleMinutes(settings.staleMinutes),
+    onlyListedUnits: localOnlyListed,
   });
 
   const handleStart = async () => {
@@ -266,6 +272,28 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
                 })}
               </p>
             )}
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <input
+                id={`${id}-only-listed`}
+                type="checkbox"
+                checked={localOnlyListed}
+                onChange={(e) => {
+                  setLocalOnlyListed(e.target.checked);
+                }}
+                disabled={status.running || isLoading}
+                aria-describedby={`${id}-only-listed-help`}
+                className="rounded border-gray-600 disabled:opacity-50"
+              />
+              <label htmlFor={`${id}-only-listed`} className="cursor-pointer text-sm text-gray-300">
+                {t('takServerPanel.onlyListedUnits')}
+              </label>
+            </div>
+            <p id={`${id}-only-listed-help`} className="mt-1 text-xs text-gray-500">
+              {t('takServerPanel.onlyListedUnitsHelp')}
+            </p>
           </div>
 
           <div className="flex items-center gap-2">

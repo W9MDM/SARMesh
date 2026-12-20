@@ -150,6 +150,8 @@ SARMesh supports **three mesh stacks** in one desktop app. Use the header **prot
 - **Data package generator**: export ATAK-compatible (ca.pem, client.p12, connection.pref) for direct import on TAK devices
 - Auto-start option (off by default); status indicator in header when running
 - **Stale time** (Server Settings, default 12 hours, 10–1440 minutes): how long a unit stays on TAK maps after it was last heard. Any packet counts, not just a position, so units parked in staging stay up; every known unit is re-sent every 60 seconds. Applies without restarting the server — see [Troubleshooting → TAK](docs/troubleshooting.md#tak-units-drop-off-atak--wintak-maps)
+- **Only send listed units** (Server Settings, on by default): only units on the APRS **tracker list**, and switched on there, reach TAK clients. Public MQTT nodes and other radios stay off TAK maps. A unit taken off the list drops off when its stale time runs out. Applies when the server starts — see [Troubleshooting → TAK](docs/troubleshooting.md#tak-a-unit-is-missing-or-an-unwanted-node-shows-on-tak-maps)
+- **Marker, team color and role per unit** (APRS tab → tracker list): the unit's **Type** also picks its TAK map marker (a friendly CoT type from MITRE's CoTtypes list, for example K9 team → `a-f-G-U-i-s-cwi`, ambulance → `a-f-G-E-V-m`); **TAK color** (ATAK's 14 team colors, default Cyan) and **TAK role** (Team Member, Team Lead, HQ, Medic, K9 and the others) set its team color and role. Changes reach connected clients within 60 seconds
 - **ATAK Plugin Messages**: incoming ATAK plugin packets from mesh nodes are displayed in the TAK tab with sender node and packet counts
 
 ---

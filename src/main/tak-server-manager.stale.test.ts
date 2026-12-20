@@ -36,6 +36,17 @@ function withClient(): { manager: TakServerManager; write: ReturnType<typeof vi.
     write,
   }) as unknown as tls.TLSSocket;
   const manager = new TakServerManager();
+  // Only listed units reach TAK by default; list the units these tests use.
+  manager.setListedUnitsSource(() =>
+    [1, 2, 3, 4].map((nodeId) => ({
+      nodeId,
+      callsign: `U${nodeId}`,
+      trackerType: 'ground-team' as const,
+      symbolTable: '/',
+      symbolCode: '[',
+      enabled: true,
+    })),
+  );
   (manager as unknown as Internals)._handleClient(socket);
   write.mockClear();
   return { manager, write };
@@ -113,6 +124,46 @@ describe('TAK stale time and resend', () => {
     expect(manager.getStaleMinutes()).toBe(90);
     const [cot] = cotFor(write, 4);
     expect(cot).toContain(`stale="${new Date(NOW + 90 * MIN).toISOString()}"`);
+  });
+
+  it('sends no unit missing from the tracker list or switched off there', () => {
+    const { manager, write } = withClient();
+    manager.setListedUnitsSource(() => [
+      {
+        nodeId: 1,
+        callsign: 'U1',
+        trackerType: 'ground-team',
+        symbolTable: '/',
+        symbolCode: '[',
+        enabled: false,
+      },
+    ]);
+    manager.onNodeUpdate(parkedUnit(1, 5));
+    manager.onNodeUpdate(parkedUnit(9, 5));
+    manager.resendAllNodes();
+    expect(cotFor(write, 1)).toHaveLength(0);
+    expect(cotFor(write, 9)).toHaveLength(0);
+  });
+
+  it('sends every unit, unlisted ones as Cyan team members, when the filter is off', () => {
+    const { manager, write } = withClient();
+    (manager as unknown as { onlyListedUnits: boolean }).onlyListedUnits = false;
+    manager.onNodeUpdate(parkedUnit(9, 5));
+    const [cot] = cotFor(write, 9);
+    expect(cot).toContain('type="a-f-G-U-C"');
+    expect(cot).toContain('<__group name="Cyan" role="Team Member"/>');
+  });
+
+  it('keeps running and sends nothing when the tracker list cannot be read', () => {
+    const { manager, write } = withClient();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    manager.setListedUnitsSource(() => {
+      throw new Error('roster unreadable');
+    });
+    expect(() => {
+      manager.onNodeUpdate(parkedUnit(1, 5));
+    }).not.toThrow();
+    expect(cotFor(write, 1)).toHaveLength(0);
   });
 
   it('rejects a stale time outside 10–1440 whole minutes', () => {

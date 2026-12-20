@@ -5161,7 +5161,9 @@
     "atakUndecodable": "Laadvermogen niet herkend als een TAK-pakket",
     "staleLabel": "Verouderde tijd, minuten ({{min}}–{{max}})",
     "staleHelp": "Hoe lang een eenheid op TAK-kaarten blijft nadat deze voor het laatst is gehoord. Elk pakketje van de eenheid telt, niet alleen een positie. 720 = 12 uur. Een wijziging wordt in één keer doorgevoerd, zonder dat de server opnieuw wordt opgestart.",
-    "staleError": "Verouderde tijd moet een geheel aantal minuten zijn, {{min}}–{{max}}"
+    "staleError": "Verouderde tijd moet een geheel aantal minuten zijn, {{min}}–{{max}}",
+    "onlyListedUnits": "Stuur alleen vermelde eenheden",
+    "onlyListedUnitsHelp": "Stuur alleen de eenheden die op de APRS-trackerlijst staan ​​(en daar ingeschakeld zijn) naar TAK. Andere RF- en MQTT-knooppunten blijven buiten TAK-kaarten. Een eenheid die van de lijst is gehaald, valt af als de oude tijd om is."
   },
   "telemetryPanel": {
     "title": "Telemetrie",
@@ -6044,7 +6046,10 @@
     "recentEmpty": "Er is nog niets verzonden.",
     "rosterSearch": "Gevolgde radio's zoeken",
     "rosterSearchPlaceholder": "Zoeken op roepnaam, team, knooppunt-ID of type",
-    "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”."
+    "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”.",
+    "colTakColor": "TAK-kleur",
+    "colTakRole": "TAK-rol",
+    "takStyleHelp": "Type stelt ook de markering van de eenheid in op TAK-kaarten. TAK-kleur en TAK-rol bepalen daar de teamkleur en rol."
   },
   "inventoryPanel": {
     "title": "Radio-inventaris",
