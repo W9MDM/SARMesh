@@ -290,6 +290,10 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
       port: 0,
       serverName: 'sarmesh-test',
       requireClientCert: false,
+      // A field setup: listed units only, kept on the map for 12 hours.
+      // (The defaults, every node and 10 minutes, are covered elsewhere.)
+      onlyListedUnits: true,
+      staleMinutes: 720,
     } as Parameters<TakServerManager['start']>[0]);
     const server = (manager as unknown as { server: tls.Server }).server;
     port = (server.address() as AddressInfo).port;

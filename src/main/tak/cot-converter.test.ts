@@ -103,10 +103,10 @@ describe('meshNodeToCot', () => {
       return new Date(m![1]).getTime();
     }
 
-    it('defaults to 12 hours after the node was last heard', () => {
-      const heard = NOW - 30 * MIN;
+    it('defaults to 10 minutes after the node was last heard', () => {
+      const heard = NOW - 5 * MIN;
       const cot = meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW })!;
-      expect(staleOf(cot)).toBe(heard + 720 * MIN);
+      expect(staleOf(cot)).toBe(heard + 10 * MIN);
       expect(cot).toContain(`time="${new Date(NOW).toISOString()}"`);
     });
 
@@ -119,9 +119,11 @@ describe('meshNodeToCot', () => {
       expect(staleOf(cot)).toBe(heard + 60 * MIN);
     });
 
-    it('keeps a unit parked for 8 hours on the map with the default window', () => {
+    it('keeps a unit parked for 8 hours on the map with a 12-hour window', () => {
       const heard = NOW - 8 * 60 * MIN;
-      expect(meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW })).not.toBeNull();
+      expect(
+        meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW, staleMs: 720 * MIN }),
+      ).not.toBeNull();
     });
 
     it('returns null once the window since last heard has passed', () => {

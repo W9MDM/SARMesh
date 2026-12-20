@@ -68,8 +68,11 @@ export function isValidTakChatChannelSetting(value: unknown): boolean {
   return value == null || parseTakChatChannel(value) !== null;
 }
 
-/** Default: send only listed units, so public MQTT nodes stay off TAK maps. */
-export const TAK_ONLY_LISTED_UNITS_DEFAULT = true;
+/**
+ * Default: send every node, as SARMesh always has. Turning "Only send listed
+ * units" on keeps public MQTT nodes off TAK maps.
+ */
+export const TAK_ONLY_LISTED_UNITS_DEFAULT = false;
 
 /** The listed-units setting to use: the saved value when set, else the default. */
 export function resolveTakOnlyListedUnits(value: unknown): boolean {
@@ -145,8 +148,11 @@ export interface TakListedUnit {
   role: TakTeamRole;
 }
 
-/** Default stale window: 12 hours, so units parked in staging stay on the map. */
-export const TAK_STALE_MINUTES_DEFAULT = 720;
+/**
+ * Default stale window: 10 minutes, as SARMesh always used. Raise it in the
+ * TAK tab (up to 24 hours) to keep units parked in staging on the map.
+ */
+export const TAK_STALE_MINUTES_DEFAULT = 10;
 export const TAK_STALE_MINUTES_MIN = 10;
 export const TAK_STALE_MINUTES_MAX = 1440;
 

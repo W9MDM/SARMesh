@@ -53,8 +53,8 @@ describe('TakServerPanel', () => {
       serverName: 'sarmesh',
       requireClientCert: true,
       autoStart: false,
-      staleMinutes: 720,
-      onlyListedUnits: true,
+      staleMinutes: 10,
+      onlyListedUnits: false,
       chatDmChannel: null,
       chatGroupChannel: null,
     });
@@ -124,16 +124,16 @@ describe('TakServerPanel', () => {
     ).toBeInTheDocument();
   });
 
-  it('sends only listed units by default and can send every unit instead', async () => {
+  it('sends every unit by default and can send only listed units instead', async () => {
     const user = userEvent.setup();
     render(<TakServerPanel />);
     await act(async () => {});
     const onlyListed = screen.getByRole('checkbox', { name: /only send listed units/i });
-    expect(onlyListed).toBeChecked();
+    expect(onlyListed).not.toBeChecked();
     await user.click(onlyListed);
     await user.click(screen.getByRole('button', { name: /start server/i }));
     expect(window.electronAPI.tak.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ onlyListedUnits: false }),
+      expect.objectContaining({ onlyListedUnits: true }),
     );
   });
 
@@ -142,7 +142,7 @@ describe('TakServerPanel', () => {
     render(<TakServerPanel />);
     await act(async () => {});
     const staleInput = screen.getByRole('spinbutton', { name: /stale time/i });
-    expect(staleInput).toHaveValue(720);
+    expect(staleInput).toHaveValue(10);
     await user.clear(staleInput);
     await user.type(staleInput, '5');
     expect(screen.getByText(/stale time must be a whole number/i)).toBeInTheDocument();
