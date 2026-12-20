@@ -14,8 +14,13 @@
  * same id again updates the feature in place.
  *
  * Failure handling: a failed post is logged, surfaced as the sink's `error`,
- * and the sink is marked unreachable; the track history is kept, so the next
- * successful post redraws the full line. Nothing is retried in the background.
+ * and the sink is marked unreachable unless the marker landed; the track
+ * history is kept, so the next successful post redraws the full line. Nothing
+ * is retried in the background.
+ *
+ * A beacon counts as sent once its marker lands. If CalTopo then rejects the
+ * track line, the count and reachability stand and only the error is shown, so
+ * the card reads "1 sent, Shape ... rejected" rather than "0 sent, unreachable".
  */
 import { EventEmitter } from 'node:events';
 
@@ -190,7 +195,10 @@ export class CaltopoDesktopSink extends EventEmitter {
     return this.settings !== null;
   }
 
-  /** 1 once CalTopo Desktop has accepted a post, 0 before that or after a failure. */
+  /**
+   * 1 once CalTopo Desktop has accepted a post, 0 before that or after a post
+   * it did not accept at all. A rejected track after an accepted marker keeps 1.
+   */
   get clientCount(): number {
     return this.running && this.reachable ? 1 : 0;
   }
@@ -261,20 +269,29 @@ export class CaltopoDesktopSink extends EventEmitter {
 
     const wasReachable = this.reachable;
     const hadError = this.lastError;
+    const hadEmitted = this.emitted;
+    let markerLanded = false;
     try {
       await this.request(settings, 'Marker', marker);
-      await this.request(settings, settings.trackClass, line);
+      // The marker is the position; count the beacon as soon as it lands.
+      markerLanded = true;
       this.emitted += 1;
+      await this.request(settings, settings.trackClass, line);
       this.reachable = true;
       this.lastError = undefined;
     } catch (err) {
       // catch-no-log-ok: re-emitted as 'error', which the bridge logs
       const message = err instanceof Error ? err.message : String(err);
-      this.reachable = false;
+      // A rejected track after an accepted marker still means CalTopo answered.
+      this.reachable = markerLanded;
       this.lastError = message;
       this.emit('error', new Error(`CalTopo Desktop: ${message}`));
     }
-    if (wasReachable !== this.reachable || hadError !== this.lastError) {
+    if (
+      wasReachable !== this.reachable ||
+      hadError !== this.lastError ||
+      hadEmitted !== this.emitted
+    ) {
       this.emit('statusChanged');
     }
   }

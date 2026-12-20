@@ -61,6 +61,11 @@ The sink card shows `1 client` once CalTopo Desktop has accepted a post. If a
 post fails, the card shows the error (for example a wrong map ID, or CalTopo
 Desktop not running) and the next position tries again.
 
+A beacon counts as sent once its marker lands. If CalTopo Desktop takes the
+marker but rejects the track line, the card keeps `1 client`, counts the beacon,
+and shows the track error (for example `Shape TEAM-01-track rejected with HTTP
+400`). The marker is on the map; try the other **Track type** to get the line.
+
 ### 2. Local APRS-IS server — for other APRS software
 
 SARMesh runs a TCP server speaking the APRS-IS protocol on `127.0.0.1:14580`.

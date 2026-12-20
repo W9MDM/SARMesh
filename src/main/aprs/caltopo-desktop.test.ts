@@ -228,6 +228,52 @@ describe('CaltopoDesktopSink', () => {
     expect(changes).toHaveBeenCalledTimes(2);
   });
 
+  it('counts the beacon when the marker lands but the track is rejected', async () => {
+    const urls: string[] = [];
+    const fetch: CaltopoFetch = (url) => {
+      urls.push(url);
+      const status = url.includes('/Shape/') ? 400 : 200;
+      return Promise.resolve({ ok: status === 200, status });
+    };
+    const sink = new CaltopoDesktopSink(fetch);
+    const errors: string[] = [];
+    const changes = vi.fn();
+    sink.on('error', (err: Error) => errors.push(err.message));
+    sink.on('statusChanged', changes);
+    sink.start(SETTINGS);
+
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 });
+    await sink.flush();
+    expect(urls).toHaveLength(2);
+    // "1 sent, Shape rejected", not "0 sent, unreachable".
+    expect(sink.emittedCount).toBe(1);
+    expect(sink.clientCount).toBe(1);
+    expect(sink.error).toBe('Shape TEAM-01-track rejected with HTTP 400');
+    expect(errors).toEqual(['CalTopo Desktop: Shape TEAM-01-track rejected with HTTP 400']);
+    expect(changes).toHaveBeenCalledOnce();
+
+    // A full success counts once per beacon, not once per request.
+    sink.start({ ...SETTINGS, trackClass: 'Track' });
+    sink.send({ callsign: 'TEAM1', latitude: 41.6, longitude: -87.2 });
+    await sink.flush();
+    expect(sink.emittedCount).toBe(2);
+    expect(sink.error).toBeUndefined();
+  });
+
+  it('pushes status when the sent count moves, so the card stays current', async () => {
+    const { fetch } = recordingFetch();
+    const sink = new CaltopoDesktopSink(fetch);
+    const changes = vi.fn();
+    sink.on('statusChanged', changes);
+    sink.start(SETTINGS);
+    for (const latitude of [41.5, 41.6, 41.7]) {
+      sink.send({ callsign: 'TEAM1', latitude, longitude: -87.1 });
+      await sink.flush();
+    }
+    expect(sink.emittedCount).toBe(3);
+    expect(changes).toHaveBeenCalledTimes(3);
+  });
+
   it('reports a connection failure without throwing', async () => {
     const fetch: CaltopoFetch = () => Promise.reject(new Error('connect ECONNREFUSED'));
     const sink = new CaltopoDesktopSink(fetch);
