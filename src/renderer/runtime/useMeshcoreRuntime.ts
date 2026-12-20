@@ -306,6 +306,7 @@ import {
   meshcoreCanSynthesizeTracePath,
   meshcoreDirectRepeaterRelayPubKeys,
   meshcoreIsUsableTraceStoredPath,
+  meshcoreRememberRadioContact,
   meshcoreTraceCancelledForCliPreempt,
   meshcoreTraceDirectRetryEligible,
   planMeshcoreRepeaterTraceRoute,
@@ -1670,7 +1671,12 @@ export function useMeshcoreRuntime() {
         nextNodes.set(node.node_id, node);
         pubKeyMapRef.current.set(node.node_id, contact.publicKey);
         outPathMapRef.current.set(node.node_id, slicedPath);
-        radioContactByNodeRef.current.set(node.node_id, contact);
+        meshcoreRememberRadioContact(
+          node.node_id,
+          contact,
+          radioContactByNodeRef.current,
+          radioContactPathLenByNodeRef.current,
+        );
         const contactPathBytes = slicedPath.length > 0 ? Array.from(slicedPath) : [];
         if (!opts?.deferPathHistory && contactPathBytes.length > 0) {
           const pathHash = computePathHash(contactPathBytes);

@@ -8,6 +8,7 @@ import {
   meshcorePubkeyPathPrefix,
   meshcoreUnpackPathLenByte,
 } from '../../shared/meshcorePathHash';
+import type { MeshCoreContactRaw } from './meshcore/meshcoreHookTypes';
 import { MESHCORE_OUT_PATH_LEN_MAX } from './meshcoreUtils';
 
 export type MeshcoreTracePrimeStrategy = 'none' | 'passive' | 'flood';
@@ -71,6 +72,25 @@ export function meshcoreHashSizeForTraceSeed(
     return meshcorePathHashSizeFromMode(companionPathHashMode);
   }
   return meshcoreHashSizeFromRadioContactPathLen(radioContactPathLen);
+}
+
+/**
+ * Remember a companion contact from getContacts for later route planning, with its `outPathLen`.
+ * Ping skips getContacts when the stored route is usable, so this per-node length is then the only
+ * record of the route's packed hash size. Without it a stored 2 or 3-byte route is traced on 1-byte
+ * flags, which the mesh never answers. A contact with no length keeps the last one seen.
+ */
+export function meshcoreRememberRadioContact(
+  nodeId: number,
+  contact: MeshCoreContactRaw,
+  contactByNode: Map<number, MeshCoreContactRaw>,
+  pathLenByNode: Map<number, number>,
+): void {
+  contactByNode.set(nodeId, contact);
+  const len = contact.outPathLen;
+  if (typeof len === 'number' && Number.isFinite(len)) {
+    pathLenByNode.set(nodeId, len);
+  }
 }
 
 /**
