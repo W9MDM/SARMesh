@@ -1,0 +1,213 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { TakChatResult, TakChatToMesh } from '@/shared/tak-types';
+
+import type { StatusUpdateEvent } from '../lib/transport/types';
+import type { MeshNode } from '../lib/types';
+import {
+  TAK_CHAT_RESULT_TIMEOUT_MS,
+  type TakChatBridgeRuntime,
+  useTakChatBridge,
+} from './useTakChatBridge';
+
+const RF_UNIT = 1111;
+const MQTT_UNIT = 3333;
+
+function node(id: number, extra: Partial<MeshNode>): MeshNode {
+  return {
+    node_id: id,
+    short_name: '',
+    long_name: '',
+    hw_model: '',
+    snr: 0,
+    battery: 0,
+    last_heard: 0,
+    latitude: null,
+    longitude: null,
+    ...extra,
+  };
+}
+
+describe('useTakChatBridge', () => {
+  let chatHandler: ((r: TakChatToMesh) => void) | null;
+  let statusListener: ((e: StatusUpdateEvent) => void) | null;
+  let results: TakChatResult[];
+  let nextTempId: number;
+  let runtime: TakChatBridgeRuntime;
+  const setChatBridge = vi.fn().mockResolvedValue(undefined);
+
+  beforeEach(() => {
+    chatHandler = null;
+    statusListener = null;
+    results = [];
+    nextTempId = 100;
+    setChatBridge.mockClear();
+    window.electronAPI.tak.setChatBridge = setChatBridge;
+    window.electronAPI.tak.onChatToMesh = vi.fn((cb: (r: TakChatToMesh) => void) => {
+      chatHandler = cb;
+      return () => {
+        chatHandler = null;
+      };
+    });
+    window.electronAPI.tak.sendChatResult = vi.fn((r: TakChatResult) => {
+      results.push(r);
+      return Promise.resolve();
+    });
+    runtime = {
+      state: { status: 'configured', connectionType: 'ble', myNodeNum: 0xabc },
+      mqttStatus: 'connected',
+      virtualNodeId: 0xdef,
+      nodes: new Map([
+        [RF_UNIT, node(RF_UNIT, { source: 'rf', heard_via_mqtt_only: false })],
+        [MQTT_UNIT, node(MQTT_UNIT, { source: 'mqtt', heard_via_mqtt_only: true })],
+      ]),
+      sendMessage: vi.fn(() => nextTempId++),
+      onOutboundStatus: vi.fn((l: (e: StatusUpdateEvent) => void) => {
+        statusListener = l;
+        return () => {
+          statusListener = null;
+        };
+      }),
+    };
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const chat = (nodeId: number, text: string): TakChatToMesh => ({
+    requestId: `req-${nodeId}`,
+    nodeId,
+    senderCallsign: 'CP-SMITH',
+    text,
+  });
+
+  it("reports this app's own node numbers to the TAK server", () => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    expect(setChatBridge).toHaveBeenCalledWith([0xabc, 0xdef]);
+  });
+
+  it('sends a chat to an RF unit as a direct message and reports the radio ack', () => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+    });
+    expect(runtime.sendMessage).toHaveBeenCalledWith('CP-SMITH: Hold', 0, RF_UNIT, undefined, {
+      mqttOnly: false,
+    });
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'mqtt', status: 'acked' });
+    });
+    expect(results).toEqual([]);
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'device', status: 'acked' });
+    });
+    expect(results).toEqual([{ requestId: `req-${RF_UNIT}`, ok: true }]);
+  });
+
+  it('sends a chat to an MQTT-only unit over MQTT only, in parts', () => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(MQTT_UNIT, 'word '.repeat(100)));
+    });
+    expect(runtime.sendMessage).toHaveBeenCalledTimes(3);
+    for (const call of vi.mocked(runtime.sendMessage).mock.calls) {
+      expect(call[2]).toBe(MQTT_UNIT);
+      expect(call[4]).toEqual({ mqttOnly: true });
+    }
+    act(() => {
+      for (const tempId of [100, 101, 102]) {
+        statusListener!({ tempId, transport: 'mqtt', status: 'acked' });
+      }
+    });
+    expect(results).toEqual([{ requestId: `req-${MQTT_UNIT}`, ok: true }]);
+  });
+
+  it('reports a failed radio send with its reason', () => {
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+      statusListener!({ tempId: 100, transport: 'device', status: 'failed', error: 'no ack' });
+    });
+    expect(results).toEqual([{ requestId: `req-${RF_UNIT}`, ok: false, error: 'no ack' }]);
+  });
+
+  it('reports without sending when there is no link or the chat is too long', () => {
+    runtime = {
+      ...runtime,
+      state: { status: 'disconnected', connectionType: null, myNodeNum: 0 },
+      mqttStatus: 'disconnected',
+    };
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+      chatHandler!({ ...chat(RF_UNIT, 'x'.repeat(5000)), requestId: 'long' });
+    });
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+    expect(results).toEqual([
+      { requestId: `req-${RF_UNIT}`, ok: false, error: 'the radio and MQTT are both offline' },
+      { requestId: 'long', ok: false, error: 'the message is too long (over 9 parts)' },
+    ]);
+  });
+
+  it('reports a send that throws', () => {
+    runtime.sendMessage = vi.fn(() => {
+      throw new Error('Not connected');
+    });
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+    });
+    expect(results).toEqual([{ requestId: `req-${RF_UNIT}`, ok: false, error: 'Not connected' }]);
+  });
+
+  it('reports no answer after 3 minutes, and ignores a late ack', () => {
+    vi.useFakeTimers();
+    renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+    });
+    act(() => {
+      vi.advanceTimersByTime(TAK_CHAT_RESULT_TIMEOUT_MS);
+    });
+    expect(results).toEqual([
+      {
+        requestId: `req-${RF_UNIT}`,
+        ok: false,
+        error: 'no answer from the radio within 3 minutes',
+      },
+    ]);
+    act(() => {
+      statusListener!({ tempId: 100, transport: 'device', status: 'acked' });
+    });
+    expect(results).toHaveLength(1);
+  });
+
+  it('ignores malformed requests and stops listening on unmount', () => {
+    const { unmount } = renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    act(() => {
+      chatHandler!({ requestId: 'x', nodeId: -1, senderCallsign: 'CP', text: 'hi' });
+    });
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+    unmount();
+    expect(chatHandler).toBeNull();
+    expect(statusListener).toBeNull();
+  });
+});

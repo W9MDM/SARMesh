@@ -99,6 +99,7 @@ const {
     sendText: vi.fn().mockResolvedValue(undefined),
     sendMessage: vi.fn().mockResolvedValue(undefined),
     sendReaction: vi.fn().mockResolvedValue(undefined),
+    onOutboundStatus: vi.fn(() => () => {}),
     traceRoute: vi.fn(),
     traceRouteResults: new Map(),
     ourPosition: null,

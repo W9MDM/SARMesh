@@ -15,8 +15,11 @@ import {
   TAK_STALE_MINUTES_MIN,
   TAK_TEAM_COLOR_DEFAULT,
   TAK_TEAM_ROLE_DEFAULT,
+  type TakChatResult,
+  type TakChatToMesh,
   type TAKClientInfo,
   type TakListedUnit,
+  type TakMeshDirectMessage,
   type TAKServerStatus,
   type TAKSettings,
 } from '../shared/tak-types';
@@ -24,13 +27,47 @@ import { sanitizeLogMessage } from './log-service';
 import { type CertBundle, loadOrGenerateCerts, regenerateCerts } from './tak/certificate-manager';
 import { meshNodeToCot } from './tak/cot-converter';
 import { generateDataPackage } from './tak/data-package';
+import {
+  ALL_CHAT_ROOMS,
+  buildGeoChat,
+  type GeoChatIn,
+  parseGeoChat,
+  parseSelfReport,
+  takeCotEvents,
+} from './tak/geochat';
 
 interface ConnectedClient {
   socket: tls.TLSSocket;
   info: TAKClientInfo;
   buffer: string;
   idleTimer: ReturnType<typeof setTimeout> | null;
+  /** The TAK user's own uid and callsign, once the client has reported them. */
+  uid?: string;
+  callsign?: string;
 }
+
+/** A TAK chat handed to the app window, waiting for its send result. */
+interface PendingTakChat {
+  nodeId: number;
+  senderUid: string;
+  senderCallsign: string;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+/** A TAK user a unit's reply goes back to. */
+interface TakChatPeer {
+  uid: string;
+  callsign: string;
+}
+
+/** TAK uid of a unit, as sent in its position and Contacts events. */
+const MESH_UID_RE = /^MESH-(\d{1,10})$/;
+/** How long a chat waits for its send result before it is forgotten. */
+const TAK_CHAT_PENDING_MS = 10 * 60_000;
+/** A direct message older than this when saved (history, a late sync) is not sent to TAK. */
+export const TAK_REPLY_MAX_AGE_MS = 10 * 60_000;
+/** Start of the text of a status chat SARMesh sends to a TAK user. */
+export const TAK_CHAT_STATUS_PREFIX = '[SARMesh] ';
 
 const NODE_CACHE_MAX_SIZE = 2000;
 /** Local ATAK/iTAK connections; cap prevents unbounded TLS client growth. */
@@ -77,6 +114,13 @@ export class TakServerManager extends EventEmitter {
   private resendTimer: ReturnType<typeof setInterval> | null = null;
   private onlyListedUnits = resolveTakOnlyListedUnits(undefined);
   private listedUnitsSource: () => readonly AprsTrackedClient[] = () => [];
+  /** True once the app window has said it can send TAK chats over Meshtastic. */
+  private chatBridgeReady = false;
+  /** This app's own Meshtastic node numbers (radio and MQTT); replies are addressed to one. */
+  private selfNodeIds = new Set<number>();
+  private pendingChats = new Map<string, PendingTakChat>();
+  /** For each unit, the TAK user who last sent it a chat. */
+  private lastChatPeer = new Map<number, TakChatPeer>();
 
   private get staleMs(): number {
     return this.staleMinutes * MS_PER_MINUTE;
@@ -163,6 +207,9 @@ export class TakServerManager extends EventEmitter {
       }
       this.clients.delete(id);
     }
+
+    for (const pending of this.pendingChats.values()) clearTimeout(pending.timer);
+    this.pendingChats.clear();
 
     this.server.close();
     this.server = null;
@@ -462,21 +509,9 @@ export class TakServerManager extends EventEmitter {
     socket.on('data', (chunk: Buffer) => {
       this.resetClientIdleTimer(id, client);
       client.buffer += chunk.toString('utf-8');
-      // Discard fully-received CoT events (Phase 5: bidirectional processing),
-      // but answer keepalive pings first: ATAK/WinTAK drop and reconnect when
-      // their t-x-c-t pings go unanswered.
-      const endIdx = client.buffer.lastIndexOf('</event>');
-      if (endIdx >= 0) {
-        const pings = countTakPings(client.buffer.slice(0, endIdx));
-        for (let i = 0; i < pings; i++) {
-          try {
-            socket.write(buildTakPong());
-          } catch {
-            // catch-no-log-ok: socket may close mid-reply; 'close' cleans up
-          }
-        }
-        client.buffer = client.buffer.slice(endIdx + 8);
-      }
+      const { events, rest } = takeCotEvents(client.buffer);
+      client.buffer = rest;
+      for (const event of events) this.handleClientEvent(client, event);
       // Cap buffer to prevent unbounded growth from malformed data
       if (client.buffer.length > 64 * 1024) {
         client.buffer = '';
@@ -495,5 +530,173 @@ export class TakServerManager extends EventEmitter {
     socket.on('error', () => {
       console.warn(`[TakServer] Client socket error ${sanitizeLogMessage(id)}: socket error`);
     });
+  }
+
+  /**
+   * One complete CoT event from a TAK client. Keepalive pings are answered
+   * (ATAK/WinTAK drop and reconnect when their t-x-c-t pings go unanswered),
+   * the client's own position report tells us its uid and callsign, and a
+   * GeoChat to a listed unit is sent to that unit over Meshtastic. Anything
+   * else is ignored.
+   */
+  private handleClientEvent(client: ConnectedClient, event: string): void {
+    if (countTakPings(event) > 0) {
+      try {
+        client.socket.write(buildTakPong());
+      } catch {
+        // catch-no-log-ok: socket may close mid-reply; 'close' cleans up
+      }
+      return;
+    }
+    const self = parseSelfReport(event);
+    if (self) {
+      client.uid = self.uid;
+      client.callsign = self.callsign;
+      return;
+    }
+    const chat = parseGeoChat(event);
+    if (chat) this.handleChatFromTak(client, chat);
+  }
+
+  /**
+   * A chat from a TAK user. Only a one-to-one chat to a unit that is on the
+   * tracker list and switched on there goes to the mesh; room and group chats
+   * never do. When it cannot be sent, the sender gets a chat back from the
+   * unit saying why.
+   */
+  private handleChatFromTak(client: ConnectedClient, chat: GeoChatIn): void {
+    client.uid ??= chat.senderUid;
+    client.callsign ??= chat.senderCallsign;
+    const match = MESH_UID_RE.exec(chat.recipientUid);
+    if (!match) return;
+    const nodeId = Number(match[1]);
+    const peer: TakChatPeer = { uid: chat.senderUid, callsign: chat.senderCallsign };
+
+    const unit = this.listedUnitsById().get(nodeId);
+    if (!unit?.enabled) {
+      console.debug(`[TakServer] Chat to unlisted node ${nodeId} not sent`);
+      this.sendChatFromUnit(nodeId, 'Not sent: this unit is not on the tracker list', peer);
+      return;
+    }
+    this.lastChatPeer.delete(nodeId);
+    this.lastChatPeer.set(nodeId, peer);
+    if (this.lastChatPeer.size > NODE_CACHE_MAX_SIZE) {
+      const oldest = this.lastChatPeer.keys().next().value;
+      if (oldest !== undefined) this.lastChatPeer.delete(oldest);
+    }
+
+    if (!this.chatBridgeReady || this.listenerCount('chat-to-mesh') === 0) {
+      this.sendChatFromUnit(nodeId, 'Not sent: the SARMesh window is not ready', peer);
+      return;
+    }
+    const requestId = randomUUID();
+    const timer = setTimeout(() => {
+      this.pendingChats.delete(requestId);
+    }, TAK_CHAT_PENDING_MS);
+    timer.unref?.();
+    this.pendingChats.set(requestId, {
+      nodeId,
+      senderUid: peer.uid,
+      senderCallsign: peer.callsign,
+      timer,
+    });
+    const request: TakChatToMesh = {
+      requestId,
+      nodeId,
+      senderCallsign: chat.senderCallsign,
+      text: chat.text,
+    };
+    console.debug(`[TakServer] Chat to node ${nodeId} handed to the window (${requestId})`);
+    this.emit('chat-to-mesh', request);
+  }
+
+  /**
+   * The app window says it can send TAK chats, and which node numbers are
+   * this app's own, so a direct message to one of them counts as a reply.
+   */
+  setChatBridge(selfNodeIds: readonly number[]): void {
+    this.chatBridgeReady = true;
+    this.selfNodeIds = new Set(selfNodeIds.filter((n) => Number.isInteger(n) && n > 0));
+  }
+
+  /**
+   * How a chat handed to the window ended. A failure is told to the TAK user
+   * who sent it, as a chat from the unit; a delivered chat shows only in
+   * SARMesh's own chat.
+   */
+  onChatResult(result: TakChatResult): void {
+    const pending = this.pendingChats.get(result.requestId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.pendingChats.delete(result.requestId);
+    if (result.ok) return;
+    const reason = result.error?.trim() || 'send failed';
+    console.debug(
+      `[TakServer] Chat to node ${pending.nodeId} failed: ${sanitizeLogMessage(reason)}`,
+    );
+    this.sendChatFromUnit(pending.nodeId, `Not sent: ${reason}`, {
+      uid: pending.senderUid,
+      callsign: pending.senderCallsign,
+    });
+  }
+
+  /**
+   * A Meshtastic text message the app just saved. A direct message to this
+   * app's own node, from a unit on the tracker list, sent in the last
+   * TAK_REPLY_MAX_AGE_MS, goes to TAK as a chat from that unit: to the TAK
+   * user who last sent the unit a chat, or to every connected TAK user when
+   * no one has.
+   */
+  onMeshDirectMessage(msg: TakMeshDirectMessage, now: number = Date.now()): void {
+    if (!this.selfNodeIds.has(msg.to)) return;
+    if (this.selfNodeIds.has(msg.senderId)) return;
+    if (!msg.text.trim()) return;
+    if (now - msg.timestamp > TAK_REPLY_MAX_AGE_MS) return;
+    if (!this.listedUnitsById().get(msg.senderId)?.enabled) return;
+    this.deliverChatFromUnit(msg.senderId, msg.text, this.lastChatPeer.get(msg.senderId));
+  }
+
+  /** A status chat from SARMesh, shown in the TAK user's chat with the unit. */
+  private sendChatFromUnit(nodeId: number, text: string, to: TakChatPeer): void {
+    this.deliverChatFromUnit(nodeId, `${TAK_CHAT_STATUS_PREFIX}${text}`, to);
+  }
+
+  /**
+   * Sends a chat from a unit to TAK. With `to`, it goes only to the clients
+   * that user is connected on; if that user is not connected (or with no
+   * `to`), it goes to every connected client, addressed to each client's own
+   * user when known, else to All Chat Rooms.
+   */
+  private deliverChatFromUnit(nodeId: number, text: string, to?: TakChatPeer): void {
+    if (this.clients.size === 0) return;
+    const unit = this.listedUnitsById().get(nodeId);
+    const senderUid = `MESH-${nodeId}`;
+    const senderCallsign = unit?.callsign || String(nodeId);
+    let targets = [...this.clients.values()].filter((c) => to && c.uid === to.uid);
+    if (targets.length === 0) targets = [...this.clients.values()];
+    const now = Date.now();
+    for (const client of targets) {
+      const recipient: TakChatPeer =
+        client.uid && client.callsign
+          ? { uid: client.uid, callsign: client.callsign }
+          : { uid: ALL_CHAT_ROOMS, callsign: ALL_CHAT_ROOMS };
+      const event = buildGeoChat({
+        senderUid,
+        senderCallsign,
+        recipientUid: recipient.uid,
+        recipientCallsign: recipient.callsign,
+        text,
+        messageId: randomUUID(),
+        now,
+      });
+      try {
+        client.socket.write(event);
+      } catch (err) {
+        console.warn(
+          `[TakServer] Failed to send chat to client ${client.info.id}:`,
+          sanitizeLogMessage(String(err)),
+        );
+      }
+    }
   }
 }

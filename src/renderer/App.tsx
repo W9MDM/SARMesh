@@ -148,6 +148,7 @@ import { SARMeshDeepLinkHost } from './hooks/useSARMeshDeepLink';
 import { useSendMessage } from './hooks/useSendMessage';
 import { useSerialServiceListeners } from './hooks/useSerialServiceListeners';
 import { useSpellcheckReplaceSync } from './hooks/useSpellcheckReplaceSync';
+import { useTakChatBridge } from './hooks/useTakChatBridge';
 import { useTakServer } from './hooks/useTakServer';
 import { ChatPanel, ConnectionPanel, LogPanel, NodeListPanel } from './lazyAppPanels';
 import { ContactGroupsModal, NodeDetailModal, ReticulumPeerDetailModal } from './lazyModals';
@@ -584,6 +585,8 @@ function AppContent() {
 
   const runtimes = useAllRuntimes();
   const meshtasticRuntime = runtimes.meshtastic;
+  // TAK users' chats to listed units go out over Meshtastic; replies come back.
+  useTakChatBridge(meshtasticRuntime);
   const meshcoreRuntime = runtimes.meshcore;
   const reticulumRuntime = runtimes.reticulum;
   const [activeTab, setActiveTab] = useState(0);

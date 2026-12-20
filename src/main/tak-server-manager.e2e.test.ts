@@ -38,6 +38,8 @@ vi.mock('./log-service', async () => {
 });
 
 import type { AprsTrackedClient } from '../shared/aprs-types';
+import type { TakChatToMesh } from '../shared/tak-types';
+import { offerMessageToTak } from './tak/tak-chat-feed';
 import { offerNodeToTak } from './tak/tak-node-feed';
 import { TakServerManager } from './tak-server-manager';
 
@@ -493,5 +495,340 @@ describe('TAK feed end to end (real TLS client, exact bytes)', () => {
     });
     // Every event must start exactly at its XML declaration.
     for (const e of splitEvents(client.bytes)) expect(e.startsWith('<?xml')).toBe(true);
+  });
+});
+
+/**
+ * WinTAK/ATAK chat over the same real TLS link. A TAK user's one-to-one chat
+ * to a listed unit is handed to the app window (the 'chat-to-mesh' event
+ * index.ts forwards) to go out over Meshtastic; a failed send comes back to
+ * that user as a chat from the unit; and a unit's direct-message reply, saved
+ * through db:saveMessage, reaches the user as a chat from the unit. Chats are
+ * built as ATAK-CIV GeoChatService builds them.
+ */
+describe('TAK chat end to end (real TLS client, exact bytes)', () => {
+  /** This app's own node number (the command post radio). */
+  const SELF = 0x0abc1234;
+  const WINTAK_UID = 'S-1-5-21-0000000001-CP';
+  const WINTAK2_UID = 'ANDROID-00000000000002';
+
+  let manager: TakServerManager;
+  let port: number;
+  const clients: Client[] = [];
+  const requests: TakChatToMesh[] = [];
+
+  /** A one-to-one chat as ATAK sends it (GeoChatService). */
+  function geoChat(from: { uid: string; callsign: string }, toUid: string, text: string): string {
+    const now = new Date().toISOString();
+    const id = `msg-${Math.random().toString(36).slice(2)}`;
+    const esc = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const room = toUid === 'All Chat Rooms';
+    return (
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<event version="2.0" uid="GeoChat.${from.uid}.${toUid}.${id}" type="b-t-f"` +
+      ` time="${now}" start="${now}" stale="${now}" how="h-g-i-g-o">` +
+      `<point lat="41.5" lon="-87.1" hae="9999999.0" ce="9999999.0" le="9999999.0"/>` +
+      `<detail><__chat parent="RootContactGroup" groupOwner="false" messageId="${id}"` +
+      ` chatroom="${toUid}" id="${toUid}" senderCallsign="${esc(from.callsign)}">` +
+      `<chatgrp uid0="${from.uid}" uid1="${toUid}" id="${toUid}"/></__chat>` +
+      `<link uid="${from.uid}" type="a-f-G-U-C" relation="p-p"/>` +
+      `<remarks source="BAO.F.ATAK.${from.uid}"${room ? '' : ` to="${toUid}"`} time="${now}">` +
+      `${esc(text)}</remarks><__serverdestination destinations="0.0.0.0:4242:tcp:${from.uid}"/>` +
+      `</detail></event>`
+    );
+  }
+
+  /** A TAK client's own position report (its uid and callsign). */
+  function selfReport(uid: string, callsign: string): string {
+    const now = new Date().toISOString();
+    return (
+      `<?xml version="1.0" encoding="UTF-8"?>` +
+      `<event version="2.0" uid="${uid}" type="a-f-G-U-C" time="${now}" start="${now}"` +
+      ` stale="${now}" how="h-e"><point lat="41.5" lon="-87.1" hae="0" ce="9999999" le="9999999"/>` +
+      `<detail><contact callsign="${callsign}" endpoint="*:-1:stcp"/>` +
+      `<__group name="Cyan" role="HQ"/></detail></event>`
+    );
+  }
+
+  interface ParsedChat {
+    raw: string;
+    uid: string;
+    senderUid: string;
+    recipientUid: string;
+    senderCallsign: string;
+    chatId: string;
+    remarksTo: string | null;
+    text: string;
+    stale: number;
+    time: number;
+  }
+
+  function parseChat(raw: string): ParsedChat {
+    const doc = xml.parseFromString(raw, 'application/xml');
+    const error = doc.getElementsByTagName('parsererror')[0];
+    if (error) throw new Error(`malformed chat: ${error.textContent ?? ''}\n${raw}`);
+    const event = doc.documentElement;
+    const chat = event.getElementsByTagName('__chat')[0];
+    const grp = event.getElementsByTagName('chatgrp')[0];
+    const remarks = event.getElementsByTagName('remarks')[0];
+    return {
+      raw,
+      uid: event.getAttribute('uid') ?? '',
+      senderUid: grp.getAttribute('uid0') ?? '',
+      recipientUid: grp.getAttribute('uid1') ?? '',
+      senderCallsign: chat.getAttribute('senderCallsign') ?? '',
+      chatId: chat.getAttribute('id') ?? '',
+      remarksTo: remarks.getAttribute('to'),
+      text: remarks.textContent ?? '',
+      time: Date.parse(event.getAttribute('time') ?? ''),
+      stale: Date.parse(event.getAttribute('stale') ?? ''),
+    };
+  }
+
+  function chats(client: Client): ParsedChat[] {
+    return splitEvents(client.bytes)
+      .filter((e) => e.includes('type="b-t-f"'))
+      .map(parseChat);
+  }
+
+  async function connect(uid?: string, callsign?: string): Promise<Client> {
+    const c = await new Client(port).connected();
+    clients.push(c);
+    await until(() => {
+      expect(manager.getStatus().clientCount).toBe(clients.length);
+    });
+    if (uid && callsign) c.socket.write(selfReport(uid, callsign));
+    return c;
+  }
+
+  /** Waits for nothing more to arrive. */
+  const settle = () => new Promise((r) => setTimeout(r, 200));
+
+  beforeAll(async () => {
+    // The feed tests above remove the settings folder when they finish.
+    fs.mkdirSync(userData, { recursive: true });
+    manager = new TakServerManager();
+    manager.setListedUnitsSource(() => ROSTER);
+    manager.on('chat-to-mesh', (r: TakChatToMesh) => requests.push(r));
+    manager.setChatBridge([SELF]);
+    await manager.start({
+      port: 0,
+      serverName: 'sarmesh-chat-test',
+      requireClientCert: false,
+    } as Parameters<TakServerManager['start']>[0]);
+    const server = (manager as unknown as { server: tls.Server }).server;
+    port = (server.address() as AddressInfo).port;
+  }, 60_000);
+
+  afterEach(async () => {
+    requests.length = 0;
+    while (clients.length) await clients.pop()!.close();
+    await until(() => {
+      expect(manager.getStatus().clientCount).toBe(0);
+    });
+  });
+
+  afterAll(() => {
+    manager.stop();
+    fs.rmSync(userData, { recursive: true, force: true });
+  });
+
+  const CP = { uid: WINTAK_UID, callsign: 'CP-SMITH' };
+
+  it('hands a chat to a listed unit to the window, once, with sender and text', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, `MESH-${TEAM1}`, 'Move to grid 4 & hold <here>'));
+    await until(() => {
+      expect(requests).toHaveLength(1);
+    });
+    await settle();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      nodeId: TEAM1,
+      senderCallsign: 'CP-SMITH',
+      text: 'Move to grid 4 & hold <here>',
+    });
+    // A delivered chat is silent in TAK.
+    manager.onChatResult({ requestId: requests[0].requestId, ok: true });
+    await settle();
+    expect(chats(client)).toHaveLength(0);
+  });
+
+  it('tells the TAK user, as a chat from the unit, when the send fails', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, `MESH-${TEAM2}`, 'Status?'));
+    await until(() => {
+      expect(requests).toHaveLength(1);
+    });
+    manager.onChatResult({
+      requestId: requests[0].requestId,
+      ok: false,
+      error: 'the radio and MQTT are both offline',
+    });
+    await until(() => {
+      expect(chats(client)).toHaveLength(1);
+    });
+    const c = chats(client)[0];
+    expect(c.raw.startsWith('<?xml')).toBe(true);
+    expect(c.senderUid).toBe(`MESH-${TEAM2}`);
+    expect(c.senderCallsign).toBe('TEAM2');
+    expect(c.recipientUid).toBe(WINTAK_UID);
+    expect(c.remarksTo).toBe(WINTAK_UID);
+    expect(c.text).toBe('[SARMesh] Not sent: the radio and MQTT are both offline');
+    expect(c.stale).toBeGreaterThan(c.time);
+    // A second result for the same chat changes nothing.
+    manager.onChatResult({ requestId: requests[0].requestId, ok: false, error: 'again' });
+    await settle();
+    expect(chats(client)).toHaveLength(1);
+  });
+
+  it('never sends a chat to an unlisted or switched-off unit, and says so', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, `MESH-${PUBLIC_MQTT}`, 'hello'));
+    client.socket.write(geoChat(CP, `MESH-${OFF_UNIT}`, 'hello'));
+    await until(() => {
+      expect(chats(client)).toHaveLength(2);
+    });
+    await settle();
+    expect(requests).toHaveLength(0);
+    for (const c of chats(client)) {
+      expect(c.text).toBe('[SARMesh] Not sent: this unit is not on the tracker list');
+      expect(c.recipientUid).toBe(WINTAK_UID);
+    }
+    expect(chats(client).map((c) => c.senderUid)).toEqual([
+      `MESH-${PUBLIC_MQTT}`,
+      `MESH-${OFF_UNIT}`,
+    ]);
+  });
+
+  it('keeps All Chat Rooms and chats to other TAK users off the mesh', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write(geoChat(CP, 'All Chat Rooms', 'everyone check in'));
+    client.socket.write(geoChat(CP, WINTAK2_UID, 'hi'));
+    client.socket.write(WINTAK_PING);
+    await until(() => {
+      expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
+    });
+    await settle();
+    expect(requests).toHaveLength(0);
+    expect(chats(client)).toHaveLength(0);
+  });
+
+  it('says so when the SARMesh window cannot take the chat', async () => {
+    const listeners = manager.listeners('chat-to-mesh');
+    manager.removeAllListeners('chat-to-mesh');
+    try {
+      const client = await connect(CP.uid, CP.callsign);
+      client.socket.write(geoChat(CP, `MESH-${TEAM1}`, 'anyone?'));
+      await until(() => {
+        expect(chats(client)).toHaveLength(1);
+      });
+      expect(chats(client)[0].text).toBe('[SARMesh] Not sent: the SARMesh window is not ready');
+    } finally {
+      for (const l of listeners) manager.on('chat-to-mesh', l as (r: TakChatToMesh) => void);
+    }
+  });
+
+  it("sends a unit's reply to the TAK user who wrote to it, and no one else", async () => {
+    const cp = await connect(CP.uid, CP.callsign);
+    const other = await connect(WINTAK2_UID, 'BASE2');
+    cp.socket.write(geoChat(CP, `MESH-${TEAM1}`, 'Report'));
+    await until(() => {
+      expect(requests).toHaveLength(1);
+    });
+    const now = Date.now();
+    const reply = {
+      sender_id: TEAM1,
+      to: SELF,
+      payload: 'At staging, 4 PAX <ok> & "fine"',
+      timestamp: now,
+    };
+    offerMessageToTak(manager, reply, 1);
+    // The same message saved again (heard over RF and MQTT) is not resent.
+    offerMessageToTak(manager, reply, 0);
+    await until(() => {
+      expect(chats(cp)).toHaveLength(1);
+    });
+    await settle();
+    expect(chats(cp)).toHaveLength(1);
+    expect(chats(other)).toHaveLength(0);
+    const c = chats(cp)[0];
+    expect(c.senderUid).toBe(`MESH-${TEAM1}`);
+    expect(c.senderCallsign).toBe('TEAM1');
+    expect(c.recipientUid).toBe(WINTAK_UID);
+    expect(c.chatId).toBe(WINTAK_UID);
+    expect(c.text).toBe('At staging, 4 PAX <ok> & "fine"');
+  });
+
+  it('sends a reply nobody asked for to every connected TAK user', async () => {
+    const known = await connect(WINTAK2_UID, 'BASE2');
+    const unknown = await connect();
+    offerMessageToTak(
+      manager,
+      { sender_id: MQTT1, to: SELF, payload: 'E247 needs fuel', timestamp: Date.now() },
+      1,
+    );
+    await until(() => {
+      expect(chats(known)).toHaveLength(1);
+      expect(chats(unknown)).toHaveLength(1);
+    });
+    expect(chats(known)[0].recipientUid).toBe(WINTAK2_UID);
+    expect(chats(known)[0].senderCallsign).toBe('E247');
+    // A client that has not said who it is gets it in All Chat Rooms.
+    expect(chats(unknown)[0].recipientUid).toBe('All Chat Rooms');
+    expect(chats(unknown)[0].remarksTo).toBeNull();
+  });
+
+  it('sends no chat for messages that are not fresh direct replies from a listed unit', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    const now = Date.now();
+    const base = { sender_id: TEAM1, to: SELF, payload: 'x', timestamp: now };
+    offerMessageToTak(manager, { ...base, to: undefined }, 1); // channel message
+    offerMessageToTak(manager, { ...base, to: 0xffffffff }, 1); // broadcast
+    offerMessageToTak(manager, { ...base, to: 0x0dead001 }, 1); // to another node
+    offerMessageToTak(manager, { ...base, sender_id: PUBLIC_MQTT }, 1); // unlisted
+    offerMessageToTak(manager, { ...base, sender_id: OFF_UNIT }, 1); // switched off
+    offerMessageToTak(manager, { ...base, viaStoreForward: true }, 1); // history
+    offerMessageToTak(manager, { ...base, timestamp: now - 11 * MIN }, 1); // old
+    offerMessageToTak(manager, { ...base, emoji: 0x1f44d }, 1); // reaction
+    offerMessageToTak(manager, { ...base, sender_id: SELF }, 1); // our own send
+    client.socket.write(WINTAK_PING);
+    await until(() => {
+      expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
+    });
+    await settle();
+    expect(chats(client)).toHaveLength(0);
+  });
+
+  it('reads chats split across reads or packed together, and keeps answering pings', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    const one = geoChat(CP, `MESH-${TEAM1}`, 'part one');
+    const two = geoChat(CP, `MESH-${TEAM2}`, 'part two');
+    const cut = Math.floor(one.length / 2);
+    client.socket.write(one.slice(0, cut));
+    await settle();
+    client.socket.write(one.slice(cut) + WINTAK_PING + two);
+    await until(() => {
+      expect(requests).toHaveLength(2);
+      expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
+    });
+    expect(requests.map((r) => [r.nodeId, r.text])).toEqual([
+      [TEAM1, 'part one'],
+      [TEAM2, 'part two'],
+    ]);
+  });
+
+  it('drops a malformed event without dropping the connection', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    client.socket.write('<event type="b-t-f"><detail><remarks>no sender</remarks></event>');
+    client.socket.write('<<<garbage>>></event>');
+    client.socket.write(WINTAK_PING);
+    await until(() => {
+      expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
+    });
+    await settle();
+    expect(requests).toHaveLength(0);
+    expect(manager.getStatus().clientCount).toBe(1);
   });
 });

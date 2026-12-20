@@ -40,6 +40,8 @@ describe('tak-handlers', () => {
         'tak:generateDataPackage',
         'tak:regenerateCertificates',
         'tak:pushNodeUpdate',
+        'tak:setChatBridge',
+        'tak:chatResult',
       ]),
     );
 
@@ -50,5 +52,40 @@ describe('tak-handlers', () => {
     stopHandler(event);
     expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:stop');
     expect(stop).toHaveBeenCalled();
+  });
+
+  it('passes chat results and the chat bridge to the TAK server, validated', async () => {
+    const { ipcMain } = await import('electron');
+    const handle = vi.mocked(ipcMain.handle);
+    const onChatResult = vi.fn();
+    const setChatBridge = vi.fn();
+    const manager = { onChatResult, setChatBridge };
+    registerTakIpcHandlers({
+      idleTakStatus: { status: 'disconnected' } as never,
+      ensureTakServerManager: vi.fn().mockResolvedValue(manager),
+      getTakServerManager: () => manager as never,
+      validateTakSettings: vi.fn(),
+    });
+    const handler = (channel: string) =>
+      handle.mock.calls.find((c) => c[0] === channel)?.[1] as (
+        event: unknown,
+        arg: unknown,
+      ) => unknown;
+    const event = {};
+
+    await handler('tak:setChatBridge')(event, [0x1234, 0, -5, 'x', 0xffffffff]);
+    expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:setChatBridge');
+    expect(setChatBridge).toHaveBeenCalledWith([0x1234]);
+    await expect(handler('tak:setChatBridge')(event, 'nope')).rejects.toThrow();
+
+    handler('tak:chatResult')(event, { requestId: 'r1', ok: false, error: 'x'.repeat(500) });
+    expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:chatResult');
+    expect(onChatResult).toHaveBeenCalledWith({
+      requestId: 'r1',
+      ok: false,
+      error: 'x'.repeat(200),
+    });
+    expect(() => handler('tak:chatResult')(event, { requestId: 5, ok: true })).toThrow();
+    expect(() => handler('tak:chatResult')(event, null)).toThrow();
   });
 });
