@@ -49,6 +49,9 @@ Set it up on the APRS tab, in the **CalTopo Desktop output** card:
 | Port                    | the port in that map's URL, `8080` unless you changed it |
 | Track type              | `Shape` (default); try `Track` if lines do not draw      |
 
+The port is saved when you leave the field. A port outside 1 to 65535, or an
+empty field, puts the saved port back and saves nothing.
+
 Settings apply the next time you start the bridge. Callsigns `TEAM1` and
 `TEAM-01` share one marker and track (`TEAM-01`), and teams are coloured by
 number: TEAM-01 red, TEAM-02 blue, and so on. Other callsigns draw green.

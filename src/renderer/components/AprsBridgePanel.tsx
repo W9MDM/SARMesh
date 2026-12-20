@@ -10,6 +10,7 @@ import type {
 import { CALTOPO_TRACK_CLASSES } from '@/shared/aprs-types';
 import { sortByNodeLabel } from '@/shared/nodeListSort';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
+import { parseTcpPortFromString, TCP_PORT_MAX, TCP_PORT_MIN } from '@/shared/tcpPort';
 import { getTrackerType, TRACKER_TYPES, type TrackerTypeId } from '@/shared/tracker-types';
 
 import { useAprsBridge } from '../hooks/useAprsBridge';
@@ -53,6 +54,8 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
   const [pendingNode, setPendingNode] = useState('');
   const [testLat, setTestLat] = useState('41.5934');
   const [testLon, setTestLon] = useState('-87.3464');
+  /** CalTopo port text while it is being typed; null shows the saved port. */
+  const [caltopoPortText, setCaltopoPortText] = useState<string | null>(null);
 
   // The form edits a local draft so a half-typed port never reaches the bridge.
   const form = draft ?? settings;
@@ -478,11 +481,21 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               id={`${ids}-ct-port`}
               className={FIELD}
               type="number"
-              value={form.caltopo.port}
+              min={TCP_PORT_MIN}
+              max={TCP_PORT_MAX}
+              value={caltopoPortText ?? String(form.caltopo.port)}
               onChange={(e) => {
-                editCaltopo({ port: Number.parseInt(e.target.value, 10) || 8080 });
+                // Keep the raw text so a cleared field stays empty while retyped.
+                setCaltopoPortText(e.target.value);
               }}
-              onBlur={() => void commit()}
+              onBlur={() => {
+                const text = caltopoPortText;
+                setCaltopoPortText(null);
+                if (text === null) return;
+                // Out of range or empty reverts to the saved port; nothing is saved.
+                const port = parseTcpPortFromString(text.trim(), form.caltopo.port);
+                if (port !== form.caltopo.port) void commitCaltopo({ port });
+              }}
             />
           </div>
           <div>

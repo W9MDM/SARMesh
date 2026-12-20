@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
@@ -78,6 +78,49 @@ describe('AprsBridgePanel CalTopo Desktop output', () => {
         caltopo: expect.objectContaining({ trackClass: 'Track' }) as unknown,
       }),
     );
+  });
+
+  function caltopoPortField(): HTMLInputElement {
+    const section = screen
+      .getByRole('heading', { name: 'CalTopo Desktop output' })
+      .closest('section');
+    if (!section) throw new Error('CalTopo section not found');
+    return within(section).getByRole('spinbutton', { name: 'Port' });
+  }
+
+  it('lets the port be cleared and retyped, saving it on blur', async () => {
+    render(<AprsBridgePanel />);
+    const port = caltopoPortField();
+    expect(port).toHaveValue(8080);
+
+    // Clearing used to snap straight back to 8080, so "8090" became "80808090".
+    fireEvent.change(port, { target: { value: '' } });
+    expect(port).toHaveValue(null);
+    fireEvent.change(port, { target: { value: '8090' } });
+    expect(port).toHaveValue(8090);
+    expect(saveSettings).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.blur(port);
+      await Promise.resolve();
+    });
+    expect(saveSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        caltopo: expect.objectContaining({ port: 8090 }) as unknown,
+      }),
+    );
+  });
+
+  it.each(['', '0', '70000'])('reverts an invalid port %j on blur without saving', async (text) => {
+    render(<AprsBridgePanel />);
+    const port = caltopoPortField();
+    fireEvent.change(port, { target: { value: text } });
+    await act(async () => {
+      fireEvent.blur(port);
+      await Promise.resolve();
+    });
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(port).toHaveValue(8080);
   });
 
   it('has no axe violations', async () => {
