@@ -12,6 +12,7 @@ import {
   planPrecommitTests,
   runPrecommitTests,
   shouldForceFullSuite,
+  vitestEnvFromHookEnv,
 } from './precommit-tests.mjs';
 
 describe('precommit-tests force-full', () => {
@@ -196,5 +197,38 @@ describe('precommit-tests shouldForceFullSuite', () => {
   it('is true when any force-full path is present', () => {
     expect(shouldForceFullSuite(['src/main/index.ts', 'vitest.config.mts'])).toBe(true);
     expect(shouldForceFullSuite(['src/main/index.ts'])).toBe(false);
+  });
+});
+
+describe('precommit-tests hook git environment', () => {
+  // From a linked worktree git exports absolute GIT_DIR / GIT_INDEX_FILE to the
+  // hook; a test's `git init` in a temp dir then rewrote the shared repo config.
+  const hookEnv = {
+    PATH: '/usr/bin',
+    GIT_DIR: 'C:/repo/.git/worktrees/wt',
+    GIT_INDEX_FILE: 'C:/repo/.git/worktrees/wt/index',
+    GIT_WORK_TREE: 'C:/wt',
+    GIT_COMMON_DIR: 'C:/repo/.git',
+    GIT_OBJECT_DIRECTORY: 'C:/repo/.git/objects',
+    GIT_ALTERNATE_OBJECT_DIRECTORIES: 'C:/other/objects',
+    GIT_NAMESPACE: 'ns',
+    GIT_PREFIX: '',
+    GIT_AUTHOR_NAME: 'Someone',
+    GIT_EDITOR: ':',
+  };
+
+  it('drops the variables that pin a repository and keeps the rest', () => {
+    const env = vitestEnvFromHookEnv(hookEnv);
+    expect(env).toEqual({ PATH: '/usr/bin', GIT_AUTHOR_NAME: 'Someone', GIT_EDITOR: ':' });
+    expect(hookEnv.GIT_DIR).toBe('C:/repo/.git/worktrees/wt');
+  });
+
+  it('spawns Vitest without GIT_DIR or GIT_INDEX_FILE', () => {
+    const spawnSyncFn = vi.fn(() => ({ status: 0 }));
+    runPrecommitTests(['vitest.config.mts'], { spawnSyncFn, env: hookEnv, log: () => {} });
+    const [, , opts] = spawnSyncFn.mock.calls[0];
+    expect(opts.env.GIT_DIR).toBeUndefined();
+    expect(opts.env.GIT_INDEX_FILE).toBeUndefined();
+    expect(opts.env.PATH).toBe('/usr/bin');
   });
 });
