@@ -303,12 +303,18 @@ export class AprsBridgeManager extends EventEmitter {
     position: CaltopoPosition,
   ): AprsEmitRecord {
     const sinks: AprsSinkKind[] = [];
+    const record: AprsEmitRecord = { time: Date.now(), nodeId, callsign, frame, sinks };
     if (this.localServer.broadcast(frame) > 0) sinks.push('aprs-is-server');
     if (this.kiss.broadcast(frame) > 0) sinks.push('kiss-tcp');
     if (this.upstream.send(frame)) sinks.push('aprs-is-upstream');
-    if (this.caltopo.send(position)) sinks.push('caltopo-desktop');
+    // CalTopo posts are queued; if the bridge stops or restarts before this one
+    // goes out, take CalTopo back off the record so history does not claim it.
+    const queuedForCaltopo = this.caltopo.send(position, () => {
+      const index = record.sinks.indexOf('caltopo-desktop');
+      if (index !== -1) record.sinks.splice(index, 1);
+    });
+    if (queuedForCaltopo) sinks.push('caltopo-desktop');
 
-    const record: AprsEmitRecord = { time: Date.now(), nodeId, callsign, frame, sinks };
     this.recent.push(record);
     if (this.recent.length > RECENT_LIMIT) this.recent.shift();
     this.emit('emitted', record);

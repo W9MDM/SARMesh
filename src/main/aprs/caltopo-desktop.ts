@@ -176,6 +176,12 @@ export function caltopoFeatureUrl(
 
 const defaultFetch: CaltopoFetch = (url, init) => fetch(url, init);
 
+/** A queued marker and who to tell if it is discarded before it is posted. */
+interface PendingPost {
+  marker: CaltopoFeature;
+  onDropped: (() => void)[];
+}
+
 export class CaltopoDesktopSink extends EventEmitter {
   private settings: AprsCaltopoSettings | null = null;
   /** feature name -> [lon, lat] breadcrumb, oldest first. */
@@ -184,7 +190,7 @@ export class CaltopoDesktopSink extends EventEmitter {
    * Newest unsent marker per feature name. A burst of fixes while a post is in
    * flight coalesces to one post of the latest position and full track.
    */
-  private readonly pending = new Map<string, CaltopoFeature>();
+  private readonly pending = new Map<string, PendingPost>();
   /** Serializes posts so a slow request cannot land after a newer one. */
   private chain: Promise<void> = Promise.resolve();
   private emitted = 0;
@@ -221,9 +227,9 @@ export class CaltopoDesktopSink extends EventEmitter {
         'CalTopo Desktop needs the map ID from the map URL (letters, digits, - or _).',
       );
     }
+    this.dropPending('restarted');
     this.settings = { ...settings, mapId: settings.mapId.trim() };
     this.tracks.clear();
-    this.pending.clear();
     this.reachable = false;
     this.lastError = undefined;
     this.emit('log', `CalTopo Desktop output to map ${this.settings.mapId}`);
@@ -232,15 +238,20 @@ export class CaltopoDesktopSink extends EventEmitter {
   /** Stops posting. Features already on the map are left for the operator. */
   stop(): void {
     this.settings = null;
-    this.pending.clear();
+    this.dropPending('stopped');
     this.reachable = false;
   }
 
   /**
    * Queue a position for CalTopo. Returns false when the output is off. The
    * HTTP result arrives later through status and the `error` event.
+   *
+   * `onDropped` runs if this fix is discarded before it is posted (the output
+   * was stopped or restarted while it waited), so the caller can stop claiming
+   * it went to CalTopo. A fix coalesced into a newer post is not dropped: its
+   * point is on the track that is posted.
    */
-  send(position: CaltopoPosition): boolean {
+  send(position: CaltopoPosition, onDropped?: () => void): boolean {
     const settings = this.settings;
     if (!settings) return false;
 
@@ -251,12 +262,25 @@ export class CaltopoDesktopSink extends EventEmitter {
     if (track.length > CALTOPO_MAX_TRACK_POINTS) track.shift();
     this.tracks.set(name, track);
 
-    const alreadyQueued = this.pending.has(name);
-    this.pending.set(name, marker);
-    if (!alreadyQueued) {
+    const queued = this.pending.get(name);
+    if (queued) {
+      queued.marker = marker;
+      if (onDropped) queued.onDropped.push(onDropped);
+    } else {
+      this.pending.set(name, { marker, onDropped: onDropped ? [onDropped] : [] });
       this.chain = this.chain.then(() => this.postLatest(settings, name));
     }
     return true;
+  }
+
+  /** Discard every queued fix and tell each sender it never left the machine. */
+  private dropPending(reason: 'stopped' | 'restarted'): void {
+    if (this.pending.size === 0) return;
+    const names = [...this.pending.keys()];
+    const callbacks = [...this.pending.values()].flatMap((post) => post.onDropped);
+    this.pending.clear();
+    this.emit('log', `CalTopo Desktop ${reason}; dropped queued position for ${names.join(', ')}`);
+    for (const callback of callbacks) callback();
   }
 
   /** Resolves once every queued post has settled. */
@@ -265,10 +289,16 @@ export class CaltopoDesktopSink extends EventEmitter {
   }
 
   private async postLatest(settings: AprsCaltopoSettings, name: string): Promise<void> {
-    const marker = this.pending.get(name);
+    const queued = this.pending.get(name);
     this.pending.delete(name);
-    // Stopped or restarted since this was queued: drop it.
-    if (!marker || this.settings !== settings) return;
+    // Already dropped by stop() or start(), which cleared the queue.
+    if (!queued) return;
+    // Settings replaced without going through start() or stop(): drop it too.
+    if (this.settings !== settings) {
+      for (const callback of queued.onDropped) callback();
+      return;
+    }
+    const { marker } = queued;
     const line = buildCaltopoTrack(name, this.tracks.get(name) ?? []);
 
     const wasReachable = this.reachable;

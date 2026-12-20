@@ -76,6 +76,11 @@ marker but rejects the track line, the card keeps `1 client`, counts the beacon,
 and shows the track error (for example `Shape TEAM-01-track rejected with HTTP
 400`). The marker is on the map; try the other **Track type** to get the line.
 
+Posts to CalTopo Desktop go out one at a time. If you stop or restart the
+bridge while a position is still waiting its turn, that position is dropped,
+and its entry in the bridge's beacon history no longer lists CalTopo Desktop
+as a sink, so the history never claims a fix reached CalTopo when it did not.
+
 ### 2. Local APRS-IS server — for other APRS software
 
 SARMesh runs a TCP server speaking the APRS-IS protocol on `127.0.0.1:14580`.

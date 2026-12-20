@@ -85,6 +85,56 @@ describe('AprsBridgeManager CalTopo Desktop output', () => {
     await manager.stop();
   });
 
+  it('takes CalTopo off a beacon whose queued post was dropped by a stop', async () => {
+    let release: () => void = () => {};
+    const stalled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const urls: string[] = [];
+    const sink = new CaltopoDesktopSink(async (url) => {
+      urls.push(url);
+      if (urls.length === 1) await stalled;
+      return { ok: true, status: 200 };
+    });
+    const manager = new AprsBridgeManager(sink);
+    manager.setRoster(
+      [
+        [42, 'TEAM1'],
+        [43, 'TEAM2'],
+      ].map(([nodeId, callsign]) => ({
+        nodeId: nodeId as number,
+        callsign: callsign as string,
+        trackerType: 'ground-team' as const,
+        symbolTable: '/',
+        symbolCode: '[',
+        enabled: true,
+      })),
+    );
+    await manager.start(SETTINGS);
+    const heard = Math.floor(Date.now() / 1000);
+
+    manager.onNodeUpdate({ node_id: 42, latitude: 41.5, longitude: -87.1, last_heard: heard });
+    await Promise.resolve(); // TEAM1 is on the wire
+    const queued = manager.onNodeUpdate({
+      node_id: 43,
+      latitude: 41.6,
+      longitude: -87.2,
+      last_heard: heard,
+    });
+    expect(typeof queued === 'object' && queued.sinks).toEqual(['caltopo-desktop']);
+
+    await manager.stop();
+    release();
+    await sink.flush();
+
+    const [team2, team1] = manager.getRecent();
+    expect(team2?.callsign).toBe('TEAM2');
+    expect(team2?.sinks).toEqual([]);
+    expect(team1?.callsign).toBe('TEAM1');
+    expect(team1?.sinks).toEqual(['caltopo-desktop']);
+    expect(urls.some((url) => url.includes('TEAM-02'))).toBe(false);
+  });
+
   it('sends the test beacon to CalTopo as TEST-1', async () => {
     const { manager, urls } = setup();
     await manager.start(SETTINGS);

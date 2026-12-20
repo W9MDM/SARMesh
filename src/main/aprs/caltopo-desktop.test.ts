@@ -298,6 +298,80 @@ describe('CaltopoDesktopSink', () => {
     expect(sink.error).toBe('connect ECONNREFUSED');
   });
 
+  /** A fetch whose first request hangs until `release()`; later ones answer 200. */
+  function stallingFetch(): { fetch: CaltopoFetch; urls: string[]; release: () => void } {
+    const urls: string[] = [];
+    let release: () => void = () => {};
+    const first = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetch: CaltopoFetch = async (url) => {
+      urls.push(url);
+      if (urls.length === 1) await first;
+      return { ok: true, status: 200 };
+    };
+    return {
+      fetch,
+      urls,
+      release: () => {
+        release();
+      },
+    };
+  }
+
+  it.each([
+    [
+      'stopped',
+      (sink: CaltopoDesktopSink) => {
+        sink.stop();
+      },
+    ],
+    [
+      'restarted',
+      (sink: CaltopoDesktopSink) => {
+        sink.start(SETTINGS);
+      },
+    ],
+  ])('reports a queued fix as dropped when the output is %s', async (label, interrupt) => {
+    const { fetch, urls, release } = stallingFetch();
+    const sink = new CaltopoDesktopSink(fetch);
+    const logs: string[] = [];
+    sink.on('log', (message: string) => logs.push(message));
+    sink.start(SETTINGS);
+    const inFlight = vi.fn();
+    const queued = vi.fn();
+    const coalesced = vi.fn();
+
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 }, inFlight);
+    await Promise.resolve(); // let TEAM1's post start
+    sink.send({ callsign: 'TEAM2', latitude: 41.6, longitude: -87.2 }, queued);
+    sink.send({ callsign: 'TEAM2', latitude: 41.7, longitude: -87.3 }, coalesced);
+    interrupt(sink);
+
+    // TEAM2 never left the machine: every send that fed it is told so, once.
+    expect(queued).toHaveBeenCalledOnce();
+    expect(coalesced).toHaveBeenCalledOnce();
+    expect(logs).toContain(`CalTopo Desktop ${label}; dropped queued position for TEAM-02`);
+
+    release();
+    await sink.flush();
+    // TEAM1 was already on the wire, so it is not reported as dropped.
+    expect(inFlight).not.toHaveBeenCalled();
+    expect(urls.some((url) => url.includes('TEAM-02'))).toBe(false);
+  });
+
+  it('never reports a posted fix as dropped', async () => {
+    const { fetch } = recordingFetch();
+    const sink = new CaltopoDesktopSink(fetch);
+    sink.start(SETTINGS);
+    const dropped = vi.fn();
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 }, dropped);
+    await sink.flush();
+    sink.stop();
+    sink.start(SETTINGS);
+    expect(dropped).not.toHaveBeenCalled();
+  });
+
   it('stops posting after stop()', async () => {
     const { fetch, calls } = recordingFetch();
     const sink = new CaltopoDesktopSink(fetch);
