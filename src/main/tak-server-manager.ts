@@ -264,7 +264,7 @@ export class TakServerManager extends EventEmitter {
   setStaleMinutes(minutes: number): void {
     if (!isValidTakStaleMinutes(minutes)) {
       throw new Error(
-        `TAK stale time must be a whole number of minutes, ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+        `TAK stale time must be a whole number of minutes, ${TAK_STALE_MINUTES_MIN}-${TAK_STALE_MINUTES_MAX}`,
       );
     }
     this.staleMinutes = minutes;

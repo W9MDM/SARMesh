@@ -80,7 +80,7 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
     try {
       if (!isValidTakStaleMinutes(minutes)) {
         throw new Error(
-          `tak:setStaleMinutes: minutes must be an integer ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+          `tak:setStaleMinutes: minutes must be an integer ${TAK_STALE_MINUTES_MIN}-${TAK_STALE_MINUTES_MAX}`,
         );
       }
       console.debug('[IPC] tak:setStaleMinutes', minutes);
@@ -110,7 +110,7 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
       const group = parseTakChatChannel(c.group);
       if ((c.dm != null && !dm) || (c.group != null && !group)) {
         throw new Error(
-          'tak:setChatChannels: each channel must be null or a channel 0–7 with a name',
+          'tak:setChatChannels: each channel must be null or a channel 0-7 with a name',
         );
       }
       console.debug(

@@ -204,7 +204,7 @@ describe('TAK stale time and resend', () => {
     expect(cotFor(write, 1)).toHaveLength(0);
   });
 
-  it('rejects a stale time outside 10–1440 whole minutes', () => {
+  it('rejects a stale time outside 10-1440 whole minutes', () => {
     const manager = new TakServerManager();
     expect(() => {
       manager.setStaleMinutes(9);

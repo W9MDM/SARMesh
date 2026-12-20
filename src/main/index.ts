@@ -1020,16 +1020,16 @@ function validateTakSettings(settings: unknown): asserts settings is TAKSettings
   // Optional: settings saved before the stale-time setting existed omit it.
   if (s.staleMinutes !== undefined && !isValidTakStaleMinutes(s.staleMinutes))
     throw new Error(
-      `tak:start: staleMinutes must be an integer ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+      `tak:start: staleMinutes must be an integer ${TAK_STALE_MINUTES_MIN}-${TAK_STALE_MINUTES_MAX}`,
     );
   // Optional: settings saved before the listed-units setting existed omit it.
   if (s.onlyListedUnits !== undefined && typeof s.onlyListedUnits !== 'boolean')
     throw new Error('tak:start: onlyListedUnits must be boolean');
   // Optional: missing or null means no chat channel chosen.
   if (!isValidTakChatChannelSetting(s.chatDmChannel))
-    throw new Error('tak:start: chatDmChannel must be null or a channel 0–7 with a name');
+    throw new Error('tak:start: chatDmChannel must be null or a channel 0-7 with a name');
   if (!isValidTakChatChannelSetting(s.chatGroupChannel))
-    throw new Error('tak:start: chatGroupChannel must be null or a channel 0–7 with a name');
+    throw new Error('tak:start: chatGroupChannel must be null or a channel 0-7 with a name');
 }
 
 function validateMqttSettings(settings: unknown): void {

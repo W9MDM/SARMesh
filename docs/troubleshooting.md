@@ -927,7 +927,7 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 
 **Symptoms**: A unit that is not moving (for example, parked in staging) disappears from ATAK, WinTAK, or iTAK, or a marker deleted by hand in the TAK client does not come back.
 
-**How it works**: Every CoT event SARMesh sends carries a stale time of **last heard + Stale time** (TAK tab → Server Settings, default **10 minutes**, range 10–1440; for units parked in staging for hours, set it to e.g. **720 = 12 hours**). Any packet from the unit counts as heard: position, node info, or telemetry, over RF or MQTT. SARMesh re-sends every known unit with a position to connected TAK clients **every 60 seconds** until its stale time passes, so a deleted marker returns within a minute.
+**How it works**: Every CoT event SARMesh sends carries a stale time of **last heard + Stale time** (TAK tab → Server Settings, default **10 minutes**, range 10-1440; for units parked in staging for hours, set it to e.g. **720 = 12 hours**). Any packet from the unit counts as heard: position, node info, or telemetry, over RF or MQTT. SARMesh re-sends every known unit with a position to connected TAK clients **every 60 seconds** until its stale time passes, so a deleted marker returns within a minute.
 
 **Fix**:
 

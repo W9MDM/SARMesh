@@ -39,13 +39,13 @@ export interface TakChatChannel {
   name: string;
 }
 
-/** Highest Meshtastic channel index (a radio has channels 0–7). */
+/** Highest Meshtastic channel index (a radio has channels 0-7). */
 export const TAK_CHAT_CHANNEL_MAX_INDEX = 7;
 const TAK_CHAT_CHANNEL_MAX_NAME_CHARS = 64;
 
 /**
  * A valid TakChatChannel copied from `value`, or null when `value` is null,
- * missing or invalid (index outside 0–7, or a name that is not a string).
+ * missing or invalid (index outside 0-7, or a name that is not a string).
  */
 export function parseTakChatChannel(value: unknown): TakChatChannel | null {
   if (!value || typeof value !== 'object') return null;
