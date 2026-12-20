@@ -6047,6 +6047,7 @@
     "caltopoHint": "Affiche la position de chaque radio de la liste et suit directement sur une carte ouverte dans CalTopo Desktop. Copiez l'ID de la carte à partir de l'URL de la carte. Les modifications s'appliqueront la prochaine fois que vous démarrerez le pont.",
     "caltopoEnabled": "Envoyer vers le bureau CalTopo",
     "caltopoMapId": "ID de carte",
+    "caltopoMapIdInvalid": "L'ID de carte ne peut contenir que des lettres, des chiffres, - et _. Copiez-le depuis la fin de l'URL de la carte.",
     "caltopoHost": "Hôte de bureau CalTopo",
     "caltopoTrackClass": "Type de piste",
     "caltopoTrackShape": "Forme (par défaut)",

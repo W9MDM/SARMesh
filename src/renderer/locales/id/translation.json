@@ -6047,6 +6047,7 @@
     "caltopoHint": "Posting posisi setiap daftar radio dan lacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat berikutnya Anda memulai jembatan.",
     "caltopoEnabled": "Kirim ke CalTopo Desktop",
     "caltopoMapId": "ID Peta",
+    "caltopoMapIdInvalid": "ID peta hanya boleh berisi huruf, angka, - dan _. Salin dari bagian akhir URL peta.",
     "caltopoHost": "Tuan rumah CalTopo Desktop",
     "caltopoTrackClass": "Jenis trek",
     "caltopoTrackShape": "Bentuk (standar)",

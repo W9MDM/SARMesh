@@ -6141,6 +6141,7 @@
     "caltopoHint": "Publikuje pozycję i ścieżkę każdego radiotelefonu bezpośrednio na mapie otwartej w CalTopo Desktop. Skopiuj identyfikator mapy z adresu URL mapy. Zmiany obowiązują przy następnym uruchomieniu mostu.",
     "caltopoEnabled": "Wyślij do komputera CalTopo",
     "caltopoMapId": "Identyfikator mapy",
+    "caltopoMapIdInvalid": "Identyfikator mapy może zawierać tylko litery, cyfry, - i _. Skopiuj go z końca adresu URL mapy.",
     "caltopoHost": "Host komputera stacjonarnego CalTopo",
     "caltopoTrackClass": "Typ ścieżki",
     "caltopoTrackShape": "Kształt (domyślny)",

@@ -49,6 +49,10 @@ Set it up on the APRS tab, in the **CalTopo Desktop output** card:
 | Port                    | the port in that map's URL, `8080` unless you changed it |
 | Track type              | `Shape` (default); try `Track` if lines do not draw      |
 
+A map ID uses only letters, digits, `-` and `_`. Anything else (a space, a
+slash, a pasted line break) is flagged under the field and is not saved, so a
+bad paste shows up while you type rather than as an error when you press Start.
+
 For an IPv6 host, type the address with or without brackets: `::1` and
 `[::1]` both work.
 

@@ -6047,6 +6047,7 @@
     "caltopoHint": "Veröffentlicht die Position und Spur jedes Dienstplanradios direkt auf einer Karte, die in CalTopo Desktop geöffnet ist. Kopieren Sie die Karten-ID aus der URL der Karte. Die Änderungen werden beim nächsten Start der Bridge wirksam.",
     "caltopoEnabled": "An CalTopo Desktop senden",
     "caltopoMapId": "Karten-ID",
+    "caltopoMapIdInvalid": "Die Karten-ID darf nur Buchstaben, Ziffern, - und _ enthalten. Kopieren Sie sie vom Ende der Karten-URL.",
     "caltopoHost": "CalTopo Desktop-Host",
     "caltopoTrackClass": "Spurtyp",
     "caltopoTrackShape": "Form (Standard)",

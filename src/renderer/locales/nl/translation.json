@@ -6047,6 +6047,7 @@
     "caltopoHint": "Plaatst de positie en track van elke roosterradio rechtstreeks op een kaart die is geopend in CalTopo Desktop. Kopieer de kaart-ID van de URL van de kaart. Wijzigingen zijn van toepassing de volgende keer dat u de bridge start.",
     "caltopoEnabled": "Verzenden naar CalTopo Desktop",
     "caltopoMapId": "Kaart-ID",
+    "caltopoMapIdInvalid": "Een kaart-ID bevat alleen letters, cijfers, - en _. Kopieer het van het einde van de kaart-URL.",
     "caltopoHost": "CalTopo Desktop-host",
     "caltopoTrackClass": "Tracktype",
     "caltopoTrackShape": "Vorm (standaard)",

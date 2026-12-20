@@ -6047,6 +6047,7 @@
     "caltopoHint": "各ラジオスターの位置とトラックを CalTopo デスクトップで開いているマップに直接投稿します。マップの URL からマップ ID をコピーします。変更は次回ブリッジを開始するときに適用されます。",
     "caltopoEnabled": "CalTopo デスクトップに送信する",
     "caltopoMapId": "マップID",
+    "caltopoMapIdInvalid": "マップ ID に使えるのは英字、数字、- と _ だけです。マップの URL の末尾からコピーしてください。",
     "caltopoHost": "CalTopo デスクトップ ホスト",
     "caltopoTrackClass": "トラックの種類",
     "caltopoTrackShape": "形状 (デフォルト)",

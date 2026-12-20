@@ -6047,6 +6047,7 @@
     "caltopoHint": "각 명단 라디오의 위치와 트랙을 CalTopo Desktop에 열려 있는 지도에 바로 게시합니다. 지도의 URL에서 지도 ID를 복사하세요. 변경 사항은 다음에 브리지를 시작할 때 적용됩니다.",
     "caltopoEnabled": "CalTopo 데스크탑으로 보내기",
     "caltopoMapId": "지도 ID",
+    "caltopoMapIdInvalid": "지도 ID에는 영문자, 숫자, - 및 _만 사용할 수 있습니다. 지도 URL의 끝부분에서 복사하세요.",
     "caltopoHost": "CalTopo 데스크탑 호스트",
     "caltopoTrackClass": "트랙 유형",
     "caltopoTrackShape": "모양(기본값)",

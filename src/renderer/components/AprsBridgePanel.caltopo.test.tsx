@@ -80,6 +80,27 @@ describe('AprsBridgePanel CalTopo Desktop output', () => {
     );
   });
 
+  it('flags a map ID CalTopo cannot use and does not save it', async () => {
+    const { container } = render(<AprsBridgePanel />);
+    const mapId = screen.getByRole('textbox', { name: 'Map ID' });
+    expect(mapId).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.change(mapId, { target: { value: 'AB C' } });
+    expect(mapId).toHaveAttribute('aria-invalid', 'true');
+    const hint = screen.getByRole('alert');
+    expect(hint).toHaveTextContent(/letters, digits, - and _/);
+    expect(mapId).toHaveAttribute('aria-describedby', hint.id);
+    hydrateAxeThemeColors(container);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await act(async () => {
+      fireEvent.blur(mapId);
+      await Promise.resolve();
+    });
+    expect(saveSettings).not.toHaveBeenCalled();
+  });
+
   function caltopoPortField(): HTMLInputElement {
     const section = screen
       .getByRole('heading', { name: 'CalTopo Desktop output' })

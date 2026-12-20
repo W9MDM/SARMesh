@@ -1,7 +1,11 @@
 import { ipcMain } from 'electron';
 
 import type { AprsSettings, AprsTrackedClient } from '../../shared/aprs-types';
-import { CALTOPO_TRACK_CLASSES } from '../../shared/aprs-types';
+import {
+  CALTOPO_MAP_ID_MAX_LENGTH,
+  CALTOPO_TRACK_CLASSES,
+  isCaltopoMapId,
+} from '../../shared/aprs-types';
 import {
   DEFAULT_TRACKER_TYPE_ID,
   getTrackerType,
@@ -61,7 +65,17 @@ export function validateAprsSettings(
 
   requireBoundedString(upstream.callsign, channel, 'upstream.callsign', 16);
   requireBoundedString(upstream.passcode, channel, 'upstream.passcode', 16);
-  requireBoundedString(caltopo.mapId, channel, 'caltopo.mapId', 64);
+  const mapId = requireBoundedString(
+    caltopo.mapId,
+    channel,
+    'caltopo.mapId',
+    CALTOPO_MAP_ID_MAX_LENGTH,
+  );
+  // Empty means "not set up yet" and is reported at Start. Anything else must be
+  // an ID the sink will accept, so a bad paste fails here, not at Start.
+  if (mapId !== '' && !isCaltopoMapId(mapId)) {
+    throw new Error(`${channel}: caltopo.mapId must be letters, digits, '-' or '_'`);
+  }
   if (!CALTOPO_TRACK_CLASSES.some((value) => value === caltopo.trackClass)) {
     throw new Error(`${channel}: caltopo.trackClass must be Shape or Track`);
   }

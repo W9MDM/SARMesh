@@ -6095,6 +6095,7 @@
     "caltopoHint": "Zveřejňuje polohu a trasu každého rádia přímo na mapě otevřené v CalTopo Desktop. Zkopírujte ID mapy z adresy URL mapy. Změny se projeví při příštím spuštění mostu.",
     "caltopoEnabled": "Odeslat na plochu CalTopo",
     "caltopoMapId": "ID mapy",
+    "caltopoMapIdInvalid": "ID mapy smí obsahovat jen písmena, číslice, - a _. Zkopírujte ho z konce adresy URL mapy.",
     "caltopoHost": "Hostitel CalTopo Desktop",
     "caltopoTrackClass": "Typ stopy",
     "caltopoTrackShape": "Tvar (výchozí)",

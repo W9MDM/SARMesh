@@ -6047,6 +6047,7 @@
     "caltopoHint": "Pubblica la posizione di ogni radio del roster e la traccia direttamente su una mappa aperta in CalTopo Desktop. Copia l'ID della mappa dall'URL della mappa. Le modifiche verranno applicate al successivo avvio del bridge.",
     "caltopoEnabled": "Invia al desktop CalTopo",
     "caltopoMapId": "Identificativo della mappa",
+    "caltopoMapIdInvalid": "L'ID della mappa può contenere solo lettere, cifre, - e _. Copialo dalla fine dell'URL della mappa.",
     "caltopoHost": "Host del desktop CalTopo",
     "caltopoTrackClass": "Tipo di traccia",
     "caltopoTrackShape": "Forma (predefinita)",

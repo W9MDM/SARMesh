@@ -6047,6 +6047,7 @@
     "caltopoHint": "Publica a posição de cada rádio da escalação e rastreia diretamente em um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações serão aplicadas na próxima vez que você iniciar a ponte.",
     "caltopoEnabled": "Enviar para CalTopo Desktop",
     "caltopoMapId": "ID do mapa",
+    "caltopoMapIdInvalid": "O ID do mapa só pode conter letras, dígitos, - e _. Copie-o do final do URL do mapa.",
     "caltopoHost": "Host do CalTopo Desktop",
     "caltopoTrackClass": "Tipo de trilha",
     "caltopoTrackShape": "Forma (padrão)",

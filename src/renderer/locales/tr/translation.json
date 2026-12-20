@@ -6047,6 +6047,7 @@
     "caltopoHint": "Her telsiz telsizinin konumunu yayınlar ve doğrudan CalTopo Masaüstünde açık olan bir haritaya yönlendirir. Harita kimliğini haritanın URL'sinden kopyalayın. Köprüyü bir sonraki başlatışınızda değişiklikler geçerli olur.",
     "caltopoEnabled": "CalTopo Masaüstüne Gönder",
     "caltopoMapId": "Harita Kimliği",
+    "caltopoMapIdInvalid": "Harita kimliği yalnızca harf, rakam, - ve _ içerebilir. Haritanın URL'sinin sonundan kopyalayın.",
     "caltopoHost": "CalTopo Masaüstü ana bilgisayarı",
     "caltopoTrackClass": "Parça türü",
     "caltopoTrackShape": "Şekil (varsayılan)",

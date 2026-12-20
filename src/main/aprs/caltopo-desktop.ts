@@ -25,13 +25,13 @@
 import { EventEmitter } from 'node:events';
 
 import type { AprsCaltopoSettings } from '../../shared/aprs-types';
+import { isCaltopoMapId } from '../../shared/aprs-types';
 
 /** Points kept per track, so a radio left on for days cannot grow unbounded. */
 export const CALTOPO_MAX_TRACK_POINTS = 5000;
 const REQUEST_TIMEOUT_MS = 5_000;
 /** CalTopo stores coordinates; six decimals is ~0.1 m, plenty for a team. */
 const COORD_DECIMALS = 6;
-const MAP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Team colours by team number, so TEAM-01 is always red and TEAM-02 blue. */
 const TEAM_PALETTE = [
@@ -216,7 +216,7 @@ export class CaltopoDesktopSink extends EventEmitter {
   }
 
   start(settings: AprsCaltopoSettings): void {
-    if (!MAP_ID_RE.test(settings.mapId.trim())) {
+    if (!isCaltopoMapId(settings.mapId.trim())) {
       throw new Error(
         'CalTopo Desktop needs the map ID from the map URL (letters, digits, - or _).',
       );

@@ -6047,6 +6047,7 @@
     "caltopoHint": "Publica la posición de cada radio de la lista y rastrea directamente en un mapa abierto en CalTopo Desktop. Copie el ID del mapa de la URL del mapa. Los cambios se aplican la próxima vez que inicie el puente.",
     "caltopoEnabled": "Enviar al escritorio CalTopo",
     "caltopoMapId": "ID del mapa",
+    "caltopoMapIdInvalid": "El ID del mapa solo puede contener letras, dígitos, - y _. Cópielo del final de la URL del mapa.",
     "caltopoHost": "Host de escritorio CalTopo",
     "caltopoTrackClass": "Tipo de pista",
     "caltopoTrackShape": "Forma (predeterminada)",

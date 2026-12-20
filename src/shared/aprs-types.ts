@@ -41,6 +41,20 @@ export type CaltopoTrackClass = 'Shape' | 'Track';
 
 export const CALTOPO_TRACK_CLASSES: readonly CaltopoTrackClass[] = ['Shape', 'Track'];
 
+/** Longest CalTopo map ID accepted; matches the IPC string bound. */
+export const CALTOPO_MAP_ID_MAX_LENGTH = 64;
+
+const CALTOPO_MAP_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * True for a map ID the CalTopo Desktop output can post to: the ID at the end
+ * of the map's URL, letters, digits, `-` or `_`. The renderer, the IPC
+ * validator and the sink all use this, so an ID that saves also starts.
+ */
+export function isCaltopoMapId(value: string): boolean {
+  return value.length <= CALTOPO_MAP_ID_MAX_LENGTH && CALTOPO_MAP_ID_RE.test(value);
+}
+
 /**
  * Direct output to CalTopo Desktop's local HTTP API. CalTopo Desktop's own
  * local APRS input reads a TNC on a serial port, not an APRS-IS feed, so this

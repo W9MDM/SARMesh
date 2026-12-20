@@ -6047,6 +6047,7 @@
     "caltopoHint": "Posts each roster radio’s position and track straight to a map open in CalTopo Desktop. Copy the map ID from the map’s URL. Changes apply the next time you start the bridge.",
     "caltopoEnabled": "Send to CalTopo Desktop",
     "caltopoMapId": "Map ID",
+    "caltopoMapIdInvalid": "A map ID uses only letters, digits, - and _. Copy it from the end of the map's URL.",
     "caltopoHost": "CalTopo Desktop host",
     "caltopoTrackClass": "Track type",
     "caltopoTrackShape": "Shape (default)",

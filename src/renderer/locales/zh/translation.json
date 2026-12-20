@@ -6047,6 +6047,7 @@
     "caltopoHint": "将每个名册无线电的位置和轨迹直接发布到 CalTopo Desktop 中打开的地图上。从地图的 URL 复制地图 ID。更改将在您下次启动桥时应用。",
     "caltopoEnabled": "发送到 CalTopo 桌面",
     "caltopoMapId": "地图ID",
+    "caltopoMapIdInvalid": "地图 ID 只能包含字母、数字、- 和 _。请从地图 URL 的末尾复制。",
     "caltopoHost": "CalTopo桌面主机",
     "caltopoTrackClass": "轨道类型",
     "caltopoTrackShape": "形状（默认）",

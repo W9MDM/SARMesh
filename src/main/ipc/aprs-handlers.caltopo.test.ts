@@ -39,4 +39,25 @@ describe('validateAprsSettings: CalTopo Desktop block', () => {
       });
     }).toThrow(/trackClass/);
   });
+
+  it.each(['', 'BQ4', 'map_2-B'])('accepts map ID %j (empty means not set up yet)', (mapId) => {
+    expect(() => {
+      validateAprsSettings({
+        ...DEFAULT_APRS_SETTINGS,
+        caltopo: { ...DEFAULT_APRS_SETTINGS.caltopo, mapId },
+      });
+    }).not.toThrow();
+  });
+
+  it.each(['BQ4 ', 'BQ4\n', 'AB C', 'a/b', 'x'.repeat(65)])(
+    'rejects map ID %j at save, before it can fail at Start',
+    (mapId) => {
+      expect(() => {
+        validateAprsSettings(
+          { ...DEFAULT_APRS_SETTINGS, caltopo: { ...DEFAULT_APRS_SETTINGS.caltopo, mapId } },
+          'aprs:saveSettings',
+        );
+      }).toThrow(/^aprs:saveSettings: caltopo\.mapId /);
+    },
+  );
 });

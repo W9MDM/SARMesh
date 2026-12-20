@@ -7,7 +7,7 @@ import type {
   AprsTrackedClient,
   CaltopoTrackClass,
 } from '@/shared/aprs-types';
-import { CALTOPO_TRACK_CLASSES } from '@/shared/aprs-types';
+import { CALTOPO_TRACK_CLASSES, isCaltopoMapId } from '@/shared/aprs-types';
 import { sortByNodeLabel } from '@/shared/nodeListSort';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
 import { parseTcpPortFromString, TCP_PORT_MAX, TCP_PORT_MIN } from '@/shared/tcpPort';
@@ -74,6 +74,9 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
     await saveSettings({ ...form, caltopo: { ...form.caltopo, ...patch } });
     setDraft(null);
   };
+
+  // Empty is allowed (not set up yet); anything else must be a postable map ID.
+  const caltopoMapIdInvalid = form.caltopo.mapId !== '' && !isCaltopoMapId(form.caltopo.mapId);
 
   const rosterIds = useMemo(() => new Set(roster.map((entry) => entry.nodeId)), [roster]);
   const available = useMemo(
@@ -453,11 +456,22 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               id={`${ids}-ct-map`}
               className={FIELD}
               value={form.caltopo.mapId}
+              aria-invalid={caltopoMapIdInvalid}
+              aria-describedby={caltopoMapIdInvalid ? `${ids}-ct-map-error` : undefined}
               onChange={(e) => {
                 editCaltopo({ mapId: e.target.value.trim() });
               }}
-              onBlur={() => void commit()}
+              onBlur={() => {
+                // The bridge would refuse it; keep the draft so the hint stays visible.
+                if (caltopoMapIdInvalid) return;
+                void commit();
+              }}
             />
+            {caltopoMapIdInvalid ? (
+              <p id={`${ids}-ct-map-error`} role="alert" className="mt-1 text-xs text-red-300">
+                {t('aprsPanel.caltopoMapIdInvalid')}
+              </p>
+            ) : null}
           </div>
           <div>
             <label className={LABEL} htmlFor={`${ids}-ct-host`}>
