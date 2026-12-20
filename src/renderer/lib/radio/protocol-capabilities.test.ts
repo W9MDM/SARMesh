@@ -77,6 +77,7 @@ const REQUIRED_CAPABILITY_KEYS: (keyof ProtocolCapabilities)[] = [
   'dedupeQueueBadgeForLocalSending',
   'prefersDeviceOwnerLongNameInHeader',
   'prefersDeviceDeliveryStatusOverMqtt',
+  'dmSendsOnChatChannel',
   'hasReticulumInterfaceConfig',
   'hasReticulumNetworkPanel',
   'hasRNodeFlasher',
@@ -128,6 +129,7 @@ describe('ProtocolCapabilities contract', () => {
       {
         "composerMaxChunks": 9,
         "dedupeQueueBadgeForLocalSending": true,
+        "dmSendsOnChatChannel": true,
         "hasAtakPlugin": true,
         "hasAudio": true,
         "hasBatteryTelemetry": true,
@@ -218,6 +220,7 @@ describe('ProtocolCapabilities contract', () => {
       {
         "composerMaxChunks": 1,
         "dedupeQueueBadgeForLocalSending": false,
+        "dmSendsOnChatChannel": false,
         "hasAtakPlugin": false,
         "hasAudio": false,
         "hasBatteryTelemetry": true,
@@ -314,6 +317,7 @@ describe('ProtocolCapabilities contract', () => {
       {
         "composerMaxChunks": 9,
         "dedupeQueueBadgeForLocalSending": false,
+        "dmSendsOnChatChannel": false,
         "hasAtakPlugin": false,
         "hasAudio": false,
         "hasBatteryTelemetry": false,

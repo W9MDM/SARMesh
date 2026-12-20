@@ -768,7 +768,8 @@
       "roomSessionExpired": "La session de la salle a expiré — reconnectez-vous pour publier.",
       "noSavedRoomCredential": "Aucun mot de passe de salle enregistré. Connectez-vous d'abord à la salle."
     },
-    "hopCountFromSenderDistance": "Approximatif — la distance actuelle de ce nœud. Le message n'a pas signalé son propre nombre de sauts."
+    "hopCountFromSenderDistance": "Approximatif — la distance actuelle de ce nœud. Le message n'a pas signalé son propre nombre de sauts.",
+    "dmChannelNote": "Les DM partent sur le canal {{index}} : {{name}}. Pour le changer, ouvrez un autre onglet de canal, puis revenez à ce DM."
   },
   "chatPayload": {
     "mention": "Mention {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Combien de temps une unité reste sur les cartes TAK après avoir été entendue pour la dernière fois. N'importe quel paquet provenant de l'unité compte, pas seulement une position. 720 = 12 heures. Une modification s'applique immédiatement, sans redémarrer le serveur.",
     "staleError": "Le temps d'attente doit être un nombre entier de minutes, {{min}}–{{max}}",
     "onlyListedUnits": "Envoyez uniquement les unités répertoriées",
-    "onlyListedUnitsHelp": "Envoyez uniquement les unités figurant sur la liste des trackers APRS (et allumées là-bas) à TAK. Les autres nœuds RF et MQTT restent hors des cartes TAK. Une unité retirée de la liste disparaît lorsque son temps d'attente est écoulé."
+    "onlyListedUnitsHelp": "Envoyez uniquement les unités figurant sur la liste des trackers APRS (et allumées là-bas) à TAK. Les autres nœuds RF et MQTT restent hors des cartes TAK. Une unité retirée de la liste disparaît lorsque son temps d'attente est écoulé.",
+    "chatChannelsTitle": "Canaux de chat pour WinTAK / ATAK",
+    "chatChannelsHelp": "Les chats des utilisateurs TAK partent sur Meshtastic sur les canaux ci-dessous. Un chat vers une unité est envoyé en DM, visible par cette seule unité. Un chat All Chat Rooms est envoyé en diffusion publique, visible par tout le canal. Tant qu'un canal est sur Désactivé, ces chats ne sont pas envoyés et l'utilisateur TAK en est informé. La radio de SARMesh elle-même n'apparaît pas dans les contacts TAK et ne peut pas recevoir de chat.",
+    "chatDmChannelLabel": "Canal DM (chats vers une unité)",
+    "chatGroupChannelLabel": "Canal de chat de groupe (All Chat Rooms, diffusion publique)",
+    "chatChannelOff": "Désactivé",
+    "chatChannelOption": "Canal {{index}} : {{name}}",
+    "chatChannelGone": "Le canal {{index}} ({{name}}) n'est plus sur la radio. Choisissez à nouveau un canal."
   },
   "telemetryPanel": {
     "title": "Télémétrie",

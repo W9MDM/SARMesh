@@ -36,6 +36,7 @@ describe('tak-handlers', () => {
         'tak:getStatus',
         'tak:getSettings',
         'tak:setStaleMinutes',
+        'tak:setChatChannels',
         'tak:getConnectedClients',
         'tak:generateDataPackage',
         'tak:regenerateCertificates',
@@ -87,5 +88,33 @@ describe('tak-handlers', () => {
     });
     expect(() => handler('tak:chatResult')(event, { requestId: 5, ok: true })).toThrow();
     expect(() => handler('tak:chatResult')(event, null)).toThrow();
+  });
+
+  it('passes chat channel choices to the TAK server, validated', async () => {
+    const { ipcMain } = await import('electron');
+    const handle = vi.mocked(ipcMain.handle);
+    const setChatChannels = vi.fn();
+    const manager = { setChatChannels };
+    registerTakIpcHandlers({
+      idleTakStatus: { status: 'disconnected' } as never,
+      ensureTakServerManager: vi.fn().mockResolvedValue(manager),
+      getTakServerManager: () => manager as never,
+      validateTakSettings: vi.fn(),
+    });
+    const handler = handle.mock.calls.find((c) => c[0] === 'tak:setChatChannels')?.[1] as (
+      event: unknown,
+      arg: unknown,
+    ) => Promise<unknown>;
+    const event = {};
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await handler(event, { dm: { index: 2, name: 'SAR', extra: 1 }, group: null });
+    expect(assertIpcSender).toHaveBeenCalledWith(event, 'tak:setChatChannels');
+    expect(setChatChannels).toHaveBeenCalledWith({ index: 2, name: 'SAR' }, null);
+
+    await expect(handler(event, { dm: { index: 8, name: 'x' }, group: null })).rejects.toThrow();
+    await expect(handler(event, { dm: null, group: { index: 1 } })).rejects.toThrow();
+    await expect(handler(event, null)).rejects.toThrow();
+    expect(setChatChannels).toHaveBeenCalledTimes(1);
   });
 });

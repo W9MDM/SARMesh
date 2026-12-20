@@ -768,7 +768,8 @@
       "roomSessionExpired": "룸 세션이 만료되었습니다. 다시 로그인하여 게시하세요.",
       "noSavedRoomCredential": "저장된 룸 비밀번호가 없습니다. 먼저 방에 로그인하세요."
     },
-    "hopCountFromSenderDistance": "대략 — 이 노드의 현재 거리입니다. 메시지가 자체 홉 수를 보고하지 않았습니다."
+    "hopCountFromSenderDistance": "대략 — 이 노드의 현재 거리입니다. 메시지가 자체 홉 수를 보고하지 않았습니다.",
+    "dmChannelNote": "DM은 채널 {{index}}: {{name}}(으)로 전송됩니다. 바꾸려면 다른 채널 탭을 연 다음 이 DM으로 돌아오세요."
   },
   "chatPayload": {
     "mention": "{{label}}을(를) 언급하세요",
@@ -5163,7 +5164,14 @@
     "staleHelp": "마지막으로 들은 후 유닛이 TAK 지도에 머무르는 기간입니다. 위치뿐만 아니라 장치의 모든 패킷도 중요합니다. 720 = 12시간. 서버를 다시 시작하지 않고도 변경 사항이 한 번에 적용됩니다.",
     "staleError": "오래된 시간은 {{min}}~{{max}}(분)의 정수여야 합니다.",
     "onlyListedUnits": "나열된 단위만 보내십시오.",
-    "onlyListedUnitsHelp": "APRS 추적기 목록에 있는(그리고 거기에서 켜진) 장치만 TAK로 보냅니다. 다른 RF 및 MQTT 노드는 TAK 맵에서 벗어나 있습니다. 목록에서 제외된 유닛은 유효 시간이 지나면 삭제됩니다."
+    "onlyListedUnitsHelp": "APRS 추적기 목록에 있는(그리고 거기에서 켜진) 장치만 TAK로 보냅니다. 다른 RF 및 MQTT 노드는 TAK 맵에서 벗어나 있습니다. 목록에서 제외된 유닛은 유효 시간이 지나면 삭제됩니다.",
+    "chatChannelsTitle": "WinTAK / ATAK 채팅 채널",
+    "chatChannelsHelp": "TAK 사용자의 채팅은 아래 채널에서 Meshtastic으로 전송됩니다. 한 유닛에게 보내는 채팅은 그 유닛만 볼 수 있는 DM으로 전송됩니다. All Chat Rooms 채팅은 채널의 모두가 볼 수 있는 공개 브로드캐스트로 전송됩니다. 채널이 꺼져 있는 동안에는 이런 채팅이 전송되지 않으며 TAK 사용자에게 이유가 알려집니다. SARMesh 자체 무전기는 TAK 연락처에 표시되지 않으며 채팅할 수 없습니다.",
+    "chatDmChannelLabel": "DM 채널 (한 유닛에게 보내는 채팅)",
+    "chatGroupChannelLabel": "그룹 채팅 채널 (All Chat Rooms, 공개 브로드캐스트)",
+    "chatChannelOff": "끄기",
+    "chatChannelOption": "채널 {{index}}: {{name}}",
+    "chatChannelGone": "채널 {{index}} ({{name}})이(가) 더 이상 무전기에 없습니다. 채널을 다시 선택하세요."
   },
   "telemetryPanel": {
     "title": "원격 측정",

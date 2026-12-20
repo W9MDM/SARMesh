@@ -768,7 +768,8 @@
       "roomSessionExpired": "A sessão da sala expirou — inicie sessão novamente para publicar.",
       "noSavedRoomCredential": "Nenhuma senha de sala salva. Faça login no sala primeiro."
     },
-    "hopCountFromSenderDistance": "Aproximado — a distância atual deste nó. A mensagem não relatou sua própria contagem de saltos."
+    "hopCountFromSenderDistance": "Aproximado — a distância atual deste nó. A mensagem não relatou sua própria contagem de saltos.",
+    "dmChannelNote": "DMs saem pelo canal {{index}}: {{name}}. Para mudar, abra outra aba de canal e volte a esta DM."
   },
   "chatPayload": {
     "mention": "Mencionar {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Quanto tempo uma unidade permanece nos mapas TAK depois de ter sido ouvida pela última vez. Qualquer pacote da unidade conta, não apenas uma posição. 720 = 12 horas. Uma alteração se aplica imediatamente, sem reiniciar o servidor.",
     "staleError": "O tempo desatualizado deve ser um número inteiro de minutos, {{min}}–{{max}}",
     "onlyListedUnits": "Envie apenas unidades listadas",
-    "onlyListedUnitsHelp": "Envie apenas as unidades da lista de rastreadores APRS (e ligadas lá) para o TAK. Outros nós RF e MQTT ficam fora dos mapas TAK. Uma unidade retirada da lista desaparece quando seu tempo de inatividade acaba."
+    "onlyListedUnitsHelp": "Envie apenas as unidades da lista de rastreadores APRS (e ligadas lá) para o TAK. Outros nós RF e MQTT ficam fora dos mapas TAK. Uma unidade retirada da lista desaparece quando seu tempo de inatividade acaba.",
+    "chatChannelsTitle": "Canais de chat para WinTAK / ATAK",
+    "chatChannelsHelp": "Chats de usuários TAK saem pelo Meshtastic nos canais abaixo. Um chat para uma unidade é enviado como DM que só essa unidade vê. Um chat em All Chat Rooms é enviado como transmissão pública que todos no canal veem. Enquanto um canal estiver Desligado, esses chats não são enviados e o usuário TAK é informado do motivo. O rádio do próprio SARMesh fica fora dos Contatos do TAK e não aceita chats.",
+    "chatDmChannelLabel": "Canal de DM (chats para uma unidade)",
+    "chatGroupChannelLabel": "Canal de chat em grupo (All Chat Rooms, transmissão pública)",
+    "chatChannelOff": "Desligado",
+    "chatChannelOption": "Canal {{index}}: {{name}}",
+    "chatChannelGone": "O canal {{index}} ({{name}}) não está mais no rádio. Escolha um canal novamente."
   },
   "telemetryPanel": {
     "title": "Telemetria",

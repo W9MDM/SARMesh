@@ -954,7 +954,9 @@ When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts match
 
 **Symptoms**: A chat sent from WinTAK or ATAK to a unit never reaches its radio, a **[SARMesh] Not sent** chat comes back, or the unit's reply does not show in the TAK client.
 
-**How it works**: Open the unit in the TAK client's **Contacts** and chat with it one to one. SARMesh sends the chat over Meshtastic as a **direct message** to the unit's radio, starting with the TAK sender's callsign (`CP-SMITH: Hold at staging`). A chat longer than one Meshtastic packet (228 bytes) is split into up to 9 parts marked `[1/3]`, `[2/3]`, … A unit heard only over MQTT this session is sent over SARMesh's MQTT link only; any other unit goes out the way SARMesh's own chat sends (radio, plus MQTT when the channel has uplink on). Every message also shows in SARMesh's chat with its delivery status.
+**Channels**: In SARMesh's **TAK** tab, under **Chat channels for WinTAK / ATAK**, choose a **DM channel** and a **Group chat channel**. Both start **Off**; while one is Off, those chats are not sent. A choice applies at once, with no server restart. If the radio's channels are later renamed or reordered, the chat is refused rather than sent on the wrong channel, and the TAK tab asks for the channel again.
+
+**How it works**: Open the unit in the TAK client's **Contacts** and chat with it one to one. SARMesh sends the chat over Meshtastic as a **direct message** (only that unit sees it) to the unit's radio, on the DM channel, starting with the TAK sender's callsign (`CP-SMITH: Hold at staging`). A chat longer than one Meshtastic packet (228 bytes) is split into up to 9 parts marked `[1/3]`, `[2/3]`, … A unit heard only over MQTT this session is sent over SARMesh's MQTT link only; any other unit goes out the way SARMesh's own chat sends (radio, plus MQTT when the channel has uplink on). Every message also shows in SARMesh's chat with its delivery status.
 
 When the unit replies with a direct message to the SARMesh radio (or SARMesh's MQTT node), the reply goes back as a chat from the unit to the TAK user who last wrote to it; if no one has, to every connected TAK user. Channel messages, Store & Forward history, reactions and messages older than 10 minutes are not sent to TAK.
 
@@ -968,7 +970,12 @@ A delivered chat is silent in the TAK client. When a chat cannot be sent or is n
 - **Not sent: the message is too long (over 9 parts)**: send a shorter message.
 - **Not sent: no answer from the radio within 3 minutes**, or a routing error such as `MAX_RETRANSMIT`: the unit's radio did not acknowledge. Check it is on and in range. Over MQTT, SARMesh can only confirm that the message was published, not that the unit received it.
 - **Not sent: the SARMesh window is not ready**: the SARMesh window is still loading; wait and resend.
-- Chats to **All Chat Rooms**, to groups, or to other TAK users are never sent to the mesh.
+- **Not sent: no DM channel is chosen in SARMesh's TAK tab**: choose a DM channel in the TAK tab.
+- **Not sent: channel N is not set up on the radio**, or **channel N has changed**: the radio's channels changed since the choice was made; choose the channel again in the TAK tab.
+- **Not sent: this is SARMesh's own radio**: SARMesh's own radio is on the map but not in TAK Contacts, and cannot be chatted with. A TAK client that listed it before may keep it in Contacts until the client restarts.
+- A chat to **All Chat Rooms** goes out as a **public broadcast** on the group chat channel, which everyone on that channel sees. When it cannot be sent, a chat from **SARMesh** in All Chat Rooms starting **[SARMesh] Not sent to the mesh:** gives the reason (for example, no group chat channel chosen).
+- Chats to other rooms (team rooms, groups) or to other TAK users are never sent to the mesh.
+- In SARMesh's own chat, a DM goes out on the channel tab last selected; the DM view shows it as **DMs go out on Ch N: name**.
 - A reply does not show: the unit must send a **direct message** to the SARMesh radio, not a channel message, within 10 minutes of SARMesh receiving it.
 
 ## MeshCore

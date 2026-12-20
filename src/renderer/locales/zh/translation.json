@@ -768,7 +768,8 @@
       "roomSessionExpired": "聊天室会话已过期—请重新登录以发布。",
       "noSavedRoomCredential": "未保存房间密码。请先登录房间。"
     },
-    "hopCountFromSenderDistance": "近似值—此节点的当前距离。消息未报告其自身的跳数。"
+    "hopCountFromSenderDistance": "近似值—此节点的当前距离。消息未报告其自身的跳数。",
+    "dmChannelNote": "私信通过频道 {{index}}: {{name}} 发送。要更改，请打开其他频道标签，然后回到此私信。"
   },
   "chatPayload": {
     "mention": "提及{{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "最后一次听到某个单位在 TAK 地图上停留的时间。来自该单元的任何数据包都会计入，而不仅仅是一个位置。 720 = 12 小时。更改会立即应用，无需重新启动服务器。",
     "staleError": "过时时间必须是整数分钟，{{min}}–{{max}}",
     "onlyListedUnits": "仅发送列出的单位",
-    "onlyListedUnitsHelp": "仅将 APRS 跟踪器列表（并在那里打开）上的设备发送到 TAK。其他 RF 和 MQTT 节点远离 TAK 地图。当一个单位的过时时间用完时，从列表中删除的单位就会被删除。"
+    "onlyListedUnitsHelp": "仅将 APRS 跟踪器列表（并在那里打开）上的设备发送到 TAK。其他 RF 和 MQTT 节点远离 TAK 地图。当一个单位的过时时间用完时，从列表中删除的单位就会被删除。",
+    "chatChannelsTitle": "WinTAK / ATAK 聊天频道",
+    "chatChannelsHelp": "TAK 用户的聊天通过 Meshtastic 在下面的频道上发送。发给单个单位的聊天以私信 (DM) 发送，只有该单位能看到。All Chat Rooms 聊天以公开广播发送，频道上的所有人都能看到。频道设为关闭时，这些聊天不会发送，并会告知 TAK 用户原因。SARMesh 自己的电台不出现在 TAK 联系人中，也不能与其聊天。",
+    "chatDmChannelLabel": "私信频道（发给单个单位的聊天）",
+    "chatGroupChannelLabel": "群聊频道（All Chat Rooms，公开广播）",
+    "chatChannelOff": "关闭",
+    "chatChannelOption": "频道 {{index}}: {{name}}",
+    "chatChannelGone": "频道 {{index}} ({{name}}) 已不在电台上。请重新选择频道。"
   },
   "telemetryPanel": {
     "title": "遥测",

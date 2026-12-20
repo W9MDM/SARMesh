@@ -1,4 +1,9 @@
-import type { TakChatResult, TakChatToMesh } from '@/shared/tak-types';
+import {
+  parseTakChatChannel,
+  type TakChatChannel,
+  type TakChatResult,
+  type TakChatToMesh,
+} from '@/shared/tak-types';
 
 import { splitChatMessage } from '../chatComposerLimits';
 import type { StatusUpdateEvent, TransportName } from '../transport/types';
@@ -116,12 +121,44 @@ export class TakChatResultTracker {
 export function isTakChatToMesh(value: unknown): value is TakChatToMesh {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
+  if (
+    typeof v.requestId !== 'string' ||
+    typeof v.senderCallsign !== 'string' ||
+    typeof v.text !== 'string' ||
+    parseTakChatChannel(v.channel) === null
+  ) {
+    return false;
+  }
+  if (v.kind === 'group') return v.nodeId === undefined;
   return (
-    typeof v.requestId === 'string' &&
+    v.kind === 'dm' &&
     typeof v.nodeId === 'number' &&
     Number.isInteger(v.nodeId) &&
     v.nodeId > 0 &&
-    typeof v.senderCallsign === 'string' &&
-    typeof v.text === 'string'
+    v.nodeId < 0xffffffff
   );
+}
+
+export type TakChatChannelCheck = { ok: true } | { ok: false; error: string };
+
+/**
+ * Checks the channel chosen in the TAK tab against the radio's channels now,
+ * so a chat is refused rather than sent on the wrong channel after the
+ * channels were changed.
+ */
+export function checkTakChatChannel(
+  chosen: TakChatChannel,
+  channels: readonly { index: number; name: string }[],
+): TakChatChannelCheck {
+  const current = channels.find((c) => c.index === chosen.index);
+  if (!current) {
+    return { ok: false, error: `channel ${chosen.index} is not set up on the radio` };
+  }
+  if (current.name !== chosen.name) {
+    return {
+      ok: false,
+      error: `channel ${chosen.index} has changed; choose it again in SARMesh's TAK tab`,
+    };
+  }
+  return { ok: true };
 }

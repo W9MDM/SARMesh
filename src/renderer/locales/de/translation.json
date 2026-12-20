@@ -768,7 +768,8 @@
       "roomSessionExpired": "Die Raumsitzung ist abgelaufen - melden Sie sich erneut an, um zu posten.",
       "noSavedRoomCredential": "Kein gespeichertes Raumpasswort. Logge dich zuerst in den Raum ein."
     },
-    "hopCountFromSenderDistance": "Ungefähr — die aktuelle Entfernung dieses Knotens. Die Nachricht hat keine eigene Hop-Anzahl gemeldet."
+    "hopCountFromSenderDistance": "Ungefähr — die aktuelle Entfernung dieses Knotens. Die Nachricht hat keine eigene Hop-Anzahl gemeldet.",
+    "dmChannelNote": "DMs gehen auf Kanal {{index}}: {{name}} raus. Zum Ändern einen anderen Kanal-Tab öffnen und dann zu dieser DM zurückkehren."
   },
   "chatPayload": {
     "mention": "Erwähne {{label}}",
@@ -5163,7 +5164,14 @@
     "staleHelp": "Wie lange eine Einheit auf TAK-Karten bleibt, nachdem sie das letzte Mal gehört wurde. Jedes Paket von der Einheit zählt, nicht nur eine Position. 720 = 12 Stunden. Eine Änderung wird sofort wirksam, ohne dass der Server neu gestartet werden muss.",
     "staleError": "Die veraltete Zeit muss eine ganze Anzahl von Minuten sein, {{min}}–{{max}}",
     "onlyListedUnits": "Versenden Sie nur gelistete Einheiten",
-    "onlyListedUnitsHelp": "Senden Sie nur die Einheiten auf der APRS-Trackerliste (und dort eingeschaltet) an TAK. Andere RF- und MQTT-Knoten bleiben von TAK-Karten fern. Eine von der Liste gestrichene Einheit fällt ab, wenn ihre veraltete Zeit abgelaufen ist."
+    "onlyListedUnitsHelp": "Senden Sie nur die Einheiten auf der APRS-Trackerliste (und dort eingeschaltet) an TAK. Andere RF- und MQTT-Knoten bleiben von TAK-Karten fern. Eine von der Liste gestrichene Einheit fällt ab, wenn ihre veraltete Zeit abgelaufen ist.",
+    "chatChannelsTitle": "Chat-Kanäle für WinTAK / ATAK",
+    "chatChannelsHelp": "Chats von TAK-Nutzern werden über Meshtastic auf den Kanälen unten gesendet. Ein Chat an eine Einheit geht als DM, die nur diese Einheit sieht. Ein Chat in All Chat Rooms geht als öffentliche Rundsendung, die alle auf dem Kanal sehen. Solange ein Kanal Aus ist, werden diese Chats nicht gesendet und der TAK-Nutzer erfährt den Grund. Das eigene Funkgerät von SARMesh steht nicht in den TAK-Kontakten und kann nicht angechattet werden.",
+    "chatDmChannelLabel": "DM-Kanal (Chats an eine Einheit)",
+    "chatGroupChannelLabel": "Gruppenchat-Kanal (All Chat Rooms, öffentliche Rundsendung)",
+    "chatChannelOff": "Aus",
+    "chatChannelOption": "Kanal {{index}}: {{name}}",
+    "chatChannelGone": "Kanal {{index}} ({{name}}) ist nicht mehr auf dem Funkgerät. Wählen Sie erneut einen Kanal."
   },
   "telemetryPanel": {
     "title": "Telemetrie",
