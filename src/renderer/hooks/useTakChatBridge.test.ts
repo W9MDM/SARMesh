@@ -320,6 +320,54 @@ describe('useTakChatBridge', () => {
     expect(results).toHaveLength(1);
   });
 
+  it('follows a replaced runtime: its acks still settle a chat sent before the swap', () => {
+    const { rerender } = renderHook(
+      (rt: TakChatBridgeRuntime) => {
+        useTakChatBridge(rt);
+      },
+      { initialProps: runtime },
+    );
+    act(() => {
+      chatHandler!(chat(RF_UNIT, 'Hold'));
+    });
+    const firstListener = statusListener;
+    expect(firstListener).not.toBeNull();
+
+    // The runtime is replaced (reconnect, provider re-mount) with its own
+    // status stream; the old one goes quiet.
+    let newListener: ((e: StatusUpdateEvent) => void) | null = null;
+    const replaced: TakChatBridgeRuntime = {
+      ...runtime,
+      onOutboundStatus: vi.fn((l: (e: StatusUpdateEvent) => void) => {
+        newListener = l;
+        return () => {
+          newListener = null;
+        };
+      }),
+    };
+    rerender(replaced);
+    expect(replaced.onOutboundStatus).toHaveBeenCalledTimes(1);
+    // Unsubscribed from the old runtime.
+    expect(statusListener).toBeNull();
+    act(() => {
+      newListener!({ tempId: 100, transport: 'device', status: 'acked' });
+    });
+    expect(results).toEqual([{ requestId: `req-${RF_UNIT}`, ok: true }]);
+  });
+
+  it('does not subscribe again when the runtime re-renders with the same status stream', () => {
+    const { rerender } = renderHook(
+      (rt: TakChatBridgeRuntime) => {
+        useTakChatBridge(rt);
+      },
+      { initialProps: runtime },
+    );
+    rerender({ ...runtime, mqttStatus: 'disconnected' });
+    rerender({ ...runtime, nodes: new Map() });
+    expect(runtime.onOutboundStatus).toHaveBeenCalledTimes(1);
+    expect(statusListener).not.toBeNull();
+  });
+
   it('ignores malformed requests and stops listening on unmount', () => {
     const { unmount } = renderHook(() => {
       useTakChatBridge(runtime);

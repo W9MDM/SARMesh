@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { TakChatResult, TakChatToMesh } from '@/shared/tak-types';
 
@@ -61,11 +61,14 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
     });
   }, [myNodeNum, virtualNodeId]);
 
-  useEffect(() => {
-    const tracker = new TakChatResultTracker();
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  // In-flight chats live as long as the hook, not as long as one runtime
+  // subscription: a chat sent before the runtime object is replaced (a
+  // reconnect, a provider re-mount) still gets its result from the new one.
+  const [tracker] = useState(() => new TakChatResultTracker());
+  const [timers] = useState(() => new Map<string, ReturnType<typeof setTimeout>>());
 
-    const report = (result: TakChatResult): void => {
+  const report = useCallback(
+    (result: TakChatResult): void => {
       const timer = timers.get(result.requestId);
       if (timer) clearTimeout(timer);
       timers.delete(result.requestId);
@@ -75,13 +78,23 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
           err instanceof Error ? err.message : String(err),
         );
       });
-    };
+    },
+    [timers],
+  );
 
-    const unsubStatus = runtimeRef.current.onOutboundStatus((event) => {
+  // Follow the runtime's status stream: subscribe again whenever the runtime
+  // hands out a different onOutboundStatus, so acks from a replaced runtime
+  // are never missed (they would otherwise surface as "no answer from the
+  // radio within 3 minutes" on a chat that was delivered).
+  const { onOutboundStatus } = runtime;
+  useEffect(() => {
+    return onOutboundStatus((event) => {
       const result = tracker.onStatus(event);
       if (result) report(result);
     });
+  }, [onOutboundStatus, tracker, report]);
 
+  useEffect(() => {
     const unsubChat = window.electronAPI.tak.onChatToMesh((request: TakChatToMesh) => {
       if (!isTakChatToMesh(request)) return;
       const rt = runtimeRef.current;
@@ -152,9 +165,8 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
 
     return () => {
       unsubChat();
-      unsubStatus();
       for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
     };
-  }, []);
+  }, [tracker, timers, report]);
 }
