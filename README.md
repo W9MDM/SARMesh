@@ -149,6 +149,7 @@ SARMesh supports **three mesh stacks** in one desktop app. Use the header **prot
 - **Certificate management**: self-signed CA + server + client certificates via node-forge; regenerate anytime from the TAK tab
 - **Data package generator**: export ATAK-compatible (ca.pem, client.p12, connection.pref) for direct import on TAK devices
 - Auto-start option (off by default); status indicator in header when running
+- **Stale time** (Server Settings, default 12 hours, 10–1440 minutes): how long a unit stays on TAK maps after it was last heard. Any packet counts, not just a position, so units parked in staging stay up; every known unit is re-sent every 60 seconds. Applies without restarting the server — see [Troubleshooting → TAK](docs/troubleshooting.md#tak-units-drop-off-atak--wintak-maps)
 - **ATAK Plugin Messages**: incoming ATAK plugin packets from mesh nodes are displayed in the TAK tab with sender node and packet counts
 
 ---

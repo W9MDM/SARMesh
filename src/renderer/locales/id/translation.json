@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Muatan tidak dikenali sebagai paket TAK"
+    "atakUndecodable": "Muatan tidak dikenali sebagai paket TAK",
+    "staleLabel": "Waktu basi, menit ({{min}}–{{max}})",
+    "staleHelp": "Berapa lama suatu unit bertahan di peta TAK setelah terakhir kali didengar. Paket apa pun dari unit itu penting, bukan hanya posisinya. 720 = 12 jam. Perubahan berlaku sekaligus, tanpa me-restart server.",
+    "staleError": "Waktu basi harus dalam jumlah menit, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetri",

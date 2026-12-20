@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}分",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "TAKパケットとして認識されないペイロード"
+    "atakUndecodable": "TAKパケットとして認識されないペイロード",
+    "staleLabel": "古い時間、分 ({{min}}–{{max}})",
+    "staleHelp": "ユニットが最後に聞こえてから TAK マップ上に留まる時間。位置だけでなく、ユニットからのパケットもカウントされます。 720 = 12 時間。変更はサーバーを再起動せずにすぐに適用されます。",
+    "staleError": "失効時間は整数の分である必要があります ({{min}}–{{max}})"
   },
   "telemetryPanel": {
     "title": "テレメトリー",

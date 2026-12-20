@@ -5240,7 +5240,10 @@
     "durationHourMin": "{{h}}h {{m}}m",
     "packets_few": "{{count}} pakiety",
     "packets_many": "{{count}} pakietów",
-    "atakUndecodable": "Ładunek nie został rozpoznany jako pakiet TAK"
+    "atakUndecodable": "Ładunek nie został rozpoznany jako pakiet TAK",
+    "staleLabel": "Czas przestygnięcia, minuty ({{min}}–{{max}})",
+    "staleHelp": "Jak długo jednostka pozostaje na mapach TAK od chwili, gdy ją ostatni raz usłyszano. Liczy się każdy pakiet z jednostki, a nie tylko pozycja. 720 = 12 godzin. Zmiana zostanie zastosowana natychmiast, bez ponownego uruchamiania serwera.",
+    "staleError": "Czas przestygnięcia musi być liczbą całkowitą minut, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetria",

@@ -93,24 +93,59 @@ describe('meshNodeToCot', () => {
     expect(cot).toContain('&quot;Hello&quot; &amp; &lt;World&gt;');
   });
 
-  it('sets stale approximately 10 minutes after time', () => {
-    const before = Date.now();
-    const cot = meshNodeToCot(makeNode())!;
-    const after = Date.now();
+  describe('stale time', () => {
+    const NOW = Date.parse('2026-11-29T23:00:00.000Z');
+    const MIN = 60 * 1000;
 
-    const timeMatch = /time="([^"]+)"/.exec(cot);
-    const staleMatch = /stale="([^"]+)"/.exec(cot);
-    expect(timeMatch).not.toBeNull();
-    expect(staleMatch).not.toBeNull();
+    function staleOf(cot: string): number {
+      const m = /stale="([^"]+)"/.exec(cot);
+      expect(m).not.toBeNull();
+      return new Date(m![1]).getTime();
+    }
 
-    const timeMs = new Date(timeMatch![1]).getTime();
-    const staleMs = new Date(staleMatch![1]).getTime();
-    const diff = staleMs - timeMs;
+    it('defaults to 12 hours after the node was last heard', () => {
+      const heard = NOW - 30 * MIN;
+      const cot = meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW })!;
+      expect(staleOf(cot)).toBe(heard + 720 * MIN);
+      expect(cot).toContain(`time="${new Date(NOW).toISOString()}"`);
+    });
 
-    expect(timeMs).toBeGreaterThanOrEqual(before);
-    expect(timeMs).toBeLessThanOrEqual(after);
-    expect(diff).toBeGreaterThanOrEqual(9 * 60 * 1000);
-    expect(diff).toBeLessThanOrEqual(11 * 60 * 1000);
+    it('uses the configured stale window', () => {
+      const heard = NOW - 5 * MIN;
+      const cot = meshNodeToCot(makeNode({ last_heard: heard / 1000 }), {
+        now: NOW,
+        staleMs: 60 * MIN,
+      })!;
+      expect(staleOf(cot)).toBe(heard + 60 * MIN);
+    });
+
+    it('keeps a unit parked for 8 hours on the map with the default window', () => {
+      const heard = NOW - 8 * 60 * MIN;
+      expect(meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW })).not.toBeNull();
+    });
+
+    it('returns null once the window since last heard has passed', () => {
+      const heard = NOW - 61 * MIN;
+      expect(
+        meshNodeToCot(makeNode({ last_heard: heard / 1000 }), { now: NOW, staleMs: 60 * MIN }),
+      ).toBeNull();
+    });
+
+    it('accepts last_heard in milliseconds', () => {
+      const heard = NOW - 10 * MIN;
+      const cot = meshNodeToCot(makeNode({ last_heard: heard }), { now: NOW, staleMs: 60 * MIN })!;
+      expect(staleOf(cot)).toBe(heard + 60 * MIN);
+    });
+
+    it('counts from now when last_heard is missing or in the future', () => {
+      const missing = meshNodeToCot(makeNode({ last_heard: 0 }), { now: NOW, staleMs: 60 * MIN })!;
+      expect(staleOf(missing)).toBe(NOW + 60 * MIN);
+      const future = meshNodeToCot(makeNode({ last_heard: (NOW + 5 * MIN) / 1000 }), {
+        now: NOW,
+        staleMs: 60 * MIN,
+      })!;
+      expect(staleOf(future)).toBe(NOW + 60 * MIN);
+    });
   });
 
   it('falls back to node_id string when short_name is empty', () => {

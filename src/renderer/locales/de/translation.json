@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Nutzlast nicht als TAK-PAKET ERKANNT"
+    "atakUndecodable": "Nutzlast nicht als TAK-PAKET ERKANNT",
+    "staleLabel": "Veraltete Zeit, Minuten ({{min}}–{{max}})",
+    "staleHelp": "Wie lange eine Einheit auf TAK-Karten bleibt, nachdem sie das letzte Mal gehört wurde. Jedes Paket von der Einheit zählt, nicht nur eine Position. 720 = 12 Stunden. Eine Änderung wird sofort wirksam, ohne dass der Server neu gestartet werden muss.",
+    "staleError": "Die veraltete Zeit muss eine ganze Anzahl von Minuten sein, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetrie",

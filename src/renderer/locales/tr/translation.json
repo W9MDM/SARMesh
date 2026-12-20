@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Yük, TAK paketi olarak tanınmıyor"
+    "atakUndecodable": "Yük, TAK paketi olarak tanınmıyor",
+    "staleLabel": "Eski zaman, dakika ({{min}}–{{max}})",
+    "staleHelp": "Bir birimin son duyulmasının ardından TAK haritalarında ne kadar süre kalacağı. Yalnızca konum değil, birimden gelen her paket sayılır. 720 = 12 saat. Değişiklik, sunucuyu yeniden başlatmaya gerek kalmadan hemen uygulanır.",
+    "staleError": "Eski süre tam sayıda dakika olmalıdır, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetri",

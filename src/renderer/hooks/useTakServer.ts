@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from '@/shared/tak-types';
+import {
+  TAK_STALE_MINUTES_DEFAULT,
+  type TAKClientInfo,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '@/shared/tak-types';
 
 const DEFAULT_SETTINGS: TAKSettings = {
   enabled: false,
@@ -8,6 +13,7 @@ const DEFAULT_SETTINGS: TAKSettings = {
   serverName: 'sarmesh',
   requireClientCert: true,
   autoStart: false,
+  staleMinutes: TAK_STALE_MINUTES_DEFAULT,
 };
 
 interface UseTakServerResult {
@@ -20,6 +26,7 @@ interface UseTakServerResult {
   setSettings: (s: TAKSettings) => void;
   start: (s: TAKSettings) => Promise<void>;
   stop: () => Promise<void>;
+  setStaleMinutes: (minutes: number) => Promise<void>;
   generateDataPackage: () => Promise<void>;
   regenerateCertificates: () => Promise<void>;
 }
@@ -42,6 +49,15 @@ export function useTakServer(): UseTakServerResult {
   }, [status]);
 
   useEffect(() => {
+    // Show the saved settings, so a restart keeps the panel in step with the file.
+    void window.electronAPI.tak
+      .getSettings()
+      .then((saved) => {
+        if (saved) setSettings({ ...DEFAULT_SETTINGS, ...saved });
+      })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : String(e));
+      });
     void window.electronAPI.tak
       .getStatus()
       .then(setStatus)
@@ -106,6 +122,17 @@ export function useTakServer(): UseTakServerResult {
     }
   };
 
+  const setStaleMinutes = async (minutes: number) => {
+    setError(null);
+    try {
+      await window.electronAPI.tak.setStaleMinutes(minutes);
+      setSettings((prev) => ({ ...prev, staleMinutes: minutes }));
+    } catch (err) {
+      console.debug('[TakServer] setStaleMinutes error:', err instanceof Error ? err.message : err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const generateDataPackage = async () => {
     setIsLoading(true);
     setError(null);
@@ -148,6 +175,7 @@ export function useTakServer(): UseTakServerResult {
     setSettings,
     start,
     stop,
+    setStaleMinutes,
     generateDataPackage,
     regenerateCertificates,
   };

@@ -5200,7 +5200,10 @@
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
     "packets_few": "{{count}} pakety",
-    "atakUndecodable": "Užitečné zatížení nebylo rozpoznáno jako paket TAK"
+    "atakUndecodable": "Užitečné zatížení nebylo rozpoznáno jako paket TAK",
+    "staleLabel": "Zastaraný čas, minuty ({{min}}–{{max}})",
+    "staleHelp": "Jak dlouho jednotka zůstane na mapách TAK poté, co byla naposledy slyšena. Počítá se jakýkoli paket z jednotky, nejen pozice. 720 = 12 hodin. Změna se projeví okamžitě, bez restartování serveru.",
+    "staleError": "Doba nečinnosti musí být celý počet minut, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Telemetrie",

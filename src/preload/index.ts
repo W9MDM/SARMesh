@@ -1250,6 +1250,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     start: (settings: TAKSettings): Promise<void> => ipcRenderer.invoke('tak:start', settings),
     stop: (): Promise<void> => ipcRenderer.invoke('tak:stop'),
     getStatus: (): Promise<TAKServerStatus> => ipcRenderer.invoke('tak:getStatus'),
+    getSettings: (): Promise<TAKSettings | null> => ipcRenderer.invoke('tak:getSettings'),
+    setStaleMinutes: (minutes: number): Promise<void> =>
+      ipcRenderer.invoke('tak:setStaleMinutes', minutes),
     getConnectedClients: (): Promise<TAKClientInfo[]> =>
       ipcRenderer.invoke('tak:getConnectedClients'),
     generateDataPackage: (): Promise<void> => ipcRenderer.invoke('tak:generateDataPackage'),

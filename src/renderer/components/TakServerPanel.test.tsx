@@ -53,7 +53,36 @@ describe('TakServerPanel', () => {
       serverName: 'sarmesh',
       requireClientCert: true,
       autoStart: false,
+      staleMinutes: 720,
     });
+  });
+
+  it('shows an error and disables Start for an out-of-range stale time', async () => {
+    const user = userEvent.setup();
+    render(<TakServerPanel />);
+    await act(async () => {});
+    const staleInput = screen.getByRole('spinbutton', { name: /stale time/i });
+    expect(staleInput).toHaveValue(720);
+    await user.clear(staleInput);
+    await user.type(staleInput, '5');
+    expect(screen.getByText(/stale time must be a whole number/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start server/i })).toBeDisabled();
+  });
+
+  it('applies a new stale time while the server runs', async () => {
+    vi.mocked(window.electronAPI.tak.getStatus).mockResolvedValue({
+      running: true,
+      port: 8089,
+      clientCount: 0,
+    });
+    const user = userEvent.setup();
+    render(<TakServerPanel />);
+    await act(async () => {});
+    const staleInput = screen.getByRole('spinbutton', { name: /stale time/i });
+    expect(staleInput).toBeEnabled();
+    await user.clear(staleInput);
+    await user.type(staleInput, '480{Enter}');
+    expect(window.electronAPI.tak.setStaleMinutes).toHaveBeenCalledWith(480);
   });
 
   it('calls tak.stop on Stop click', async () => {
@@ -73,7 +102,7 @@ describe('TakServerPanel', () => {
     const user = userEvent.setup();
     render(<TakServerPanel />);
     await act(async () => {});
-    const portInput = screen.getByRole('spinbutton');
+    const portInput = screen.getByRole('spinbutton', { name: /port/i });
     await user.clear(portInput);
     await user.type(portInput, '80');
     expect(screen.getByRole('button', { name: /start server/i })).toBeDisabled();
@@ -83,7 +112,7 @@ describe('TakServerPanel', () => {
     const user = userEvent.setup();
     render(<TakServerPanel />);
     await act(async () => {});
-    const portInput = screen.getByRole('spinbutton');
+    const portInput = screen.getByRole('spinbutton', { name: /port/i });
     await user.clear(portInput);
     await user.type(portInput, '80');
     expect(screen.getByText(/port must be 1024/i)).toBeInTheDocument();

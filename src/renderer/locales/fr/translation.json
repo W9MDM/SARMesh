@@ -5158,7 +5158,10 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Charge utile non reconnue comme un paquet TAK"
+    "atakUndecodable": "Charge utile non reconnue comme un paquet TAK",
+    "staleLabel": "Temps périmé, minutes ({{min}}–{{max}})",
+    "staleHelp": "Combien de temps une unité reste sur les cartes TAK après avoir été entendue pour la dernière fois. N'importe quel paquet provenant de l'unité compte, pas seulement une position. 720 = 12 heures. Une modification s'applique immédiatement, sans redémarrer le serveur.",
+    "staleError": "Le temps d'attente doit être un nombre entier de minutes, {{min}}–{{max}}"
   },
   "telemetryPanel": {
     "title": "Télémétrie",

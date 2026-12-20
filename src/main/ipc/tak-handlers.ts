@@ -1,6 +1,12 @@
 import { ipcMain } from 'electron';
 
-import type { TAKServerStatus, TAKSettings } from '../../shared/tak-types';
+import {
+  isValidTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '../../shared/tak-types';
 import { sanitizeLogMessage } from '../log-service';
 import type { TakServerManager } from '../tak-server-manager';
 import { assertIpcSender } from '../validate-ipc-sender';
@@ -43,6 +49,43 @@ export function registerTakIpcHandlers(deps: TakIpcDeps): void {
   ipcMain.handle('tak:getStatus', (event) => {
     assertIpcSender(event, 'tak:getStatus');
     return getTakServerManager()?.getStatus() ?? idleTakStatus;
+  });
+
+  ipcMain.handle('tak:getSettings', async (event) => {
+    assertIpcSender(event, 'tak:getSettings');
+    const m = await ensureTakServerManager();
+    const saved = m.getSavedSettings();
+    if (!saved) return null;
+    try {
+      validateTakSettings(saved);
+      return saved;
+    } catch (err) {
+      console.warn(
+        '[IPC] tak:getSettings: saved settings invalid, using defaults:',
+        sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
+      );
+      return null;
+    }
+  });
+
+  ipcMain.handle('tak:setStaleMinutes', async (event, minutes: unknown) => {
+    assertIpcSender(event, 'tak:setStaleMinutes');
+    try {
+      if (!isValidTakStaleMinutes(minutes)) {
+        throw new Error(
+          `tak:setStaleMinutes: minutes must be an integer ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+        );
+      }
+      console.debug('[IPC] tak:setStaleMinutes', minutes);
+      const m = await ensureTakServerManager();
+      m.setStaleMinutes(minutes);
+    } catch (err) {
+      console.error(
+        '[IPC] tak:setStaleMinutes failed:',
+        sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
+      );
+      throw err;
+    }
   });
 
   ipcMain.handle('tak:getConnectedClients', (event) => {

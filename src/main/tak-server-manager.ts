@@ -6,7 +6,15 @@ import path from 'path';
 import tls from 'tls';
 
 import type { MeshNode } from '../renderer/lib/types';
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from '../shared/tak-types';
+import {
+  isValidTakStaleMinutes,
+  resolveTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TAKClientInfo,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '../shared/tak-types';
 import { sanitizeLogMessage } from './log-service';
 import { type CertBundle, loadOrGenerateCerts, regenerateCerts } from './tak/certificate-manager';
 import { meshNodeToCot } from './tak/cot-converter';
@@ -28,6 +36,12 @@ const TAK_CLIENT_IDLE_MS = 24 * 60 * 60 * 1000;
 /** Keepalive ping a TAK client sends; the server answers with `t-x-c-t-r`. */
 const TAK_PING_RE = /<event\b[^>]*\btype\s*=\s*["']t-x-c-t["']/g;
 const TAK_PONG_STALE_MS = 20_000;
+/**
+ * How often every cached node is re-sent to connected clients. Keeps parked
+ * units on the map and restores a marker a TAK user deleted by hand.
+ */
+export const TAK_RESEND_INTERVAL_MS = 60_000;
+const MS_PER_MINUTE = 60_000;
 
 /** Number of complete `t-x-c-t` ping events in a run of received CoT. */
 export function countTakPings(cot: string): number {
@@ -54,6 +68,12 @@ export class TakServerManager extends EventEmitter {
   private nodeCache = new Map<number, MeshNode>();
   private certBundle: CertBundle | null = null;
   private _status: TAKServerStatus = { running: false, port: 8089, clientCount: 0 };
+  private staleMinutes = resolveTakStaleMinutes(undefined);
+  private resendTimer: ReturnType<typeof setInterval> | null = null;
+
+  private get staleMs(): number {
+    return this.staleMinutes * MS_PER_MINUTE;
+  }
 
   private get settingsPath(): string {
     return path.join(app.getPath('userData'), 'tak-settings.json');
@@ -72,8 +92,9 @@ export class TakServerManager extends EventEmitter {
       this.stop();
     }
 
-    this.settings = settings;
-    fs.writeFileSync(this.settingsPath, JSON.stringify(settings, null, 2));
+    this.staleMinutes = resolveTakStaleMinutes(settings.staleMinutes);
+    this.settings = { ...settings, staleMinutes: this.staleMinutes };
+    fs.writeFileSync(this.settingsPath, JSON.stringify(this.settings, null, 2));
 
     try {
       this.certBundle = await loadOrGenerateCerts(settings.serverName);
@@ -108,6 +129,7 @@ export class TakServerManager extends EventEmitter {
     await new Promise<void>((resolve, reject) => {
       this.server!.listen(settings.port, () => {
         this._status = { running: true, port: settings.port, clientCount: 0 };
+        this.startResendTimer();
         this.emit('status', this.getStatus());
         console.debug(`[TakServer] Listening on port ${settings.port}`);
         resolve();
@@ -118,6 +140,7 @@ export class TakServerManager extends EventEmitter {
 
   stop(): void {
     if (!this.server) return;
+    this.stopResendTimer();
 
     for (const [id, client] of this.clients) {
       this.clearClientIdleTimer(client);
@@ -136,6 +159,102 @@ export class TakServerManager extends EventEmitter {
     console.debug('[TakServer] Stopped');
   }
 
+  /**
+   * Settings last used to start the server, or the saved settings file when
+   * the server has not been started this session. Null when neither exists or
+   * the file cannot be read.
+   */
+  getSavedSettings(): TAKSettings | null {
+    if (this.settings) return { ...this.settings };
+    try {
+      if (!fs.existsSync(this.settingsPath)) return null;
+      const raw: unknown = JSON.parse(fs.readFileSync(this.settingsPath, 'utf-8'));
+      return raw && typeof raw === 'object' ? (raw as TAKSettings) : null;
+    } catch (err) {
+      console.warn(
+        '[TakServer] Could not read saved settings:',
+        sanitizeLogMessage(err instanceof Error ? err.message : String(err)),
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Changes how long nodes stay on TAK maps after they were last heard. Takes
+   * effect at once for connected clients, without restarting the server, and
+   * is saved with the other TAK settings.
+   */
+  setStaleMinutes(minutes: number): void {
+    if (!isValidTakStaleMinutes(minutes)) {
+      throw new Error(
+        `TAK stale time must be a whole number of minutes, ${TAK_STALE_MINUTES_MIN}–${TAK_STALE_MINUTES_MAX}`,
+      );
+    }
+    this.staleMinutes = minutes;
+    if (this.settings) this.settings = { ...this.settings, staleMinutes: minutes };
+    const saved = this.getSavedSettings();
+    if (saved) {
+      fs.writeFileSync(
+        this.settingsPath,
+        JSON.stringify({ ...saved, staleMinutes: minutes }, null, 2),
+      );
+    }
+    this.resendAllNodes();
+  }
+
+  getStaleMinutes(): number {
+    return this.staleMinutes;
+  }
+
+  private startResendTimer(): void {
+    this.stopResendTimer();
+    this.resendTimer = setInterval(() => {
+      this.resendAllNodes();
+    }, TAK_RESEND_INTERVAL_MS);
+    this.resendTimer.unref?.();
+  }
+
+  private stopResendTimer(): void {
+    if (this.resendTimer) {
+      clearInterval(this.resendTimer);
+      this.resendTimer = null;
+    }
+  }
+
+  /**
+   * CoT for every cached node that has a position and is not yet stale.
+   * Events are written back to back with nothing between them: each starts
+   * with an XML declaration, and a byte before it (such as a newline) makes
+   * the event malformed XML, which WinTAK keeps as a bare point with no
+   * detail and stale = time.
+   */
+  private currentCotEvents(): string[] {
+    const events: string[] = [];
+    for (const node of this.nodeCache.values()) {
+      const cot = meshNodeToCot(node, { staleMs: this.staleMs });
+      if (cot) events.push(cot);
+    }
+    return events;
+  }
+
+  /** Re-sends every cached node to every connected client. */
+  resendAllNodes(): void {
+    if (this.clients.size === 0) return;
+    const events = this.currentCotEvents();
+    if (events.length === 0) return;
+    const data = events.join('');
+    for (const [id, client] of this.clients) {
+      try {
+        client.socket.write(data);
+      } catch (err) {
+        console.warn(
+          `[TakServer] Failed to resend nodes to client ${id}:`,
+          sanitizeLogMessage(String(err)),
+        );
+      }
+    }
+  }
+
   private pruneNodeCache(): void {
     if (this.nodeCache.size <= NODE_CACHE_MAX_SIZE) return;
     const sorted = [...this.nodeCache.entries()].sort((a, b) => a[1].last_heard - b[1].last_heard);
@@ -152,10 +271,10 @@ export class TakServerManager extends EventEmitter {
     if (merged.latitude == null || merged.longitude == null) return;
     if (this.clients.size === 0) return;
 
-    const cot = meshNodeToCot(merged);
+    const cot = meshNodeToCot(merged, { staleMs: this.staleMs });
     if (!cot) return;
 
-    const data = cot + '\n';
+    const data = cot;
     for (const [id, client] of this.clients) {
       try {
         client.socket.write(data);
@@ -278,12 +397,9 @@ export class TakServerManager extends EventEmitter {
     console.debug(`[TakServer] Client connected: ${address} (${id})`);
 
     // Flush cached node positions to new client
-    for (const node of this.nodeCache.values()) {
-      if (node.latitude == null || node.longitude == null) continue;
-      const cot = meshNodeToCot(node);
-      if (!cot) continue;
+    for (const cot of this.currentCotEvents()) {
       try {
-        socket.write(cot + '\n');
+        socket.write(cot);
       } catch {
         // catch-no-log-ok: socket may close between connection and flush; not actionable
       }
@@ -302,7 +418,7 @@ export class TakServerManager extends EventEmitter {
         const pings = countTakPings(client.buffer.slice(0, endIdx));
         for (let i = 0; i < pings; i++) {
           try {
-            socket.write(buildTakPong() + '\n');
+            socket.write(buildTakPong());
           } catch {
             // catch-no-log-ok: socket may close mid-reply; 'close' cleans up
           }

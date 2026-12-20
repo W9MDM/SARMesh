@@ -1,14 +1,43 @@
 import type { MeshNode } from '../../renderer/lib/types';
+import { normalizeLastHeardToUnixSec } from '../../shared/lastHeardUnits';
+import { TAK_STALE_MINUTES_DEFAULT } from '../../shared/tak-types';
 import { escapeXml } from '../../shared/xmlEscape';
 
-const TEN_MINUTES_MS = 10 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
 
-export function meshNodeToCot(node: MeshNode): string | null {
+export interface CotOptions {
+  /** How long a node stays on TAK maps after it was last heard. */
+  staleMs?: number;
+  /** Current time in ms; injectable for tests. */
+  now?: number;
+}
+
+/**
+ * When the node was last heard, in ms. Falls back to `now` when last_heard is
+ * missing or in the future (clock skew), so a node is never stale on arrival.
+ */
+function lastHeardMs(node: MeshNode, now: number): number {
+  const sec = normalizeLastHeardToUnixSec(node.last_heard);
+  if (sec <= 0) return now;
+  return Math.min(sec * 1000, now);
+}
+
+/**
+ * Builds a CoT event for a node. The stale time counts from when the node was
+ * last heard, not from when this event is sent, so a parked unit that keeps
+ * reporting stays on the map. Returns null when the node has no position or
+ * its stale time has already passed.
+ */
+export function meshNodeToCot(node: MeshNode, options: CotOptions = {}): string | null {
   if (node.latitude == null || node.longitude == null) return null;
 
-  const now = Date.now();
+  const now = options.now ?? Date.now();
+  const staleMs = options.staleMs ?? TAK_STALE_MINUTES_DEFAULT * MS_PER_MINUTE;
+  const staleAt = lastHeardMs(node, now) + staleMs;
+  if (staleAt <= now) return null;
+
   const time = new Date(now).toISOString();
-  const stale = new Date(now + TEN_MINUTES_MS).toISOString();
+  const stale = new Date(staleAt).toISOString();
   const hae = node.altitude ?? 0;
   const uid = `MESH-${node.node_id}`;
   const callsign = escapeXml(node.short_name || String(node.node_id));
