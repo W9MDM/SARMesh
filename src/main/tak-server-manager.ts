@@ -25,6 +25,28 @@ const MAX_TAK_CLIENTS = 16;
 /** Disconnect idle clients after 24h without inbound data. */
 const TAK_CLIENT_IDLE_MS = 24 * 60 * 60 * 1000;
 
+/** Keepalive ping a TAK client sends; the server answers with `t-x-c-t-r`. */
+const TAK_PING_RE = /<event\b[^>]*\btype\s*=\s*["']t-x-c-t["']/g;
+const TAK_PONG_STALE_MS = 20_000;
+
+/** Number of complete `t-x-c-t` ping events in a run of received CoT. */
+export function countTakPings(cot: string): number {
+  return cot.match(TAK_PING_RE)?.length ?? 0;
+}
+
+/** CoT pong (`t-x-c-t-r`), the reply TAK servers send to a client ping. */
+export function buildTakPong(now: Date = new Date()): string {
+  const time = now.toISOString();
+  const stale = new Date(now.getTime() + TAK_PONG_STALE_MS).toISOString();
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>` +
+    `<event version="2.0" uid="takPong" type="t-x-c-t-r" how="h-g-i-g-o" ` +
+    `time="${time}" start="${time}" stale="${stale}">` +
+    `<point lat="0.0" lon="0.0" hae="0.0" ce="9999999.0" le="9999999.0"/>` +
+    `<detail/></event>`
+  );
+}
+
 export class TakServerManager extends EventEmitter {
   private server: tls.Server | null = null;
   private clients = new Map<string, ConnectedClient>();
@@ -272,9 +294,19 @@ export class TakServerManager extends EventEmitter {
     socket.on('data', (chunk: Buffer) => {
       this.resetClientIdleTimer(id, client);
       client.buffer += chunk.toString('utf-8');
-      // Discard fully-received CoT events (Phase 5: bidirectional processing)
+      // Discard fully-received CoT events (Phase 5: bidirectional processing),
+      // but answer keepalive pings first: ATAK/WinTAK drop and reconnect when
+      // their t-x-c-t pings go unanswered.
       const endIdx = client.buffer.lastIndexOf('</event>');
       if (endIdx >= 0) {
+        const pings = countTakPings(client.buffer.slice(0, endIdx));
+        for (let i = 0; i < pings; i++) {
+          try {
+            socket.write(buildTakPong() + '\n');
+          } catch {
+            // catch-no-log-ok: socket may close mid-reply; 'close' cleans up
+          }
+        }
         client.buffer = client.buffer.slice(endIdx + 8);
       }
       // Cap buffer to prevent unbounded growth from malformed data
