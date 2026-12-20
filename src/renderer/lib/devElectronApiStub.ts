@@ -406,6 +406,7 @@ export function createDevElectronApiStub(): typeof window.electronAPI {
       getStatus: async () => ({ running: false, port: 8089, clientCount: 0 }),
       getSettings: async () => null,
       setStaleMinutes: noopAsync,
+      setChatChannels: noopAsync,
       getConnectedClients: async () => [],
       generateDataPackage: noopAsync,
       regenerateCertificates: noopAsync,
@@ -413,7 +414,12 @@ export function createDevElectronApiStub(): typeof window.electronAPI {
       onStatus: noopUnsub,
       onClientConnected: noopUnsub,
       onClientDisconnected: noopUnsub,
-    },
+      // useTakChatBridge calls these on mount from App; without them the
+      // browser dev stub threw and unmounted the app.
+      setChatBridge: noopAsync,
+      onChatToMesh: noopUnsub,
+      sendChatResult: noopAsync,
+    } satisfies typeof window.electronAPI.tak,
     bleCoexistence: {
       register: async () => ({
         connections: [],

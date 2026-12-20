@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { type TakChatBridgeRuntime, useTakChatBridge } from '../hooks/useTakChatBridge';
 import { createDevElectronApiStub, installDevElectronApiStubIfNeeded } from './devElectronApiStub';
 
 describe('devElectronApiStub', () => {
@@ -88,5 +90,32 @@ describe('devElectronApiStub', () => {
 
     expect(first.id).toBe(1);
     expect(second.id).toBe(2);
+  });
+
+  it('stubs every TAK call the TAK tab and the chat bridge make', async () => {
+    const tak = createDevElectronApiStub().tak;
+    await expect(tak.getSettings()).resolves.toBeNull();
+    await expect(tak.setStaleMinutes(30)).resolves.toBeUndefined();
+    await expect(tak.setChatChannels({ dm: null, group: null })).resolves.toBeUndefined();
+    await expect(tak.setChatBridge([1])).resolves.toBeUndefined();
+    await expect(tak.sendChatResult({ requestId: 'r', ok: true })).resolves.toBeUndefined();
+    expect(typeof tak.onChatToMesh(() => {})).toBe('function');
+  });
+
+  it('lets the TAK chat bridge mount and unmount on the browser dev stub', () => {
+    installDevElectronApiStubIfNeeded();
+    const runtime: TakChatBridgeRuntime = {
+      state: { status: 'disconnected', connectionType: null, myNodeNum: 0 },
+      mqttStatus: 'disconnected',
+      nodes: new Map(),
+      channels: [],
+      sendMessage: () => 0,
+      onOutboundStatus: () => () => {},
+      hasRadioAttached: () => false,
+    };
+    const { unmount } = renderHook(() => {
+      useTakChatBridge(runtime);
+    });
+    unmount();
   });
 });
