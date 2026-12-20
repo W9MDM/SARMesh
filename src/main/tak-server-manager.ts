@@ -21,6 +21,7 @@ import {
   type TakChatToMesh,
   type TAKClientInfo,
   type TakListedUnit,
+  type TakMeshChannelMessage,
   type TakMeshDirectMessage,
   type TAKServerStatus,
   type TAKSettings,
@@ -755,6 +756,42 @@ export class TakServerManager extends EventEmitter {
     if (now - msg.timestamp > TAK_REPLY_MAX_AGE_MS) return;
     if (!this.listedUnitsById().get(msg.senderId)?.enabled) return;
     this.deliverChatFromUnit(msg.senderId, msg.text, this.lastChatPeer.get(msg.senderId));
+  }
+
+  /**
+   * A Meshtastic channel broadcast the app just saved. A broadcast on the
+   * group chat channel chosen in the TAK tab, from a unit on the tracker list,
+   * sent in the last TAK_REPLY_MAX_AGE_MS, goes to every connected TAK user's
+   * All Chat Rooms as a chat from that unit. Broadcasts on other channels,
+   * from unlisted nodes or from this app's own nodes never go to TAK.
+   */
+  onMeshChannelMessage(msg: TakMeshChannelMessage, now: number = Date.now()): void {
+    if (msg.channel !== this.chatGroupChannel?.index) return;
+    if (this.selfNodeIds.has(msg.senderId)) return;
+    if (!msg.text.trim()) return;
+    if (now - msg.timestamp > TAK_REPLY_MAX_AGE_MS) return;
+    const unit = this.listedUnitsById().get(msg.senderId);
+    if (!unit?.enabled) return;
+    if (this.clients.size === 0) return;
+    const event = buildGeoChat({
+      senderUid: `MESH-${msg.senderId}`,
+      senderCallsign: unit.callsign || String(msg.senderId),
+      recipientUid: ALL_CHAT_ROOMS,
+      recipientCallsign: ALL_CHAT_ROOMS,
+      text: msg.text,
+      messageId: randomUUID(),
+      now,
+    });
+    for (const client of this.clients.values()) {
+      try {
+        client.socket.write(event);
+      } catch (err) {
+        console.warn(
+          `[TakServer] Failed to send group chat to client ${client.info.id}:`,
+          sanitizeLogMessage(String(err)),
+        );
+      }
+    }
   }
 
   /** A status chat from SARMesh, shown in the TAK user's chat with the unit. */

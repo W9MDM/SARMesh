@@ -879,6 +879,75 @@ describe('TAK chat end to end (real TLS client, exact bytes)', () => {
     expect(chats(client)).toHaveLength(0);
   });
 
+  it("shows a listed unit's broadcast on the group channel in every TAK user's All Chat Rooms", async () => {
+    const cp = await connect(CP.uid, CP.callsign);
+    const other = await connect(WINTAK2_UID, 'BASE2');
+    offerMessageToTak(
+      manager,
+      {
+        sender_id: TEAM2,
+        channel: GROUP_CHANNEL.index,
+        payload: 'copy, holding',
+        timestamp: Date.now(),
+      },
+      1,
+    );
+    // The same broadcast saved again (heard over RF and MQTT) is not sent twice.
+    offerMessageToTak(
+      manager,
+      {
+        sender_id: TEAM2,
+        channel: GROUP_CHANNEL.index,
+        payload: 'copy, holding',
+        timestamp: Date.now(),
+      },
+      0,
+    );
+    await until(() => {
+      expect(chats(cp)).toHaveLength(1);
+      expect(chats(other)).toHaveLength(1);
+    });
+    await settle();
+    for (const client of [cp, other]) {
+      expect(chats(client)).toHaveLength(1);
+      const c = chats(client)[0];
+      expect(c.raw.startsWith('<?xml')).toBe(true);
+      expect(c.senderUid).toBe(`MESH-${TEAM2}`);
+      expect(c.senderCallsign).toBe('TEAM2');
+      expect(c.recipientUid).toBe('All Chat Rooms');
+      expect(c.chatId).toBe('All Chat Rooms');
+      expect(c.remarksTo).toBeNull();
+      expect(c.text).toBe('copy, holding');
+      expect(c.stale).toBeGreaterThan(c.time);
+    }
+  });
+
+  it('keeps other broadcasts out of All Chat Rooms', async () => {
+    const client = await connect(CP.uid, CP.callsign);
+    const now = Date.now();
+    const base = { sender_id: TEAM1, channel: GROUP_CHANNEL.index, payload: 'x', timestamp: now };
+    offerMessageToTak(manager, { ...base, channel: 0 }, 1); // LongFast
+    offerMessageToTak(manager, { ...base, channel: DM_CHANNEL.index }, 1); // another channel
+    offerMessageToTak(manager, { ...base, sender_id: PUBLIC_MQTT }, 1); // unlisted
+    offerMessageToTak(manager, { ...base, sender_id: OFF_UNIT }, 1); // switched off
+    offerMessageToTak(manager, { ...base, sender_id: SELF }, 1); // our own broadcast
+    offerMessageToTak(manager, { ...base, viaStoreForward: true }, 1); // history
+    offerMessageToTak(manager, { ...base, timestamp: now - 11 * MIN }, 1); // old
+    offerMessageToTak(manager, { ...base, emoji: 0x1f44d }, 1); // reaction
+    client.socket.write(WINTAK_PING);
+    await until(() => {
+      expect(client.events().some((e) => e.type === 't-x-c-t-r')).toBe(true);
+    });
+    await settle();
+    expect(chats(client)).toHaveLength(0);
+
+    // With the group chat channel Off, nothing goes to All Chat Rooms.
+    manager.setChatChannels(DM_CHANNEL, null);
+    offerMessageToTak(manager, base, 1);
+    await settle();
+    expect(chats(client)).toHaveLength(0);
+  });
+
   it('reads chats split across reads or packed together, and keeps answering pings', async () => {
     const client = await connect(CP.uid, CP.callsign);
     const one = geoChat(CP, `MESH-${TEAM1}`, 'part one');

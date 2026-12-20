@@ -215,3 +215,16 @@ export interface TakMeshDirectMessage {
   /** When it was received, in ms. */
   timestamp: number;
 }
+
+/**
+ * A Meshtastic channel broadcast offered to TAK: a listed unit's broadcast on
+ * the group chat channel shows in TAK's All Chat Rooms.
+ */
+export interface TakMeshChannelMessage {
+  senderId: number;
+  /** Channel index it was heard on. */
+  channel: number;
+  text: string;
+  /** When it was received, in ms. */
+  timestamp: number;
+}
