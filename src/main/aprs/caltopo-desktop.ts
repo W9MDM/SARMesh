@@ -1,5 +1,5 @@
 /**
- * CalTopo Desktop output — posts roster positions straight into a map open in
+ * CalTopo Desktop output: posts roster positions straight into a map open in
  * CalTopo Desktop through its local HTTP API.
  *
  * CalTopo Desktop's built-in APRS input reads a TNC on a serial port; it does

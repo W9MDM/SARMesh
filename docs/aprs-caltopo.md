@@ -19,7 +19,7 @@ because the bridge observes the same node store the rest of the app writes to.
 The bridge can emit to four sinks at once. They are not equivalent, and the
 difference matters legally as well as operationally.
 
-### 1. CalTopo Desktop — for a map open in CalTopo Desktop
+### 1. CalTopo Desktop: for a map open in CalTopo Desktop
 
 CalTopo Desktop's own APRS input listens to a radio with a TNC on a serial
 port. It does not connect to an APRS-IS server, so pointing it at the local
@@ -81,7 +81,7 @@ bridge while a position is still waiting its turn, that position is dropped,
 and its entry in the bridge's beacon history no longer lists CalTopo Desktop
 as a sink, so the history never claims a fix reached CalTopo when it did not.
 
-### 2. Local APRS-IS server — for other APRS software
+### 2. Local APRS-IS server: for other APRS software
 
 SARMesh runs a TCP server speaking the APRS-IS protocol on `127.0.0.1:14580`.
 Anything that can point at an APRS-IS server will connect and receive your
@@ -111,7 +111,7 @@ If another machine on the incident network needs the feed, change the bind
 address from `127.0.0.1` to `0.0.0.0` on the APRS tab. Treat that as putting
 team positions on the local network in clear.
 
-### 3. KISS over TCP — for tools that want a TNC
+### 3. KISS over TCP: for tools that want a TNC
 
 Some software expects a hardware TNC rather than an APRS-IS feed. SARMesh can
 serve KISS-framed AX.25 UI frames on `127.0.0.1:8001` for those. Internet-only
@@ -120,7 +120,7 @@ AX.25 link.
 
 Use this only if your tool has no APRS-IS option.
 
-### 4. Public APRS-IS — read this before enabling it
+### 4. Public APRS-IS: read this before enabling it
 
 This pushes positions into the global APRS-IS network, which is how they would
 reach cloud SARTopo, aprs.fi and every other APRS consumer worldwide.
@@ -229,9 +229,10 @@ place to look if something is not appearing.
 **Nothing appears in CalTopo.** Check the CalTopo Desktop card on the APRS tab
 shows `1 client`. If it shows an error, check that CalTopo Desktop is running,
 the map is open, and the map ID matches the map's URL. For other APRS software,
-check the local server card shows a client count above zero — if it is zero,
-the consumer never connected, and the problem is on its side. If a client is connected but no beacons are being sent,
-check that the radio is on the roster, is enabled, and has a GPS fix.
+check the local server card shows a client count above zero. If it is zero, the
+consumer never connected, and the problem is on its side. If a client is
+connected but no beacons are being sent, check that the radio is on the roster,
+is enabled, and has a GPS fix.
 
 **Positions appear but are old.** Raise "drop fixes older than", or check whether
 the radio has actually lost GPS and is re-reporting its last known position.
