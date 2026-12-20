@@ -5991,12 +5991,12 @@
     "stop": "Stopbrug",
     "up": "Omhoog",
     "down": "Omlaag",
-    "localHint": "Wijs CalTopo Desktop, of een APRS-client, op 127.0.0.1:{{port}} aan als een APRS-IS-server. Er wordt niets verzonden via RF of naar het openbare APRS-netwerk, dus er is geen amateurlicentie bij betrokken.",
     "sinkStats": "{{clients}} client(s) · {{emitted}} beacon(s) verzonden",
     "sink": {
       "aprs-is-server": "Lokale APRS-IS server",
       "aprs-is-upstream": "Openbare APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo-bureaublad"
     },
     "rosterTitle": "Gevolgde radio's",
     "rosterHint": "Alleen radio's op deze lijst worden gebaakt. Al het andere op het mesh-netwerk wordt genegeerd, zodat een druk mesh-netwerk niet op je incidentkaart terechtkomt.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Er is nog niets verzonden.",
     "rosterSearch": "Gevolgde radio's zoeken",
     "rosterSearchPlaceholder": "Zoeken op roepnaam, team, knooppunt-ID of type",
-    "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”."
+    "rosterNoMatch": "Geen gevolgde radio komt overeen met “{{query}}”.",
+    "localHintAprsIs": "Wijs een willekeurige APRS-IS-client (APRSIS32, YAAC, Xastir) op 127.0.0.1:{{port}} aan als een APRS-IS-server. Voor CalTopo Desktop gebruikt u de CalTopo Desktop-uitvoer hieronder. Er wordt niets over RF of naar het openbare APRS-netwerk verzonden, er is dus geen sprake van een amateurlicentie.",
+    "caltopoTitle": "CalTopo Desktop-uitvoer",
+    "caltopoHint": "Plaatst de positie en track van elke roosterradio rechtstreeks op een kaart die is geopend in CalTopo Desktop. Kopieer de kaart-ID van de URL van de kaart. Wijzigingen zijn van toepassing de volgende keer dat u de bridge start.",
+    "caltopoEnabled": "Verzenden naar CalTopo Desktop",
+    "caltopoMapId": "Kaart-ID",
+    "caltopoHost": "CalTopo Desktop-host",
+    "caltopoTrackClass": "Tracktype",
+    "caltopoTrackShape": "Vorm (standaard)",
+    "caltopoTrackTrack": "Spoor"
   },
   "inventoryPanel": {
     "title": "Radio-inventaris",

@@ -6039,12 +6039,12 @@
     "stop": "Zastavit most",
     "up": "Nahoru",
     "down": "Dolů",
-    "localHint": "Bod CalTopo Desktop nebo jakýkoli klient APRS na 127.0.0.1:{{port}} jako server APRS-IS. Nic se neposílá přes RF nebo do veřejné sítě APRS, takže se nejedná o amatérskou licenci.",
     "sinkStats": "{{clients}} klienti · {{emitted}} odeslané majáky",
     "sink": {
       "aprs-is-server": "Lokální server APRS-IS",
       "aprs-is-upstream": "Veřejné APRS-IS",
-      "kiss-tcp": "POLIBEK nad TCP"
+      "kiss-tcp": "POLIBEK nad TCP",
+      "caltopo-desktop": "Desktop CalTopo"
     },
     "rosterTitle": "Pásová rádia",
     "rosterHint": "Zobrazí se pouze rádia na tomto seznamu. Vše ostatní na síti je ignorováno, takže zaneprázdněná síť neskončí na mapě incidentů.",
@@ -6089,7 +6089,16 @@
     "recentEmpty": "Zatím nebylo nic odesláno.",
     "rosterSearch": "Hledat sledované radiostanice",
     "rosterSearchPlaceholder": "Hledat podle volací značky, týmu, ID uzlu nebo typu",
-    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice."
+    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice.",
+    "localHintAprsIs": "Nasměrujte libovolného klienta APRS-IS (APRSIS32, YAAC, Xastir) na 127.0.0.1:{{port}} jako server APRS-IS. Pro CalTopo Desktop použijte výstup CalTopo Desktop níže. Nic se neposílá přes RF nebo do veřejné sítě APRS, takže nejde o amatérskou licenci.",
+    "caltopoTitle": "CalTopo Desktop výstup",
+    "caltopoHint": "Zveřejňuje polohu a trasu každého rádia přímo na mapě otevřené v CalTopo Desktop. Zkopírujte ID mapy z adresy URL mapy. Změny se projeví při příštím spuštění mostu.",
+    "caltopoEnabled": "Odeslat na plochu CalTopo",
+    "caltopoMapId": "ID mapy",
+    "caltopoHost": "Hostitel CalTopo Desktop",
+    "caltopoTrackClass": "Typ stopy",
+    "caltopoTrackShape": "Tvar (výchozí)",
+    "caltopoTrackTrack": "Dráha"
   },
   "inventoryPanel": {
     "title": "Inventář rádia",

@@ -7,7 +7,7 @@ import type { TrackerTypeId } from './tracker-types';
  * CalTopo / SARTopo above all — can plot field teams. See docs/aprs-caltopo.md.
  */
 
-export type AprsSinkKind = 'aprs-is-server' | 'aprs-is-upstream' | 'kiss-tcp';
+export type AprsSinkKind = 'aprs-is-server' | 'aprs-is-upstream' | 'kiss-tcp' | 'caltopo-desktop';
 
 export interface AprsLocalServerSettings {
   enabled: boolean;
@@ -32,12 +32,38 @@ export interface AprsKissSettings {
   port: number;
 }
 
+/**
+ * CalTopo feature class used for a team's breadcrumb line. `Shape` is the
+ * class that renders on CalTopo Desktop builds tested so far; `Track` is
+ * offered for builds that expect it.
+ */
+export type CaltopoTrackClass = 'Shape' | 'Track';
+
+export const CALTOPO_TRACK_CLASSES: readonly CaltopoTrackClass[] = ['Shape', 'Track'];
+
+/**
+ * Direct output to CalTopo Desktop's local HTTP API. CalTopo Desktop's own
+ * local APRS input reads a TNC on a serial port, not an APRS-IS feed, so this
+ * posts markers and tracks to the map instead. See docs/aprs-caltopo.md.
+ */
+export interface AprsCaltopoSettings {
+  enabled: boolean;
+  /** Host running CalTopo Desktop. */
+  host: string;
+  /** CalTopo Desktop's local web port (8080 by default). */
+  port: number;
+  /** Map ID from the CalTopo Desktop map URL, e.g. `ABC12`. */
+  mapId: string;
+  trackClass: CaltopoTrackClass;
+}
+
 export interface AprsSettings {
   enabled: boolean;
   autoStart: boolean;
   localServer: AprsLocalServerSettings;
   upstream: AprsUpstreamSettings;
   kiss: AprsKissSettings;
+  caltopo: AprsCaltopoSettings;
   /** Minimum seconds between beacons for a single node. */
   minIntervalSeconds: number;
   /** Drop fixes older than this many seconds. 0 disables the check. */
@@ -123,6 +149,7 @@ export const DEFAULT_APRS_SETTINGS: AprsSettings = {
     passcode: '',
   },
   kiss: { enabled: false, host: '127.0.0.1', port: 8001 },
+  caltopo: { enabled: false, host: '127.0.0.1', port: 8080, mapId: '', trackClass: 'Shape' },
   minIntervalSeconds: 30,
   maxAgeSeconds: 900,
   commentSuffix: 'via SARMesh',
@@ -134,6 +161,7 @@ export const IDLE_APRS_STATUS: AprsBridgeStatus = {
     { kind: 'aprs-is-server', running: false, clients: 0, emitted: 0 },
     { kind: 'aprs-is-upstream', running: false, clients: 0, emitted: 0 },
     { kind: 'kiss-tcp', running: false, clients: 0, emitted: 0 },
+    { kind: 'caltopo-desktop', running: false, clients: 0, emitted: 0 },
   ],
   trackedCount: 0,
 };

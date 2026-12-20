@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 
 import type { AprsSettings, AprsTrackedClient } from '../../shared/aprs-types';
+import { CALTOPO_TRACK_CLASSES } from '../../shared/aprs-types';
 import {
   DEFAULT_TRACKER_TYPE_ID,
   getTrackerType,
@@ -45,11 +46,13 @@ export function validateAprsSettings(
   const server = asRecord(s.localServer, channel);
   const upstream = asRecord(s.upstream, channel);
   const kiss = asRecord(s.kiss, channel);
+  const caltopo = asRecord(s.caltopo, channel);
 
   for (const [label, block] of [
     ['localServer', server],
     ['upstream', upstream],
     ['kiss', kiss],
+    ['caltopo', caltopo],
   ] as const) {
     const port = requireFiniteNumber(block.port, channel, `${label}.port`);
     if (port < 1 || port > 65535) throw new Error(`${channel}: ${label}.port out of range`);
@@ -58,6 +61,10 @@ export function validateAprsSettings(
 
   requireBoundedString(upstream.callsign, channel, 'upstream.callsign', 16);
   requireBoundedString(upstream.passcode, channel, 'upstream.passcode', 16);
+  requireBoundedString(caltopo.mapId, channel, 'caltopo.mapId', 64);
+  if (!CALTOPO_TRACK_CLASSES.some((value) => value === caltopo.trackClass)) {
+    throw new Error(`${channel}: caltopo.trackClass must be Shape or Track`);
+  }
   requireBoundedString(s.commentSuffix, channel, 'commentSuffix', 120);
   requireFiniteNumber(s.minIntervalSeconds, channel, 'minIntervalSeconds');
   requireFiniteNumber(s.maxAgeSeconds, channel, 'maxAgeSeconds');

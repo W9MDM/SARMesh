@@ -5991,12 +5991,12 @@
     "stop": "Pont d'arrêt",
     "up": "MONTER",
     "down": "Bas",
-    "localHint": "Point CalTopo Desktop, ou tout client aprs, à 127.0.0.1 :{{port}} en tant que serveur aprs-IS. Rien n'est envoyé sur RF ou au réseau public aprs, donc aucune licence amateur n'est impliquée.",
     "sinkStats": "{{clients}} client(s) · {{emitted}} balise(s) envoyée (s)",
     "sink": {
       "aprs-is-server": "Serveur local aprs-is",
       "aprs-is-upstream": "APRS-IS public",
-      "kiss-tcp": "BAISER sur TCP"
+      "kiss-tcp": "BAISER sur TCP",
+      "caltopo-desktop": "CalTopo Bureau"
     },
     "rosterTitle": "Radios suivies",
     "rosterHint": "Seules les radios de cette liste sont balisées. Tout le reste sur le maillage est ignoré, de sorte qu'un maillage occupé ne se retrouve pas sur votre carte d'incident.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Rien n'a encore été envoyé.",
     "rosterSearch": "Rechercher des radios suivies",
     "rosterSearchPlaceholder": "Rechercher par indicatif, équipe, ID de nœud ou type",
-    "rosterNoMatch": "Aucune radio suivie ne correspond à « {{query}} »."
+    "rosterNoMatch": "Aucune radio suivie ne correspond à « {{query}} ».",
+    "localHintAprsIs": "Pointez n'importe quel client APRS-IS (APRSIS32, YAAC, Xastir) sur 127.0.0.1:{{port}} en tant que serveur APRS-IS. Pour CalTopo Desktop, utilisez la sortie CalTopo Desktop ci-dessous. Rien n'est envoyé via RF ou vers le réseau public APRS, donc aucune licence amateur n'est impliquée.",
+    "caltopoTitle": "Sortie du bureau CalTopo",
+    "caltopoHint": "Affiche la position de chaque radio de la liste et suit directement sur une carte ouverte dans CalTopo Desktop. Copiez l'ID de la carte à partir de l'URL de la carte. Les modifications s'appliqueront la prochaine fois que vous démarrerez le pont.",
+    "caltopoEnabled": "Envoyer vers le bureau CalTopo",
+    "caltopoMapId": "ID de carte",
+    "caltopoHost": "Hôte de bureau CalTopo",
+    "caltopoTrackClass": "Type de piste",
+    "caltopoTrackShape": "Forme (par défaut)",
+    "caltopoTrackTrack": "Piste"
   },
   "inventoryPanel": {
     "title": "Inventaire radio",

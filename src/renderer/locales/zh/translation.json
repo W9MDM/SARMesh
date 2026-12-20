@@ -5991,12 +5991,12 @@
     "stop": "停止桥接",
     "up": "向上",
     "down": "下跌",
-    "localHint": "Point CalTopo Desktop或任何APRS客户端，地址为127.0.0.1: {{port}} ，作为APRS-IS服务器。不会通过射频或公共APRS网络发送任何信息，因此不涉及业余许可证。",
     "sinkStats": "{{clients}}客户· {{emitted}}信标已发送",
     "sink": {
       "aprs-is-server": "本地APRS-IS服务器",
       "aprs-is-upstream": "公共APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo 桌面版"
     },
     "rosterTitle": "跟踪无线电",
     "rosterHint": "只有此列表中的无线电才会被信标。网格上的其他所有内容都将被忽略，因此繁忙的网格不会最终出现在事件地图上。",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "尚未发送任何信息。",
     "rosterSearch": "搜索已跟踪的电台",
     "rosterSearchPlaceholder": "按呼号、队伍、节点 ID 或类型搜索",
-    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。"
+    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。",
+    "localHintAprsIs": "将任何 APRS-IS 客户端（APRSIS32、YAAC、Xastir）指向 127.0.0.1:{{port}} 作为 APRS-IS 服务器。对于 CalTopo Desktop，请使用下面的 CalTopo Desktop 输出。没有任何内容通过 RF 发送或发送到公共 APRS 网络，因此不涉及业余许可证。",
+    "caltopoTitle": "CalTopo 桌面输出",
+    "caltopoHint": "将每个名册无线电的位置和轨迹直接发布到 CalTopo Desktop 中打开的地图上。从地图的 URL 复制地图 ID。更改将在您下次启动桥时应用。",
+    "caltopoEnabled": "发送到 CalTopo 桌面",
+    "caltopoMapId": "地图ID",
+    "caltopoHost": "CalTopo桌面主机",
+    "caltopoTrackClass": "轨道类型",
+    "caltopoTrackShape": "形状（默认）",
+    "caltopoTrackTrack": "追踪"
   },
   "inventoryPanel": {
     "title": "无线电库存",

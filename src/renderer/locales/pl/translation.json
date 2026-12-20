@@ -6085,12 +6085,12 @@
     "stop": "Mostek zatrzymania",
     "up": "Góra",
     "down": "Dół",
-    "localHint": "Punkt CalTopo Desktop lub dowolny klient APRS o 127.0.0.1:{{port}} jako serwer APRS-IS. Nic nie jest przesyłane przez RF ani do publicznej sieci APRS, więc nie dotyczy to licencji amatora.",
     "sinkStats": "{{clients}} klient(-ci) · Sygnalizator (-y) nawigacyjny(-e) {{emitted}} wysłany (-e)",
     "sink": {
       "aprs-is-server": "Lokalny serwer APRS-IS",
       "aprs-is-upstream": "Publiczne APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "Pulpit CalTopo"
     },
     "rosterTitle": "Radia gąsienicowe",
     "rosterHint": "Sygnalizowane są tylko radia z tej listy. Wszystko inne na siatce jest ignorowane, więc ruchliwa siatka nie kończy się na mapie incydentów.",
@@ -6135,7 +6135,16 @@
     "recentEmpty": "Nic nie wysłano.",
     "rosterSearch": "Szukaj śledzonych radiotelefonów",
     "rosterSearchPlaceholder": "Szukaj według znaku wywoławczego, zespołu, identyfikatora węzła lub typu",
-    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”."
+    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”.",
+    "localHintAprsIs": "Wskaż dowolnego klienta APRS-IS (APRSIS32, YAAC, Xastir) na 127.0.0.1:{{port}} jako serwer APRS-IS. W przypadku CalTopo Desktop użyj poniższych wyników CalTopo Desktop. Nic nie jest przesyłane przez RF ani do publicznej sieci APRS, więc nie jest wymagana licencja amatorska.",
+    "caltopoTitle": "Dane wyjściowe CalTopo Desktop",
+    "caltopoHint": "Publikuje pozycję i ścieżkę każdego radiotelefonu bezpośrednio na mapie otwartej w CalTopo Desktop. Skopiuj identyfikator mapy z adresu URL mapy. Zmiany obowiązują przy następnym uruchomieniu mostu.",
+    "caltopoEnabled": "Wyślij do komputera CalTopo",
+    "caltopoMapId": "Identyfikator mapy",
+    "caltopoHost": "Host komputera stacjonarnego CalTopo",
+    "caltopoTrackClass": "Typ ścieżki",
+    "caltopoTrackShape": "Kształt (domyślny)",
+    "caltopoTrackTrack": "Ścieżka"
   },
   "inventoryPanel": {
     "title": "Inwentaryzacja radiowa",

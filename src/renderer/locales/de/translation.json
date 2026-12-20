@@ -5991,12 +5991,12 @@
     "stop": "Stopp-Brücke",
     "up": "Auf",
     "down": "Ab",
-    "localHint": "Zeigen Sie CalTopo Desktop oder einen beliebigen APRS-Client auf 127.0.0.1:{{port}} als APRS-IS-Server. Nichts wird über RF oder an das öffentliche APRS-Netzwerk gesendet, daher ist keine Amateurlizenz erforderlich.",
     "sinkStats": "{{clients}} Client(s) · {{emitted}} Beacon(s) gesendet",
     "sink": {
       "aprs-is-server": "Lokaler APRS-IS-Server",
       "aprs-is-upstream": "Öffentliche APRS-IS",
-      "kiss-tcp": "KUSS über TCP"
+      "kiss-tcp": "KUSS über TCP",
+      "caltopo-desktop": "CalTopo-Desktop"
     },
     "rosterTitle": "Verfolgte Funkgeräte",
     "rosterHint": "Es werden nur Funkgeräte auf dieser Liste angezeigt. Alles andere auf dem Netz wird ignoriert, so dass ein besetztes Netz nicht auf Ihrer Ereigniskarte landet.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Noch nichts gesendet.",
     "rosterSearch": "Verfolgte Funkgeräte suchen",
     "rosterSearchPlaceholder": "Nach Rufzeichen, Team, Knoten-ID oder Typ suchen",
-    "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“."
+    "rosterNoMatch": "Kein verfolgtes Funkgerät passt zu „{{query}}“.",
+    "localHintAprsIs": "Richten Sie einen beliebigen APRS-IS-Client (APRSIS32, YAAC, Xastir) auf 127.0.0.1:{{port}} als APRS-IS-Server. Verwenden Sie für CalTopo Desktop die CalTopo Desktop-Ausgabe unten. Da nichts über Funk oder an das öffentliche APRS-Netzwerk gesendet wird, ist keine Amateurlizenz erforderlich.",
+    "caltopoTitle": "CalTopo Desktop-Ausgabe",
+    "caltopoHint": "Veröffentlicht die Position und Spur jedes Dienstplanradios direkt auf einer Karte, die in CalTopo Desktop geöffnet ist. Kopieren Sie die Karten-ID aus der URL der Karte. Die Änderungen werden beim nächsten Start der Bridge wirksam.",
+    "caltopoEnabled": "An CalTopo Desktop senden",
+    "caltopoMapId": "Karten-ID",
+    "caltopoHost": "CalTopo Desktop-Host",
+    "caltopoTrackClass": "Spurtyp",
+    "caltopoTrackShape": "Form (Standard)",
+    "caltopoTrackTrack": "Schiene"
   },
   "inventoryPanel": {
     "title": "Radio-Inventar",

@@ -5991,12 +5991,12 @@
     "stop": "Durdurma köprüsü",
     "up": "Yukarı",
     "down": "Down",
-    "localHint": "CalTopo Masaüstü'nü veya herhangi bir APRS istemcisini 127.0.0.1:{{port}} adresinden bir APRS - IS sunucusu olarak işaretleyin. RF üzerinden veya halka açık APRS ağına hiçbir şey gönderilmez, bu nedenle amatör lisans söz konusu değildir.",
     "sinkStats": "{{clients}} müşteri(ler) · {{emitted}} yol gösterici(ler) gönderildi",
     "sink": {
       "aprs-is-server": "Yerel APRS - IS sunucusu",
       "aprs-is-upstream": "Kamu APRS - IS",
-      "kiss-tcp": "TCP üzerinden ÖPÜCÜK"
+      "kiss-tcp": "TCP üzerinden ÖPÜCÜK",
+      "caltopo-desktop": "CalTopo Masaüstü"
     },
     "rosterTitle": "Paletli telsizler",
     "rosterHint": "Sadece bu listedeki radyolar işaretlenir. Ağdaki diğer her şey göz ardı edilir, bu nedenle meşgul bir ağ olay haritanızda yer almaz.",
@@ -6041,7 +6041,16 @@
     "recentEmpty": "Henüz bir şey gönderilmedi.",
     "rosterSearch": "Takip edilen telsizleri ara",
     "rosterSearchPlaceholder": "Çağrı işareti, ekip, düğüm kimliği veya türüne göre ara",
-    "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok."
+    "rosterNoMatch": "“{{query}}” ile eşleşen takip edilen telsiz yok.",
+    "localHintAprsIs": "Herhangi bir APRS-IS istemcisini (APRSIS32, YAAC, Xastir) 127.0.0.1:{{port}} adresine APRS-IS sunucusu olarak yönlendirin. CalTopo Masaüstü için aşağıdaki CalTopo Masaüstü çıkışını kullanın. RF üzerinden veya halka açık APRS ağına hiçbir şey gönderilmez, dolayısıyla amatör lisans söz konusu değildir.",
+    "caltopoTitle": "CalTopo Masaüstü çıkışı",
+    "caltopoHint": "Her telsiz telsizinin konumunu yayınlar ve doğrudan CalTopo Masaüstünde açık olan bir haritaya yönlendirir. Harita kimliğini haritanın URL'sinden kopyalayın. Köprüyü bir sonraki başlatışınızda değişiklikler geçerli olur.",
+    "caltopoEnabled": "CalTopo Masaüstüne Gönder",
+    "caltopoMapId": "Harita Kimliği",
+    "caltopoHost": "CalTopo Masaüstü ana bilgisayarı",
+    "caltopoTrackClass": "Parça türü",
+    "caltopoTrackShape": "Şekil (varsayılan)",
+    "caltopoTrackTrack": "İzlemek"
   },
   "inventoryPanel": {
     "title": "Radyo Envanteri",

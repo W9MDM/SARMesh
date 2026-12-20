@@ -14,24 +14,66 @@ put on the roster as APRS position reports.
 Positions are picked up wherever they arrive — RF, MQTT, Bluetooth or serial —
 because the bridge observes the same node store the rest of the app writes to.
 
-## Three ways out, and which to use
+## Four ways out, and which to use
 
-The bridge can emit to three sinks at once. They are not equivalent, and the
+The bridge can emit to four sinks at once. They are not equivalent, and the
 difference matters legally as well as operationally.
 
-### 1. Local APRS-IS server — the normal choice
+### 1. CalTopo Desktop — for a map open in CalTopo Desktop
+
+CalTopo Desktop's own APRS input listens to a radio with a TNC on a serial
+port. It does not connect to an APRS-IS server, so pointing it at the local
+APRS-IS server below does nothing. CalTopo's
+[Desktop APRS guide](https://training.caltopo.com/all_users/desktop/desktopaprs)
+describes only the serial TNC setup (checked November 2026).
+
+Instead, SARMesh posts straight to CalTopo Desktop's local map API. For each
+roster radio it keeps one marker (last known position) and one line (the
+track) on the map you name:
+
+```
+POST http://127.0.0.1:8080/api/v1/map/{MAP_ID}/Marker/{CALL}-marker
+POST http://127.0.0.1:8080/api/v1/map/{MAP_ID}/Shape/{CALL}-track
+```
+
+Each body is form-encoded with the GeoJSON feature under `json`. Posting the
+same id again moves the marker and extends the track.
+
+Set it up on the APRS tab, in the **CalTopo Desktop output** card:
+
+| Setting                 | Value                                                    |
+| ----------------------- | -------------------------------------------------------- |
+| Send to CalTopo Desktop | ticked                                                   |
+| Map ID                  | the ID at the end of the map's URL in CalTopo Desktop    |
+| CalTopo Desktop host    | `127.0.0.1` (CalTopo Desktop on the same computer)       |
+| Port                    | the port in that map's URL, `8080` unless you changed it |
+| Track type              | `Shape` (default); try `Track` if lines do not draw      |
+
+Settings apply the next time you start the bridge. Callsigns `TEAM1` and
+`TEAM-01` share one marker and track (`TEAM-01`), and teams are coloured by
+number: TEAM-01 red, TEAM-02 blue, and so on. Other callsigns draw green.
+
+Nothing leaves the machine unless you set the host to another computer, and no
+amateur radio licence is involved. Stopping the bridge leaves the markers and
+tracks on the map; delete them in CalTopo when the incident closes.
+
+The sink card shows `1 client` once CalTopo Desktop has accepted a post. If a
+post fails, the card shows the error (for example a wrong map ID, or CalTopo
+Desktop not running) and the next position tries again.
+
+### 2. Local APRS-IS server — for other APRS software
 
 SARMesh runs a TCP server speaking the APRS-IS protocol on `127.0.0.1:14580`.
 Anything that can point at an APRS-IS server will connect and receive your
-teams' positions: CalTopo Desktop, APRSIS32, YAAC, Xastir, PinPoint.
+teams' positions: APRSIS32, YAAC, Xastir, PinPoint.
 
 Nothing is transmitted over RF and nothing reaches the public APRS network, so
 **no amateur radio licence is involved** and your team's positions stay on your
 machine. Tactical callsigns like `TEAM1` or `K9-2` are fine here — they never
 touch a regulated network.
 
-This is the default, and it is what you want unless you have a specific reason
-otherwise.
+This is on by default. It is what you want for APRS software that takes an
+APRS-IS server; for CalTopo Desktop, use the output above.
 
 Configure the consumer with:
 
@@ -49,7 +91,7 @@ If another machine on the incident network needs the feed, change the bind
 address from `127.0.0.1` to `0.0.0.0` on the APRS tab. Treat that as putting
 team positions on the local network in clear.
 
-### 2. KISS over TCP — for tools that want a TNC
+### 3. KISS over TCP — for tools that want a TNC
 
 Some software expects a hardware TNC rather than an APRS-IS feed. SARMesh can
 serve KISS-framed AX.25 UI frames on `127.0.0.1:8001` for those. Internet-only
@@ -58,7 +100,7 @@ AX.25 link.
 
 Use this only if your tool has no APRS-IS option.
 
-### 3. Public APRS-IS — read this before enabling it
+### 4. Public APRS-IS — read this before enabling it
 
 This pushes positions into the global APRS-IS network, which is how they would
 reach cloud SARTopo, aprs.fi and every other APRS consumer worldwide.
@@ -154,18 +196,21 @@ TEAM1>APZSAR,TCPIP*:@141705z3944.35N/10459.42W[090/003/A=005279 Alpha via SARMes
 
 ## Verifying before you deploy
 
-The APRS tab has a **Send test beacon** button. Start the bridge, point CalTopo
-at it, send a test beacon at a known coordinate, and confirm it appears on the
-map. Do this before the team leaves, not after.
+The APRS tab has a **Send test beacon** button. Open the map in CalTopo Desktop,
+turn on the CalTopo Desktop output with that map's ID, start the bridge, send a
+test beacon at a known coordinate, and confirm a `TEST-1` marker appears there.
+Do this before the team leaves, not after.
 
 The **Recent beacons** list shows the exact frames emitted, which is the first
 place to look if something is not appearing.
 
 ## Troubleshooting
 
-**Nothing appears in CalTopo.** Check the sink card on the APRS tab shows a
-client count above zero — if it is zero, the consumer never connected, and the
-problem is on its side. If a client is connected but no beacons are being sent,
+**Nothing appears in CalTopo.** Check the CalTopo Desktop card on the APRS tab
+shows `1 client`. If it shows an error, check that CalTopo Desktop is running,
+the map is open, and the map ID matches the map's URL. For other APRS software,
+check the local server card shows a client count above zero — if it is zero,
+the consumer never connected, and the problem is on its side. If a client is connected but no beacons are being sent,
 check that the radio is on the roster, is enabled, and has a GPS fix.
 
 **Positions appear but are old.** Raise "drop fixes older than", or check whether
