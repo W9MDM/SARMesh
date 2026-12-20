@@ -31,9 +31,9 @@ export interface TakChatBridgeRuntime {
     options?: MeshtasticSendOptions,
   ) => number;
   onOutboundStatus: (listener: (event: StatusUpdateEvent) => void) => () => void;
+  /** True when a radio is attached now: the check sendMessage itself uses. */
+  hasRadioAttached: () => boolean;
 }
-
-const RADIO_UP: ReadonlySet<DeviceState['status']> = new Set(['connected', 'configured', 'stale']);
 
 /**
  * Sends chats from TAK users (WinTAK, ATAK) over Meshtastic on the channel
@@ -108,7 +108,10 @@ export function useTakChatBridge(runtime: TakChatBridgeRuntime): void {
       }
       const node = destination === undefined ? undefined : rt.nodes.get(destination);
       const route = routeTakChat({
-        hasDevice: RADIO_UP.has(rt.state.status) && rt.state.connectionType != null,
+        // Whether the send goes over the radio decides which link's ack counts,
+        // so ask the same thing sendMessage asks, not the connection status,
+        // which lags while a reconnect finishes.
+        hasDevice: rt.hasRadioAttached(),
         mqttConnected: rt.mqttStatus === 'connected',
         // Session flag when known, else the stored source. A broadcast has no unit.
         unitMqttOnly: node !== undefined && (node.heard_via_mqtt_only ?? node.source === 'mqtt'),
