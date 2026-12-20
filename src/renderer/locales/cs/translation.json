@@ -6072,6 +6072,7 @@
     "colTeam": "Tým",
     "colType": "Typ",
     "colOn": "Zapnuto",
+    "colActions": "Akce",
     "trackerType": {
       "ground-team": "Pozemní tým",
       "k9-team": "Tým K9",

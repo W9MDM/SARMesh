@@ -6024,6 +6024,7 @@
     "colTeam": "Team",
     "colType": "Tipo",
     "colOn": "Attivato",
+    "colActions": "Azioni",
     "trackerType": {
       "ground-team": "Squadra di terra",
       "k9-team": "K9 team",

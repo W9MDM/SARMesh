@@ -6024,6 +6024,7 @@
     "colTeam": "Équipe",
     "colType": "Type",
     "colOn": "Marche",
+    "colActions": "Actions",
     "trackerType": {
       "ground-team": "Équipe au sol",
       "k9-team": "Équipe canine",

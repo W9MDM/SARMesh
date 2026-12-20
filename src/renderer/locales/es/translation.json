@@ -6024,6 +6024,7 @@
     "colTeam": "Equipo",
     "colType": "Tipo",
     "colOn": "En/Sobre",
+    "colActions": "Acciones",
     "trackerType": {
       "ground-team": "Equipo de tierra",
       "k9-team": "Equipo K9",

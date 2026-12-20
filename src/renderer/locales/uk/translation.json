@@ -6118,6 +6118,7 @@
     "colTeam": "Команда",
     "colType": "Тип",
     "colOn": "Увімк.",
+    "colActions": "Дії",
     "trackerType": {
       "ground-team": "Наземна група",
       "k9-team": "Команда K9",

@@ -6024,6 +6024,7 @@
     "colTeam": "Tim",
     "colType": "Tipe",
     "colOn": "Tentang",
+    "colActions": "Aksi",
     "trackerType": {
       "ground-team": "Tim lapangan",
       "k9-team": "Tim K9",

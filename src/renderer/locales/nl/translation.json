@@ -6024,6 +6024,7 @@
     "colTeam": "Team",
     "colType": "Type",
     "colOn": "Aan",
+    "colActions": "Acties",
     "trackerType": {
       "ground-team": "Grondteam",
       "k9-team": "K9-team",

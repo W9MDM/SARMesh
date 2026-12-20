@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 
 import type { AprsTrackedClient } from '@/shared/aprs-types';
 import { DEFAULT_APRS_SETTINGS, IDLE_APRS_STATUS } from '@/shared/aprs-types';
 import { TAK_TEAM_COLORS, TAK_TEAM_ROLES } from '@/shared/tak-types';
+
+import { hydrateAxeThemeColors } from '../lib/a11yTestHelpers';
 
 const roster: AprsTrackedClient[] = [
   {
@@ -77,5 +80,21 @@ describe('AprsBridgePanel TAK color and role', () => {
     expect(upsertClient).toHaveBeenLastCalledWith(
       expect.objectContaining({ callsign: 'TEAM1', takRole: 'Medic' }),
     );
+  });
+});
+
+describe('AprsBridgePanel roster row accessibility', () => {
+  it('names every roster field for each unit', () => {
+    render(<AprsBridgePanel />);
+    expect(screen.getAllByRole('textbox', { name: 'Callsign' })).toHaveLength(roster.length);
+    expect(screen.getAllByRole('textbox', { name: 'Team' })).toHaveLength(roster.length);
+    expect(screen.getAllByRole('combobox', { name: 'Type' })).toHaveLength(roster.length);
+    expect(screen.getAllByRole('checkbox', { name: 'On' })).toHaveLength(roster.length);
+  });
+
+  it('has no axe violations with units on the roster', async () => {
+    const { container } = render(<AprsBridgePanel />);
+    hydrateAxeThemeColors(container);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

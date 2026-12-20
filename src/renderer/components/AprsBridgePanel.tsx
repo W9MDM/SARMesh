@@ -282,7 +282,9 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                   <th className="py-1 pr-2">{t('aprsPanel.colTakColor')}</th>
                   <th className="py-1 pr-2">{t('aprsPanel.colTakRole')}</th>
                   <th className="py-1 pr-2">{t('aprsPanel.colOn')}</th>
-                  <th />
+                  <th className="py-1">
+                    <span className="sr-only">{t('aprsPanel.colActions')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -302,6 +304,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                     <td className="py-1 pr-2">
                       <input
                         className={FIELD}
+                        aria-label={t('aprsPanel.colCallsign')}
                         defaultValue={client.callsign}
                         onBlur={(e) => {
                           patchClient(client, { callsign: e.target.value });
@@ -311,6 +314,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                     <td className="py-1 pr-2">
                       <input
                         className={FIELD}
+                        aria-label={t('aprsPanel.colTeam')}
                         defaultValue={client.team ?? ''}
                         onBlur={(e) => {
                           patchClient(client, { team: e.target.value });
@@ -320,6 +324,7 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
                     <td className="py-1 pr-2">
                       <select
                         className={FIELD}
+                        aria-label={t('aprsPanel.colType')}
                         value={client.trackerType}
                         onChange={(e) => {
                           changeTrackerType(client, e.target.value as TrackerTypeId);

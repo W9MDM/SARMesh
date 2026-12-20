@@ -6024,6 +6024,7 @@
     "colTeam": "團隊",
     "colType": "类型",
     "colOn": "开",
+    "colActions": "操作",
     "trackerType": {
       "ground-team": "地面小组",
       "k9-team": "K9团队",

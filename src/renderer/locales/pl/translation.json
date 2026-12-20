@@ -6118,6 +6118,7 @@
     "colTeam": "Zespół",
     "colType": "Typ",
     "colOn": "Wł.",
+    "colActions": "Akcje",
     "trackerType": {
       "ground-team": "Zespół naziemny",
       "k9-team": "Zespół K9",

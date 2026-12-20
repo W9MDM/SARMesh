@@ -6024,6 +6024,7 @@
     "colTeam": "チーム",
     "colType": "タイプ",
     "colOn": "オン",
+    "colActions": "操作",
     "trackerType": {
       "ground-team": "地上チーム",
       "k9-team": "K 9チーム",

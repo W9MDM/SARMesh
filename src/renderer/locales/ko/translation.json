@@ -6024,6 +6024,7 @@
     "colTeam": "팀",
     "colType": "유형",
     "colOn": "설정",
+    "colActions": "작업",
     "trackerType": {
       "ground-team": "지상 팀",
       "k9-team": "K9 팀",

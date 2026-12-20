@@ -6024,6 +6024,7 @@
     "colTeam": "Ekip",
     "colType": "Tür",
     "colOn": "Açık",
+    "colActions": "İşlemler",
     "trackerType": {
       "ground-team": "Yer ekibi",
       "k9-team": "K9 ekibi",
