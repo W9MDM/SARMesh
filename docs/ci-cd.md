@@ -46,10 +46,13 @@ without accessing radios, native dialogs, SQLite, MQTT, or other Electron-only s
 
 The workflow pins Buttonmash's action commit and npm version, refuses live billing, fails on `high`
 or `critical` findings, and uploads both the Buttonmash report and the Vite server log when a run
-fails. The detector config ignores the browser stub's expected no-peripheral BLE rejection and two
-exact third-party teardown races from `lucide-react-motion` and Leaflet. Native BLE behavior remains
-covered outside this stubbed lane, while all other high-severity browser errors remain blocking. The
-action and time budgets live in [`buttonmash.config.json`](../buttonmash.config.json).
+fails. The detector config ignores the browser stub's expected no-peripheral BLE rejections from
+the Meshtastic and MeshCore runtimes (the stub reports Linux, so on a Windows or macOS machine a
+Connect click takes the Web Bluetooth path and the runtime refuses it for lack of a peripheral ID)
+and two exact third-party teardown races from `lucide-react-motion` and Leaflet. Native BLE
+behavior remains covered outside this stubbed lane, while all other high-severity browser errors
+remain blocking. The action and time budgets live in
+[`buttonmash.config.json`](../buttonmash.config.json).
 
 ---
 
