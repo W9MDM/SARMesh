@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { MeshCoreContactRaw } from './meshcore/meshcoreHookTypes';
+import { meshcoreContactOutPathBytesForTrace } from './meshcoreRadioContactPath';
 import {
   computeMeshcoreTracePrimeStrategy,
   evaluateMeshcorePingRouteAbort,
@@ -7,6 +9,7 @@ import {
   meshcoreDirectRepeaterRelayPubKeys,
   meshcoreIsUsableTraceStoredPath,
   meshcoreRadioContactPathLenSaysMultiHop,
+  meshcoreRememberRadioContact,
   meshcoreShouldAbortMultiHopPingNoRoute,
   meshcoreStoredPathLooksLikeFullPubKey,
   meshcoreSynthesizeMultiHopTracePath,
@@ -16,6 +19,7 @@ import {
   planMeshcoreRepeaterTraceRoute,
   resolveMeshcoreTraceOutPathSeed,
 } from './meshcoreRepeaterTracePath';
+import { meshcoreTraceWireRequest } from './meshcoreTracePathMultiplex';
 
 function makePubKey(firstByte = 0xab): Uint8Array {
   const key = new Uint8Array(32);
@@ -89,6 +93,32 @@ describe('planMeshcoreRepeaterTraceRoute', () => {
       companionPathHashMode: 1,
     });
     expect(plan.outPathSeed).toEqual(pubKey.subarray(0, 2));
+    expect(plan.outPathSeedHashSizeBytes).toBe(2);
+  });
+
+  it('sizes a stored multi-hop seed from the packed contact length (3-byte, signed int8)', () => {
+    const stored = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const plan = planMeshcoreRepeaterTraceRoute({
+      storedPath: stored,
+      hopsAway: 2,
+      pubKey,
+      radioContactPathLen: -126,
+      companionPathHashMode: 2,
+    });
+    expect(plan.outPathSeed).toEqual(stored);
+    expect(plan.outPathSeedHashSizeBytes).toBe(3);
+  });
+
+  it('keeps stored seeds 1-byte when the contact length is plain, whatever the companion mode', () => {
+    const stored = new Uint8Array([0x11, 0x22, 0x33]);
+    const plan = planMeshcoreRepeaterTraceRoute({
+      storedPath: stored,
+      hopsAway: 2,
+      pubKey,
+      radioContactPathLen: 2,
+      companionPathHashMode: 2,
+    });
+    expect(plan.outPathSeedHashSizeBytes).toBe(1);
   });
 
   it('0-hop: packed contact outPathLen wins over companion pathHashMode', () => {
@@ -198,6 +228,12 @@ describe('meshcoreRadioContactPathLenSaysMultiHop', () => {
   it('unpacks packed path_length bytes (64 = 0 hops / 2-byte hashes)', () => {
     expect(meshcoreRadioContactPathLenSaysMultiHop(64)).toBe(false);
     expect(meshcoreRadioContactPathLenSaysMultiHop(0x41)).toBe(true);
+  });
+
+  it('reads 3-byte packed lengths delivered as signed int8', () => {
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-126)).toBe(true);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-128)).toBe(false);
+    expect(meshcoreRadioContactPathLenSaysMultiHop(-1)).toBe(false);
   });
 });
 
@@ -368,5 +404,83 @@ describe('evaluateMeshcorePingRouteAbort', () => {
         hasResolvedPath: false,
       }),
     ).toBe(true);
+  });
+});
+
+describe('meshcoreRememberRadioContact', () => {
+  function contactWith(outPathLen: number | undefined, outPath: number[]): MeshCoreContactRaw {
+    return {
+      publicKey: makePubKey(0x5e),
+      type: 2,
+      advName: 'Rpt',
+      lastAdvert: 0,
+      advLat: 0,
+      advLon: 0,
+      flags: 0,
+      outPathLen,
+      outPath: new Uint8Array([...outPath, 0, 0, 0, 0]),
+    };
+  }
+
+  /**
+   * The ping fast path: contact sync stored the route, ping reuses it without getContacts and
+   * plans from the remembered length alone.
+   */
+  function pingWireFor(contact: MeshCoreContactRaw) {
+    const contactByNode = new Map<number, MeshCoreContactRaw>();
+    const pathLenByNode = new Map<number, number>();
+    meshcoreRememberRadioContact(7, contact, contactByNode, pathLenByNode);
+    const storedPath = meshcoreContactOutPathBytesForTrace(contact);
+    const tracePlan = planMeshcoreRepeaterTraceRoute({
+      storedPath,
+      hopsAway: 2,
+      pubKey: contact.publicKey,
+      radioContactPathLen: pathLenByNode.get(7) ?? null,
+      companionPathHashMode: null,
+    });
+    const seed = resolveMeshcoreTraceOutPathSeed({
+      tracePlan,
+      pubKey: contact.publicKey,
+      hopsAway: 2,
+      nodeId: 7,
+      nodes: new Map(),
+      pubKeyByNodeId: new Map(),
+      pathByNodeId: new Map(),
+    });
+    return meshcoreTraceWireRequest(seed.outPath, seed.hashSizeBytes);
+  }
+
+  it('records the contact and its outPathLen', () => {
+    const contactByNode = new Map<number, MeshCoreContactRaw>();
+    const pathLenByNode = new Map<number, number>();
+    const contact = contactWith(0x42, [0xa1, 0xb0, 0xb0, 0xc4]);
+    meshcoreRememberRadioContact(7, contact, contactByNode, pathLenByNode);
+    expect(contactByNode.get(7)).toBe(contact);
+    expect(pathLenByNode.get(7)).toBe(0x42);
+  });
+
+  it('keeps the last length when a contact arrives without one', () => {
+    const contactByNode = new Map<number, MeshCoreContactRaw>();
+    const pathLenByNode = new Map<number, number>([[7, 0x42]]);
+    meshcoreRememberRadioContact(7, contactWith(undefined, []), contactByNode, pathLenByNode);
+    expect(pathLenByNode.get(7)).toBe(0x42);
+  });
+
+  it('pings a stored 2-byte route on trace flags 1', () => {
+    const wire = pingWireFor(contactWith(0x42, [0xa1, 0xb0, 0xb0, 0xc4]));
+    expect(wire.flags).toBe(1);
+    expect(Array.from(wire.path)).toEqual([0xa1, 0xb0, 0xb0, 0xc4]);
+  });
+
+  it('pings a stored 3-byte route as 2-byte prefixes on trace flags 1 (signed int8 length)', () => {
+    const wire = pingWireFor(contactWith(-126, [0xa1, 0xb0, 0xf8, 0x8f, 0x19, 0xdc]));
+    expect(wire.flags).toBe(1);
+    expect(Array.from(wire.path)).toEqual([0xa1, 0xb0, 0x8f, 0x19]);
+  });
+
+  it('keeps a stored 1-byte route on trace flags 0', () => {
+    const wire = pingWireFor(contactWith(2, [0xa1, 0xb0, 0xc4]));
+    expect(wire.flags).toBe(0);
+    expect(Array.from(wire.path)).toEqual([0xa1, 0xb0, 0xc4]);
   });
 });

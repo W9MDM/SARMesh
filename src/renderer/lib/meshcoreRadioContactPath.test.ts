@@ -21,6 +21,26 @@ describe('meshcoreSnapshotContactPathFromContacts', () => {
     });
   });
 
+  it('unpacks a 3-byte route whose out_path_len arrives as signed int8', () => {
+    const outPath = new Uint8Array(64).fill(0xee);
+    outPath.set([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const snap = meshcoreSnapshotContactPathFromContacts(nodeId, [
+      {
+        publicKey: pubKey,
+        type: 2,
+        advName: 'RPT-3B',
+        lastAdvert: 1,
+        advLat: 0,
+        advLon: 0,
+        flags: 0,
+        outPathLen: -126,
+        outPath,
+      },
+    ]);
+    expect(snap.radioContactPathLen).toBe(0x82);
+    expect(snap.path).toEqual(new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]));
+  });
+
   it('slices outPath for a matching contact', () => {
     const snap = meshcoreSnapshotContactPathFromContacts(nodeId, [
       {

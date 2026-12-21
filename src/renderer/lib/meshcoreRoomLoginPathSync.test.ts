@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { MeshCoreContactRaw } from './meshcore/meshcoreHookTypes';
-import { syncMeshcoreRoomContactPathBeforeLogin } from './meshcoreRoomLoginPathSync';
+import {
+  meshcoreRoomLoginPathSyncOptionsFor,
+  meshcoreRoomLoginRouteOutPathLen,
+  syncMeshcoreRoomContactPathBeforeLogin,
+} from './meshcoreRoomLoginPathSync';
 import { pubkeyToNodeId } from './meshcoreUtils';
 
 function makePubKey(seed: number): Uint8Array {
@@ -34,6 +38,29 @@ describe('syncMeshcoreRoomContactPathBeforeLogin', () => {
     expect(conn.setContactPath).not.toHaveBeenCalled();
   });
 
+  const farRoomNode = {
+    long_name: 'Far Room',
+    hw_model: 'Room',
+    hops_away: 2,
+    latitude: null,
+    longitude: null,
+    last_heard: 1,
+  };
+
+  function radioRoomContact(pubKey: Uint8Array, outPathLen: number): MeshCoreContactRaw {
+    return {
+      publicKey: pubKey,
+      type: 3,
+      flags: 0x11,
+      advName: 'Far Room (radio)',
+      lastAdvert: 7,
+      advLat: 0,
+      advLon: 0,
+      outPathLen,
+      outPath: new Uint8Array(64),
+    };
+  }
+
   it('syncs path from map bytes before login (fast path, no getContacts)', async () => {
     const pubKey = makePubKey(0x39);
     const nodeId = pubkeyToNodeId(pubKey);
@@ -44,21 +71,63 @@ describe('syncMeshcoreRoomContactPathBeforeLogin', () => {
       { getContacts, setContactPath: vi.fn(), addOrUpdateContact },
       nodeId,
       pubKey,
-      {
-        long_name: 'Far Room',
-        hw_model: 'Room',
-        hops_away: 2,
-        latitude: null,
-        longitude: null,
-        last_heard: 1,
-      },
+      farRoomNode,
       path,
       2,
+      undefined,
+      { cachedRadioContact: radioRoomContact(pubKey, -1), routeHashSizeBytes: 2 },
     );
     expect(result).toEqual({ synced: true, pathByteLen: 4, reason: 'synced' });
     expect(getContacts).not.toHaveBeenCalled();
     expect(addOrUpdateContact).toHaveBeenCalled();
-    expect(addOrUpdateContact.mock.calls[0]?.[3]).toBe(3);
+    // 2 hops x 2-byte hashes, packed.
+    expect(addOrUpdateContact.mock.calls[0]?.[3]).toBe(0x42);
+    // Radio contact's own flags, type and name survive the re-add.
+    expect(addOrUpdateContact.mock.calls[0]?.[1]).toBe(3);
+    expect(addOrUpdateContact.mock.calls[0]?.[2]).toBe(0x11);
+    expect(addOrUpdateContact.mock.calls[0]?.[5]).toBe('Far Room (radio)');
+  });
+
+  it('packs a 3-byte route from the radio contact length that meshcore.js reads as signed int8', async () => {
+    const pubKey = makePubKey(0x3a);
+    const nodeId = pubkeyToNodeId(pubKey);
+    const path = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const addOrUpdateContact = vi.fn().mockResolvedValue(undefined);
+    const result = await syncMeshcoreRoomContactPathBeforeLogin(
+      {
+        getContacts: vi.fn().mockResolvedValue([radioRoomContact(pubKey, -126)]),
+        setContactPath: vi.fn(),
+        addOrUpdateContact,
+      },
+      nodeId,
+      pubKey,
+      farRoomNode,
+      path,
+      2,
+    );
+    expect(result.reason).toBe('synced');
+    expect(addOrUpdateContact.mock.calls[0]?.[3]).toBe(0x82);
+    expect(addOrUpdateContact.mock.calls[0]?.[2]).toBe(0x11);
+  });
+
+  it('without a cached radio contact, looks it up instead of pushing synthetic flags 0', async () => {
+    const pubKey = makePubKey(0x3b);
+    const nodeId = pubkeyToNodeId(pubKey);
+    const getContacts = vi.fn().mockResolvedValue([radioRoomContact(pubKey, 2)]);
+    const addOrUpdateContact = vi.fn().mockResolvedValue(undefined);
+    const result = await syncMeshcoreRoomContactPathBeforeLogin(
+      { getContacts, setContactPath: vi.fn(), addOrUpdateContact },
+      nodeId,
+      pubKey,
+      farRoomNode,
+      new Uint8Array([0x11, 0x22, 0x33]),
+      2,
+    );
+    expect(result.reason).toBe('synced');
+    expect(getContacts).toHaveBeenCalled();
+    expect(addOrUpdateContact.mock.calls[0]?.[2]).toBe(0x11);
+    // 1-byte route keeps the app's bytes - 1 form.
+    expect(addOrUpdateContact.mock.calls[0]?.[3]).toBe(2);
   });
 
   it('uses trimmed contact buffer when outPathLen is 0 but bytes exist', async () => {
@@ -101,6 +170,52 @@ describe('syncMeshcoreRoomContactPathBeforeLogin', () => {
     );
     expect(result.reason).toBe('synced');
     expect(addOrUpdateContact).toHaveBeenCalled();
+  });
+});
+
+describe('meshcoreRoomLoginRouteOutPathLen', () => {
+  const twoByTwo = new Uint8Array([0x11, 0x12, 0x21, 0x22]);
+  const twoByThree = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+
+  it('packs multi-byte routes as hops x hash size', () => {
+    expect(meshcoreRoomLoginRouteOutPathLen(twoByTwo, 0x41)).toBe(0x42);
+    expect(meshcoreRoomLoginRouteOutPathLen(twoByThree, -127)).toBe(0x82);
+    expect(meshcoreRoomLoginRouteOutPathLen(twoByThree, undefined, 3)).toBe(0x82);
+  });
+
+  it('lets the radio contact length win over the fallback hash size', () => {
+    // Contact holds a plain (1-byte) route: do not reinterpret 6 bytes as 3-byte hashes.
+    expect(meshcoreRoomLoginRouteOutPathLen(twoByThree, 3, 3)).toBe(5);
+  });
+
+  it('keeps the 1-byte form when bytes are not a whole number of hashes', () => {
+    expect(meshcoreRoomLoginRouteOutPathLen(new Uint8Array([1, 2, 3, 4]), -1, 3)).toBe(3);
+    expect(meshcoreRoomLoginRouteOutPathLen(new Uint8Array(0), 0x42)).toBe(0);
+  });
+});
+
+describe('meshcoreRoomLoginPathSyncOptionsFor', () => {
+  it('returns the cached contact and a fallback hash size from packed length or companion mode', () => {
+    const pubKey = makePubKey(0x44);
+    const nodeId = pubkeyToNodeId(pubKey);
+    const contact: MeshCoreContactRaw = {
+      publicKey: pubKey,
+      type: 3,
+      flags: 1,
+      advName: 'Room',
+      lastAdvert: 1,
+      advLat: 0,
+      advLon: 0,
+    };
+    const byNode = new Map([[nodeId, contact]]);
+    expect(meshcoreRoomLoginPathSyncOptionsFor(nodeId, byNode, -126, 0)).toEqual({
+      cachedRadioContact: contact,
+      routeHashSizeBytes: 3,
+    });
+    expect(meshcoreRoomLoginPathSyncOptionsFor(nodeId + 1, byNode, null, 1)).toEqual({
+      cachedRadioContact: undefined,
+      routeHashSizeBytes: 2,
+    });
   });
 });
 

@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { meshcoreNodeHash } from '../../shared/meshcoreNodeHash';
+import { meshcoreResolveNodeFromPathPrefix } from '../../shared/meshcorePathHash';
+import {
+  clearMeshcorePubKeyRegistry,
+  registerMeshcorePubKey,
+} from './meshcore/meshcorePubKeyRegistry';
 import {
   buildMeshcorePathChainSegments,
   buildMeshcorePathResolutionFromNodes,
@@ -9,6 +15,7 @@ import {
   meshcorePathBytesEqual,
   meshcoreTraceHopDisplayRows,
 } from './meshcorePathChainDisplay';
+import { pubkeyToNodeId } from './meshcoreUtils';
 
 describe('meshcorePathChainDisplay', () => {
   it('formats single-byte segments as uppercase hex', () => {
@@ -120,5 +127,74 @@ describe('meshcorePathChainDisplay', () => {
     });
     expect(rows).toHaveLength(2);
     expect(rows.map((r) => r.hex)).toEqual(['11', '22']);
+  });
+});
+
+describe('buildMeshcorePathResolutionFromNodes with registry keys', () => {
+  afterEach(() => {
+    clearMeshcorePubKeyRegistry();
+  });
+
+  function keyWith(first: number, second: number, salt: number): Uint8Array {
+    const key = new Uint8Array(32);
+    key[0] = first;
+    key[1] = second;
+    key[31] = salt;
+    return key;
+  }
+
+  /** A key whose first byte is not `fold` but whose node_id XOR-folds to it. */
+  function decoyKeyFoldingTo(fold: number): Uint8Array {
+    for (let salt = 0; salt < 256; salt++) {
+      const key = keyWith(0x3c, 0x00, salt);
+      if (meshcoreNodeHash(pubkeyToNodeId(key)) === fold) return key;
+    }
+    throw new Error('no decoy key');
+  }
+
+  // MeshCore nodes from contact sync carry no public_key_hex; their keys live in the registry.
+  function repeaterPair() {
+    const real = keyWith(0xa1, 0xb0, 1);
+    const decoy = decoyKeyFoldingTo(0xa1);
+    const realId = pubkeyToNodeId(real);
+    const decoyId = pubkeyToNodeId(decoy);
+    const nodes = new Map([
+      [realId, { node_id: realId, last_heard: 100, long_name: 'Rpt-Alpha' }],
+      [decoyId, { node_id: decoyId, last_heard: 200, long_name: 'Decoy-Bravo' }],
+    ]);
+    return { real, decoy, realId, decoyId, nodes };
+  }
+
+  it('names a 1-byte hop by the registered pubkey, not a fresher node_id fold match', () => {
+    const { real, decoy, realId, decoyId, nodes } = repeaterPair();
+    registerMeshcorePubKey(realId, real);
+    registerMeshcorePubKey(decoyId, decoy);
+    const r = buildMeshcorePathResolutionFromNodes(nodes);
+    const hop = meshcoreResolveNodeFromPathPrefix(
+      Uint8Array.of(0xa1),
+      r.candidates,
+      r.pubKeyByNodeId,
+    );
+    expect(hop).toBe(realId);
+    expect(r.getNodeLabel(realId)).toBe('Rpt-Alpha');
+  });
+
+  it('resolves a 2-byte hop from registry keys', () => {
+    const { real, decoy, realId, decoyId, nodes } = repeaterPair();
+    registerMeshcorePubKey(realId, real);
+    registerMeshcorePubKey(decoyId, decoy);
+    const r = buildMeshcorePathResolutionFromNodes(nodes);
+    expect(
+      meshcoreResolveNodeFromPathPrefix(Uint8Array.of(0xa1, 0xb0), r.candidates, r.pubKeyByNodeId),
+    ).toBe(realId);
+  });
+
+  it('falls back to the fold only when no key is known (the decoy wins on freshness)', () => {
+    const { decoyId, nodes } = repeaterPair();
+    const r = buildMeshcorePathResolutionFromNodes(nodes);
+    expect(r.pubKeyByNodeId.size).toBe(0);
+    expect(
+      meshcoreResolveNodeFromPathPrefix(Uint8Array.of(0xa1), r.candidates, r.pubKeyByNodeId),
+    ).toBe(decoyId);
   });
 });

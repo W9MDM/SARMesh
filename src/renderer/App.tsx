@@ -249,6 +249,7 @@ import {
   rememberMeshcoreFloodScopePreset,
   saveMeshcoreFloodScopePresets,
 } from './lib/meshcoreFloodScopePresetsStorage';
+import { buildMeshcorePathResolutionFromNodes } from './lib/meshcorePathChainDisplay';
 import { syncMeshcoreDisplayReplyRepairs } from './lib/meshcoreStoreDedup';
 import { isMeshcoreDmExcludedHwModel, pubkeyToNodeId } from './lib/meshcoreUtils';
 import { meshNodeStubForDetailModal } from './lib/meshNodeStubForDetail';
@@ -1511,18 +1512,8 @@ function AppContent() {
     [nodesForUi],
   );
   const meshcoreSnifferPubKeyByNodeId = useMemo(() => {
-    const m = new Map<number, Uint8Array>();
-    const addHex = (nodeId: number, hex: string | undefined) => {
-      if (hex?.length !== 64) return;
-      const bytes = new Uint8Array(32);
-      for (let i = 0; i < 32; i++) {
-        bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-      }
-      m.set(nodeId, bytes);
-    };
-    for (const [id, node] of meshcoreUiNodes) {
-      addHex(id, node.public_key_hex);
-    }
+    // Same keys as node detail and Repeaters: public_key_hex, else the MeshCore pubkey registry.
+    const m = buildMeshcorePathResolutionFromNodes(meshcoreUiNodes).pubKeyByNodeId;
     const self = meshcoreRuntime.selfInfo;
     if (self?.publicKey?.length === 32) {
       m.set(pubkeyToNodeId(self.publicKey), self.publicKey);

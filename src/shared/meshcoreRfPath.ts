@@ -135,6 +135,8 @@ export function meshCorePayloadTypeStringFromByte0(byte0: number): string {
       return 'RESPONSE';
     case 2:
       return 'TXT_MSG';
+    case 3:
+      return 'ACK';
     case 4:
       return 'ADVERT';
     case MESHCORE_PAYLOAD_TYPE_GRP_TXT_NIBBLE:

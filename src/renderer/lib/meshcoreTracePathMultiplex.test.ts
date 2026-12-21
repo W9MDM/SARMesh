@@ -5,9 +5,12 @@ import { touch } from '@/shared/touch';
 import { meshcorePathHashSizeFromTraceFlags } from '../../shared/meshcorePathHash';
 import { meshcoreTraceHopDisplayRows } from './meshcorePathChainDisplay';
 import {
+  buildMeshcoreSendTracePathFrame,
   cancelAllPendingMeshcoreTracePaths,
+  MC_CMD_SEND_TRACE_PATH,
   meshcoreTracePendingRouteCount,
   meshcoreTraceResponsesInFlightCount,
+  meshcoreTraceWireRequest,
   resetMeshcoreTraceResponsesInFlightForTests,
   startMeshcoreTracePathMultiplexed,
   traceDataPayloadToResult,
@@ -89,8 +92,8 @@ describe('meshcoreTracePathMultiplex multibyte', () => {
     });
     expect(result.pathLen).toBe(3);
     expect(result.pathSnrs).toHaveLength(3);
-    const hashSizeBytes = meshcorePathHashSizeFromTraceFlags(result.flags);
-    expect(hashSizeBytes).toBe(1);
+    expect(meshcorePathHashSizeFromTraceFlags(result.flags)).toBe(1);
+    const hashSizeBytes = 1;
 
     const rows = meshcoreTraceHopDisplayRows({
       pathHashes: result.pathHashes,
@@ -113,6 +116,59 @@ describe('meshcoreTracePathMultiplex multibyte', () => {
 });
 
 const MC_PUSH_TRACE_DATA = 0x89;
+
+describe('meshcoreTraceWireRequest', () => {
+  it('keeps 1-byte paths on flags 0', () => {
+    const path = new Uint8Array([0x11, 0x22, 0x33]);
+    expect(meshcoreTraceWireRequest(path, 1)).toEqual({ flags: 0, path });
+    expect(meshcoreTraceWireRequest(path)).toEqual({ flags: 0, path });
+  });
+
+  it('sends 2-byte paths with flags 1', () => {
+    const path = new Uint8Array([0x11, 0x12, 0x21, 0x22]);
+    expect(meshcoreTraceWireRequest(path, 2)).toEqual({ flags: 1, path });
+  });
+
+  it('traces 3-byte paths as 2-byte prefixes with flags 1', () => {
+    const path = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const wire = meshcoreTraceWireRequest(path, 3);
+    expect(wire.flags).toBe(1);
+    expect(Array.from(wire.path)).toEqual([0x11, 0x12, 0x21, 0x22]);
+  });
+
+  it('falls back to flags 0 when the path is not a whole number of hashes', () => {
+    const path = new Uint8Array([0x11, 0x22, 0x33, 0x44]);
+    expect(meshcoreTraceWireRequest(path, 3)).toEqual({ flags: 0, path });
+    expect(meshcoreTraceWireRequest(new Uint8Array([0x11, 0x22, 0x33]), 2).flags).toBe(0);
+  });
+});
+
+describe('buildMeshcoreSendTracePathFrame', () => {
+  it('lays out [36, tag u32 LE, auth u32 LE, flags, path]', () => {
+    const frame = buildMeshcoreSendTracePathFrame(
+      0xdeadbeef,
+      0,
+      1,
+      new Uint8Array([0xaa, 0xbb, 0xcc, 0xdd]),
+    );
+    expect(Array.from(frame)).toEqual([
+      MC_CMD_SEND_TRACE_PATH,
+      0xef,
+      0xbe,
+      0xad,
+      0xde,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0xaa,
+      0xbb,
+      0xcc,
+      0xdd,
+    ]);
+  });
+});
 
 describe('startMeshcoreTracePathMultiplexed success', () => {
   beforeEach(() => {
@@ -156,6 +212,40 @@ describe('startMeshcoreTracePathMultiplexed success', () => {
     expect(result.pathLen).toBe(2);
     expect(result.pathLenByte).toBe(2);
     expect(meshcoreTraceResponsesInFlightCount()).toBe(0);
+  });
+
+  it('sends a 3-byte route as a flags 1 raw frame and returns the 3-byte route', async () => {
+    const conn = createTraceConn();
+    const route = new Uint8Array([0x11, 0x12, 0x13, 0x21, 0x22, 0x23]);
+    const runSerialized = createRepeaterRemoteRpcQueue();
+    const handle = startMeshcoreTracePathMultiplexed(conn, route, 1000, runSerialized, {
+      hashSizeBytes: 3,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(conn.sendCommandSendTracePath).not.toHaveBeenCalled();
+    expect(conn.sendToRadioFrame).toHaveBeenCalledTimes(1);
+    const sentCalls = vi.mocked(conn.sendToRadioFrame).mock.calls as unknown as Uint8Array[][];
+    const frame = sentCalls[0]?.[0] ?? new Uint8Array(0);
+    expect(frame[0]).toBe(MC_CMD_SEND_TRACE_PATH);
+    expect(frame[9]).toBe(1);
+    expect(Array.from(frame.subarray(10))).toEqual([0x11, 0x12, 0x21, 0x22]);
+    const tag = new DataView(frame.buffer, frame.byteOffset).getUint32(1, true);
+
+    conn.emit(MC_RESP_SENT, { estTimeout: 200 });
+    await Promise.resolve();
+    conn.emit(MC_PUSH_TRACE_DATA, {
+      tag,
+      pathLen: 4,
+      flags: 1,
+      pathHashes: [0x11, 0x12, 0x21, 0x22],
+      pathSnrs: [40, 41, 42],
+      lastSnr: 5,
+    });
+    const result = await handle.promise;
+    expect(result.pathLen).toBe(2);
+    expect(result.pathHashes).toEqual([0x11, 0x12, 0x21, 0x22]);
+    expect(Array.from(result.routePath ?? [])).toEqual(Array.from(route));
   });
 
   it('rejects on RESP_ERR during send', async () => {
