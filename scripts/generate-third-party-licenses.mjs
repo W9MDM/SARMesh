@@ -17,7 +17,7 @@ export const LICENSE_REPORT_VERSION = '6.8.5';
 /**
  * @param {string} cmd
  * @param {string[]} args
- * @param {{ stdio?: 'inherit' | 'pipe', encoding?: string }} [opts]
+ * @param {{ stdio?: 'inherit' | 'pipe', encoding?: string, shell?: boolean }} [opts]
  */
 function run(cmd, args, opts = {}) {
   const result = spawnSync(cmd, args, {
@@ -84,7 +84,12 @@ ${dev}
 }
 
 function defaultCheckLicenses() {
-  run(process.execPath, [path.join(ROOT, 'scripts', 'check-licenses.mjs')], { stdio: 'inherit' });
+  // OS-specific: the win32 shell is only for the pnpm .cmd shim. node.exe is a real executable,
+  // and cmd.exe would split an unquoted C:\Program Files\nodejs\node.exe at the space.
+  run(process.execPath, [path.join(ROOT, 'scripts', 'check-licenses.mjs')], {
+    stdio: 'inherit',
+    shell: false,
+  });
 }
 
 function defaultLoadReportTables() {
