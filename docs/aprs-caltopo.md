@@ -198,6 +198,12 @@ Set on the APRS tab:
   position on an incident map. Radios re-report an old fix when GPS is lost.
 - **Comment suffix** — appended to every beacon.
 
+The number fields here (the local server port and both of the seconds fields)
+are saved when you leave the field, like the CalTopo port. The seconds fields
+take a whole number, 0 or more; 0 turns that rule off. A port outside 1 to
+65535, a negative or fractional number of seconds, or an empty field puts the
+saved value back and saves nothing.
+
 Positions with no GPS lock arrive as latitude/longitude `0,0` and are always
 dropped.
 

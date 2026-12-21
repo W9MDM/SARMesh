@@ -37,6 +37,16 @@ export interface AprsBridgePanelProps {
 }
 
 const FIELD = 'w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm';
+
+/** The bridge settings typed as numbers, edited as text until the field loses focus. */
+type NumberField = 'localPort' | 'minInterval' | 'maxAge';
+
+/** A whole number of seconds, 0 or more; null for anything else (empty, negative, 1.5). */
+function parseSeconds(text: string): number | null {
+  if (!/^\d+$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) ? value : null;
+}
 const LABEL = 'text-muted mb-1 block text-xs';
 const CARD = 'rounded border border-slate-800 bg-slate-900/40 p-3';
 
@@ -64,6 +74,10 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
   const [testLon, setTestLon] = useState('-87.3464');
   /** CalTopo port text while it is being typed; null shows the saved port. */
   const [caltopoPortText, setCaltopoPortText] = useState<string | null>(null);
+  /** Number field text while it is being typed; a missing entry shows the saved value. */
+  const [numberText, setNumberText] = useState<Partial<Record<NumberField, string | undefined>>>(
+    {},
+  );
 
   // The form edits a local draft so a half-typed port never reaches the bridge.
   const form = draft ?? settings;
@@ -77,6 +91,32 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
   const editCaltopo = (patch: Partial<AprsCaltopoSettings>): void => {
     edit({ caltopo: { ...form.caltopo, ...patch } });
   };
+  const numberValue = (field: NumberField, saved: number): string =>
+    numberText[field] ?? String(saved);
+  const typeNumber = (field: NumberField, text: string): void => {
+    // Keep the raw text so a cleared field stays empty while it is retyped.
+    setNumberText((prev) => ({ ...prev, [field]: text }));
+  };
+  /**
+   * On blur, save a valid number. Empty or out of range puts the saved value
+   * back and saves nothing, like the CalTopo port.
+   */
+  const commitNumber = (
+    field: NumberField,
+    parse: (text: string) => number | null,
+    toPatch: (value: number) => Partial<AprsSettings>,
+  ): void => {
+    const text = numberText[field];
+    setNumberText((prev) => ({ ...prev, [field]: undefined }));
+    if (text === undefined) return;
+    const value = parse(text.trim());
+    if (value === null) return;
+    void (async () => {
+      await saveSettings({ ...form, ...toPatch(value) });
+      setDraft(null);
+    })();
+  };
+
   /** Checkbox and select changes save at once; there is no blur to wait for. */
   const commitCaltopo = async (patch: Partial<AprsCaltopoSettings>): Promise<void> => {
     await saveSettings({ ...form, caltopo: { ...form.caltopo, ...patch } });
@@ -190,7 +230,8 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
       ) : null}
 
       {/* ── sink status ─────────────────────────────────────────────── */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Four sinks: two to a row, or all four on a wide window, never 3 + 1. */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {status.sinks.map((sink) => (
           <div key={sink.kind} className={CARD}>
             <div className="flex items-center justify-between">
@@ -425,16 +466,23 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               id={`${ids}-port`}
               className={FIELD}
               type="number"
-              value={form.localServer.port}
+              min={TCP_PORT_MIN}
+              max={TCP_PORT_MAX}
+              value={numberValue('localPort', form.localServer.port)}
               onChange={(e) => {
-                edit({
-                  localServer: {
-                    ...form.localServer,
-                    port: Number.parseInt(e.target.value, 10) || 14580,
-                  },
-                });
+                typeNumber('localPort', e.target.value);
               }}
-              onBlur={() => void commit()}
+              onBlur={() => {
+                const saved = form.localServer.port;
+                commitNumber(
+                  'localPort',
+                  (text) => {
+                    const port = parseTcpPortFromString(text, saved);
+                    return port === saved ? null : port;
+                  },
+                  (port) => ({ localServer: { ...form.localServer, port } }),
+                );
+              }}
             />
           </div>
           <div>
@@ -445,11 +493,17 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               id={`${ids}-interval`}
               className={FIELD}
               type="number"
-              value={form.minIntervalSeconds}
+              min={0}
+              step={1}
+              value={numberValue('minInterval', form.minIntervalSeconds)}
               onChange={(e) => {
-                edit({ minIntervalSeconds: Number.parseInt(e.target.value, 10) || 0 });
+                typeNumber('minInterval', e.target.value);
               }}
-              onBlur={() => void commit()}
+              onBlur={() => {
+                commitNumber('minInterval', parseSeconds, (minIntervalSeconds) => ({
+                  minIntervalSeconds,
+                }));
+              }}
             />
           </div>
           <div>
@@ -460,11 +514,15 @@ export function AprsBridgePanel({ nodes = [] }: AprsBridgePanelProps): React.JSX
               id={`${ids}-age`}
               className={FIELD}
               type="number"
-              value={form.maxAgeSeconds}
+              min={0}
+              step={1}
+              value={numberValue('maxAge', form.maxAgeSeconds)}
               onChange={(e) => {
-                edit({ maxAgeSeconds: Number.parseInt(e.target.value, 10) || 0 });
+                typeNumber('maxAge', e.target.value);
               }}
-              onBlur={() => void commit()}
+              onBlur={() => {
+                commitNumber('maxAge', parseSeconds, (maxAgeSeconds) => ({ maxAgeSeconds }));
+              }}
             />
           </div>
           <div className="sm:col-span-2">
