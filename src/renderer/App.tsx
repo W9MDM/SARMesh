@@ -1100,6 +1100,30 @@ function AppContent() {
     () => protocolRecord(meshtasticConnectionView.state.myNodeNum, undefined as number | undefined),
     [meshtasticConnectionView.state.myNodeNum],
   );
+  // Security tab writes go to the active protocol's own runtime. They used to be gated on
+  // capabilities.hasSecurityPanel, which is true for Meshtastic as well as MeshCore, so the
+  // Meshtastic Security tab got MeshCore's no-op setConfig/commitConfig: Regenerate Keys,
+  // Apply Admin Keys and Apply Settings showed success and sent nothing to the radio.
+  // Reticulum has no Security tab; protocolRecord gives it the MeshCore entry.
+  const securityConfigWritesByProtocol = useMemo(
+    () =>
+      protocolRecord(
+        {
+          setConfig: meshtasticPanelActions.setConfig,
+          commitConfig: meshtasticPanelActions.commitConfig,
+        },
+        {
+          setConfig: meshcorePanelActions.setConfig,
+          commitConfig: meshcorePanelActions.commitConfig,
+        },
+      ),
+    [
+      meshtasticPanelActions.setConfig,
+      meshtasticPanelActions.commitConfig,
+      meshcorePanelActions.setConfig,
+      meshcorePanelActions.commitConfig,
+    ],
+  );
   const securityLocalNodeLabelByProtocol = useMemo(
     () =>
       protocolRecord(
@@ -4377,14 +4401,11 @@ function AppContent() {
                             <SecurityPanel
                               configTarget={configTarget}
                               onSetConfig={
-                                capabilities.hasSecurityPanel
-                                  ? meshcorePanelActions.setConfig
-                                  : meshtasticPanelActions.setConfig
+                                selectByProtocol(securityConfigWritesByProtocol, protocol).setConfig
                               }
                               onCommit={
-                                capabilities.hasSecurityPanel
-                                  ? meshcorePanelActions.commitConfig
-                                  : meshtasticPanelActions.commitConfig
+                                selectByProtocol(securityConfigWritesByProtocol, protocol)
+                                  .commitConfig
                               }
                               isConnected={isOperational}
                               securityConfig={effectiveSecurityConfig}

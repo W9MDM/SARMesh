@@ -81,6 +81,26 @@ describe('humanizeSerialError', () => {
     mockPlatform('linux');
     expect(humanizeSerialError(new Error('unknown serial fault'), t)).toBe('unknown serial fault');
   });
+
+  it.each(['linux', 'darwin', 'win32'] as const)(
+    'returns empty (no error shown) when the port picker closes without a port on %s',
+    (platform) => {
+      mockPlatform(platform);
+      const cancel = new DOMException(
+        "Failed to execute 'requestPort' on 'Serial': No port selected by the user.",
+        'NotFoundError',
+      );
+      expect(humanizeSerialError(cancel, t)).toBe('');
+      // MeshCore rethrows a normalized Error carrying the same message.
+      expect(humanizeSerialError(new Error(cancel.message), t)).toBe('');
+    },
+  );
+
+  it('still hints at a disconnected device for a real "no port" fault', () => {
+    mockPlatform('linux');
+    const result = humanizeSerialError(new Error('No port found for the saved device'), t);
+    expect(result).toContain('connectionPanel.humanize.serial.disconnectedHint');
+  });
 });
 
 describe('humanizeHttpError', () => {

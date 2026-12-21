@@ -85,6 +85,9 @@ overrides:
   # baseline-browser-mapping: GHSA-w5vr-8v7q-w6rv — floor >=2.11.0.
   # vitest / @vitest/mocker: GHSA-82fw-gwwq-j7x9 — package.json pins vitest
   # ^4.1.11 (no override needed while the direct pin holds the floor).
+  # vite: GHSA-p4f5-76q4-ffq7 (critical, network-exposed dev server RCE in
+  # >=8.3.0 <8.3.7). package.json floors vite at ^8.3.8, which resolves 8.4.x;
+  # no override needed while the direct pin holds the floor.
   # smol-toml: GHSA-7w5x-hrqm-74c2 (markdownlint-cli2) — floor >=1.7.1.
   # extract-zip (GHSA-7pqw-9j4j-h8q3): no patched release; Electron replaced it
   # with hardened @electron-internal/extract-zip (not the vulnerable package).
