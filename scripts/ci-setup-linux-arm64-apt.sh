@@ -110,3 +110,17 @@ fi
 
 sudo dpkg --add-architecture arm64
 sudo apt-get update
+
+# Failure point: the runner image's amd64 toolchain and system libraries (libgcc-s1,
+# libstdc++6, libpkgconf7, the systemd and rpm libraries) can be newer than anything
+# ports.ubuntu.com has for arm64. Multi-Arch: same packages must match across both
+# architectures, so installing libdbus-1-dev:arm64 or gcc-aarch64-linux-gnu asks apt to
+# move the amd64 copies down to the arm64 version, and `apt-get install -y` aborts with
+# "Packages were downgraded and -y was used without --allow-downgrades" (exit 100).
+# Fallback: allow those downgrades on this ephemeral CI host only. The script runs on
+# GitHub runners and is never part of the app or its installers.
+apt_conf_cross=/etc/apt/apt.conf.d/99-sarmesh-ci-arm64-cross
+allow_downgrades='APT::Get::Allow-Downgrades "true";'
+if [[ ! -f "${apt_conf_cross}" ]] || ! grep -qF 'Allow-Downgrades' "${apt_conf_cross}"; then
+  printf '%s\n' "${allow_downgrades}" | sudo tee "${apt_conf_cross}" > /dev/null
+fi
