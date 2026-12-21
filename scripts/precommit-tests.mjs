@@ -244,6 +244,39 @@ export function planPrecommitTests(stagedPaths, { allowManifestOnlySkip = true }
 }
 
 /**
+ * Git variables that pin a repository location. Git exports them to hooks, and
+ * from a linked worktree they are absolute paths into the shared repository
+ * (`GIT_DIR=<repo>/.git/worktrees/<name>`, `GIT_INDEX_FILE=<that dir>/index`).
+ * A test that runs `git init` / `git config` / `git add` in its own temp dir
+ * would then reinitialise the shared repository (`core.bare = true`), rewrite
+ * its `user.name` / `user.email`, and stage into the worktree's index. From a
+ * main checkout only a relative `GIT_INDEX_FILE=.git/index` is exported, which
+ * is why the leak shows up in worktrees only.
+ */
+export const HOOK_GIT_REPO_ENV_VARS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_COMMON_DIR',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_NAMESPACE',
+  'GIT_PREFIX',
+];
+
+/**
+ * Environment for the Vitest child: the hook's environment without the git
+ * variables that pin a repository, so git commands in tests find their repo
+ * from their own working directory.
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function vitestEnvFromHookEnv(env) {
+  const drop = new Set(HOOK_GIT_REPO_ENV_VARS);
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !drop.has(name)));
+}
+
+/**
  * Resolve the local Vitest CLI entry so we can spawn without a shell.
  * @param {string} [root]
  * @returns {string}
@@ -271,7 +304,7 @@ export function runVitestArgv(args, opts = {}) {
   // Shell-free: staged paths must stay literal argv (Windows cmd metacharacters).
   const result = spawnSyncFn(execPath, [vitestCli, ...args], {
     cwd,
-    env: opts.env ?? process.env,
+    env: vitestEnvFromHookEnv(opts.env ?? process.env),
     stdio: 'inherit',
     shell: false,
   });

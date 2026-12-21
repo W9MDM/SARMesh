@@ -304,7 +304,10 @@ describe('ReticulumNetworkPanel', () => {
     const textarea = await screen.findByLabelText(
       'connectionPanel.reticulumIdentity.importPrivateKeyLabel',
     );
-    await user.type(textarea, 'aa'.repeat(64));
+    // Paste, as a user does with a key: typing 128 keystrokes takes ~3.5 s and
+    // ran past the 5 s test timeout whenever the full suite loaded the machine.
+    await user.click(textarea);
+    await user.paste('aa'.repeat(64));
     await user.click(screen.getByText('connectionPanel.reticulumIdentity.importPrivateKey'));
 
     expect(
