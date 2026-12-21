@@ -26,6 +26,7 @@ on:
       - 'scripts/assert-win-setup-installers.mjs'
       - 'scripts/test-win-nsis-install.mjs'
       - 'scripts/reticulum-sidecar-staging.mjs'
+      - 'scripts/ci-setup-linux-arm64-apt.sh'
 
 jobs:
   schema-release-compare:
