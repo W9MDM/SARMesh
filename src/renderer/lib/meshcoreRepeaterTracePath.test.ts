@@ -16,10 +16,12 @@ import {
   meshcoreSynthesizeOneHopTracePath,
   meshcoreTraceCancelledForCliPreempt,
   meshcoreTraceDirectRetryEligible,
+  meshcoreTraceSegmentCount,
   planMeshcoreRepeaterTraceRoute,
   resolveMeshcoreTraceOutPathSeed,
 } from './meshcoreRepeaterTracePath';
 import { meshcoreTraceWireRequest } from './meshcoreTracePathMultiplex';
+import { meshcoreTracePathLenToHops } from './meshcoreUtils';
 
 function makePubKey(firstByte = 0xab): Uint8Array {
   const key = new Uint8Array(32);
@@ -482,5 +484,110 @@ describe('meshcoreRememberRadioContact', () => {
     const wire = pingWireFor(contactWith(2, [0xa1, 0xb0, 0xc4]));
     expect(wire.flags).toBe(0);
     expect(Array.from(wire.path)).toEqual([0xa1, 0xb0, 0xc4]);
+  });
+});
+
+describe('meshcoreTraceSegmentCount', () => {
+  // Keys from the virtual companion run: Rpt-Two-2B / Rpt-Three-3B reached via Rpt-Alpha
+  // (a1dc..) and Rpt-Delta (7dd1.. / 6f29f8..); the destination's own prefix is 6a22.. / 5916...
+  const dest3B = Uint8Array.from([0x6a, 0x22, 0x90, ...new Array<number>(29).fill(0x11)]);
+  const zeroHop3B = Uint8Array.from([0x59, 0x16, 0xb8, ...new Array<number>(29).fill(0x22)]);
+
+  function hopsAfterPing(opts: Parameters<typeof meshcoreTraceSegmentCount>[0]): number {
+    return meshcoreTracePathLenToHops(meshcoreTraceSegmentCount(opts));
+  }
+
+  it('counts the relay-to-peer segment of a stored 3-byte route (2 relays -> 2 hops, not 1)', () => {
+    const route = Uint8Array.from([0xa1, 0xdc, 0x0e, 0x6f, 0x29, 0xf8]);
+    // Traced as 2-byte prefixes (flags 1): TraceData echoes 2 entries.
+    expect(
+      hopsAfterPing({ traceEntries: 2, tracedPath: route, hashSizeBytes: 3, destPubKey: dest3B }),
+    ).toBe(2);
+  });
+
+  it('counts the relay-to-peer segment of a stored 2-byte route', () => {
+    const route = Uint8Array.from([0xa1, 0xdc, 0x7d, 0xd1]);
+    expect(
+      hopsAfterPing({ traceEntries: 2, tracedPath: route, hashSizeBytes: 2, destPubKey: dest3B }),
+    ).toBe(2);
+    const oneRelay = Uint8Array.from([0xa1, 0xdc]);
+    expect(
+      hopsAfterPing({
+        traceEntries: 1,
+        tracedPath: oneRelay,
+        hashSizeBytes: 2,
+        destPubKey: dest3B,
+      }),
+    ).toBe(1);
+  });
+
+  it('keeps 0 hops for a 0-hop trace on the peer own 2 or 3-byte prefix', () => {
+    expect(
+      hopsAfterPing({
+        traceEntries: 1,
+        tracedPath: zeroHop3B.subarray(0, 3),
+        hashSizeBytes: 3,
+        destPubKey: zeroHop3B,
+      }),
+    ).toBe(0);
+    expect(
+      hopsAfterPing({
+        traceEntries: 1,
+        tracedPath: zeroHop3B.subarray(0, 2),
+        hashSizeBytes: 2,
+        destPubKey: zeroHop3B,
+      }),
+    ).toBe(0);
+  });
+
+  it('leaves 1-byte paths and the full-pubkey direct retry on the existing count', () => {
+    // 1-byte contact slice keeps one slot past the relays: a1 7d 00 -> 2 hops.
+    expect(
+      hopsAfterPing({
+        traceEntries: 3,
+        tracedPath: Uint8Array.from([0xa1, 0x7d, 0x00]),
+        hashSizeBytes: 1,
+        destPubKey: dest3B,
+      }),
+    ).toBe(2);
+    // Synthesized [relay, dest] 1-byte path -> 1 hop.
+    expect(
+      hopsAfterPing({
+        traceEntries: 2,
+        tracedPath: Uint8Array.from([0xa1, 0x6a]),
+        hashSizeBytes: 1,
+        destPubKey: dest3B,
+      }),
+    ).toBe(1);
+    expect(
+      hopsAfterPing({ traceEntries: 32, tracedPath: dest3B, hashSizeBytes: 1, destPubKey: dest3B }),
+    ).toBe(31);
+  });
+
+  it('falls back to the reported entries for empty or ragged paths', () => {
+    expect(
+      meshcoreTraceSegmentCount({
+        traceEntries: 0,
+        tracedPath: Uint8Array.from([0xa1, 0xdc]),
+        hashSizeBytes: 2,
+        destPubKey: dest3B,
+      }),
+    ).toBe(0);
+    expect(
+      meshcoreTraceSegmentCount({
+        traceEntries: 2,
+        tracedPath: Uint8Array.from([0xa1, 0xdc, 0x7d]),
+        hashSizeBytes: 2,
+        destPubKey: dest3B,
+      }),
+    ).toBe(2);
+    expect(
+      meshcoreTraceSegmentCount({
+        traceEntries: Number.NaN,
+        tracedPath: Uint8Array.from([0xa1, 0xdc]),
+        hashSizeBytes: 2,
+        destPubKey: dest3B,
+      }),
+    ).toBe(0);
   });
 });

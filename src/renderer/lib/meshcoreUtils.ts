@@ -545,7 +545,10 @@ export function meshcoreSliceContactOutPathForTrace(
  * Valid numeric `outPathLen` uses the same semantics as {@link meshcoreTracePathLenToHops}.
  * Packed 2-byte and 3-byte lengths (0x40..0xBF, or the signed int8 form meshcore.js delivers)
  * report the hop count from the low 6 bits.
- * When length is unset/invalid but `outPath` holds bytes, derives hops from the sliced path.
+ * When no length is given (`undefined`/`null`) but `outPath` holds bytes, derives hops from the
+ * sliced path. A radio-reported 0xFF (OUT_PATH_UNKNOWN, -1 once normalised) or reserved negative
+ * length means the contact has no route and floods: firmware `resetPath` only clears the length,
+ * so the old route bytes left in the buffer say nothing about the hop count and are ignored.
  */
 export function meshcoreInferHopsFromOutPath(contact: {
   outPathLen?: number;
@@ -555,6 +558,7 @@ export function meshcoreInferHopsFromOutPath(contact: {
     contact.outPathLen == null
       ? contact.outPathLen
       : meshcoreNormalizeContactOutPathLen(contact.outPathLen);
+  if (len != null && Number.isFinite(len) && len < 0) return undefined;
   const sliced = meshcoreSliceContactOutPathForTrace(contact.outPath, len);
   if (len != null && Number.isFinite(len) && len >= 0 && len <= MESHCORE_OUT_PATH_LEN_MAX) {
     // outPathLen 0 uses slice(0,1) in the trace helper — too short when the buffer still holds a
@@ -591,7 +595,7 @@ export function resolveMeshcoreRoomLoginHopsAway(
   const hops = node?.hops_away;
   const inferred =
     outPathBytes && outPathBytes.length > 0
-      ? meshcoreInferHopsFromOutPath({ outPath: outPathBytes, outPathLen: -1 })
+      ? meshcoreInferHopsFromOutPath({ outPath: outPathBytes })
       : undefined;
   const hasMultiHopPath = inferred != null && inferred > 0;
   if (typeof hops === 'number' && Number.isFinite(hops) && hops > 0 && hasMultiHopPath) {

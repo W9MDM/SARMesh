@@ -309,6 +309,7 @@ import {
   meshcoreRememberRadioContact,
   meshcoreTraceCancelledForCliPreempt,
   meshcoreTraceDirectRetryEligible,
+  meshcoreTraceSegmentCount,
   planMeshcoreRepeaterTraceRoute,
   resolveMeshcoreTraceOutPathSeed,
 } from '../lib/meshcoreRepeaterTracePath';
@@ -5498,7 +5499,14 @@ export function useMeshcoreRuntime() {
                 throw retryErr;
               }
             }
-            const traceHops = meshcoreTracePathLenToHops(result.pathLen);
+            // Relay-only 2/3-byte routes need the last relay-to-peer segment added back.
+            const traceSegments = meshcoreTraceSegmentCount({
+              traceEntries: result.pathLen,
+              tracedPath: tracePathInUse,
+              hashSizeBytes: tracePathInUse === outPath ? pathResolved.hashSizeBytes : 1,
+              destPubKey: pubKey,
+            });
+            const traceHops = meshcoreTracePathLenToHops(traceSegments);
             const verifiedOutPath =
               result.routePath ??
               meshcoreTraceResultToOutPathBytes(
@@ -5524,7 +5532,7 @@ export function useMeshcoreRuntime() {
             setMeshcoreTraceResults((prev) => {
               const next = new Map(prev);
               next.set(nodeId, {
-                pathLen: result.pathLen,
+                pathLen: traceSegments,
                 pathHashes: result.pathHashes ?? [],
                 hashSizeBytes: traceHashSizeBytes,
                 pathSnrs: convertedSnrs,
@@ -5538,7 +5546,7 @@ export function useMeshcoreRuntime() {
               .getState()
               .saveMeshcoreTraceHistory(
                 nodeId,
-                result.pathLen,
+                traceSegments,
                 convertedSnrs,
                 convertedLastSnr,
                 result.tag,

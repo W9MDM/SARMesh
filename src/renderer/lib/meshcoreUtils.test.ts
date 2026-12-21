@@ -528,15 +528,25 @@ describe('meshcoreInferHopsFromOutPath', () => {
     ).toBe(2);
   });
 
-  it('infers from path bytes when outPathLen is invalid but buffer encodes a multi-hop path', () => {
+  it('infers from path bytes when no length is given but the buffer encodes a multi-hop path', () => {
     const outPath = new Uint8Array([1, 2, 3, 4]);
-    expect(meshcoreInferHopsFromOutPath({ outPathLen: -1, outPath })).toBe(3);
+    expect(meshcoreInferHopsFromOutPath({ outPath })).toBe(3);
+    expect(meshcoreInferHopsFromOutPath({ outPath: new Uint8Array([1, 2, 3, 0, 0]) })).toBe(2);
+  });
+
+  it('ignores stale route bytes when the radio reports 0xFF (OUT_PATH_UNKNOWN)', () => {
+    // Firmware resetPath sets out_path_len 0xFF and leaves the old route in the buffer.
+    const stale = new Uint8Array([0x11, 0x22, 0x33, 0x44, 0x55, ...new Array<number>(59).fill(0)]);
+    // meshcore.js readInt8 delivers -1; an unsigned reader delivers 255.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: -1, outPath: stale })).toBeUndefined();
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: 0xff, outPath: stale })).toBeUndefined();
+    // Reserved hash size 4 (0xC0..0xFE) is no usable route either.
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: 0xc2, outPath: stale })).toBeUndefined();
+    expect(meshcoreInferHopsFromOutPath({ outPathLen: -62, outPath: stale })).toBeUndefined();
   });
 
   it('returns undefined when path does not imply multiple hops', () => {
-    expect(meshcoreInferHopsFromOutPath({ outPathLen: -1, outPath: new Uint8Array([9]) })).toBe(
-      undefined,
-    );
+    expect(meshcoreInferHopsFromOutPath({ outPath: new Uint8Array([9]) })).toBe(undefined);
   });
 });
 
@@ -774,7 +784,7 @@ describe('meshcoreContactToMeshNode', () => {
     expect(node.hops_away).toBe(2);
   });
 
-  it('infers hops from outPath when outPathLen is unset', () => {
+  it('leaves hops unknown for a 0xFF (no route) contact with stale route bytes', () => {
     const node = meshcoreContactToMeshNode({
       publicKey: key32,
       type: 1,
@@ -783,9 +793,9 @@ describe('meshcoreContactToMeshNode', () => {
       advLat: 0,
       advLon: 0,
       outPathLen: -1,
-      outPath: new Uint8Array([1, 2, 3]),
+      outPath: new Uint8Array([0x11, 0x22, 0x33, 0x44, 0x55, 0, 0, 0]),
     });
-    expect(node.hops_away).toBe(2);
+    expect(node.hops_away).toBeUndefined();
   });
 });
 
