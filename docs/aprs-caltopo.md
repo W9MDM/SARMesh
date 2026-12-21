@@ -37,7 +37,9 @@ POST http://127.0.0.1:8080/api/v1/map/{MAP_ID}/Shape/{CALL}-track
 ```
 
 Each body is form-encoded with the GeoJSON feature under `json`. Posting the
-same id again moves the marker and extends the track.
+same id again moves the marker and extends the track. A position at the same
+spot as the track's last point refreshes the marker without adding a point, so
+a radio left in one place does not fill its track with copies.
 
 Set it up on the APRS tab, in the **CalTopo Desktop output** card:
 
@@ -69,7 +71,10 @@ tracks on the map; delete them in CalTopo when the incident closes.
 
 The sink card shows `1 client` once CalTopo Desktop has accepted a post. If a
 post fails, the card shows the error (for example a wrong map ID, or CalTopo
-Desktop not running) and the next position tries again.
+Desktop not running) and the next position tries again. When nothing answers,
+the error names the reason, for example `fetch failed: connect ECONNREFUSED
+127.0.0.1:8080` when CalTopo Desktop is not running or uses another port, or
+`no answer within 5 s`.
 
 A beacon counts as sent once its marker lands. If CalTopo Desktop takes the
 marker but rejects the track line, the card keeps `1 client`, counts the beacon,
@@ -238,4 +243,7 @@ is enabled, and has a GPS fix.
 the radio has actually lost GPS and is re-reporting its last known position.
 
 **A radio beacons far too often.** Raise the minimum interval. The bridge rate
-limits per radio, not globally.
+limits per radio, not globally. One position can reach the bridge more than
+once (over MQTT and from the radio, or saved twice for one packet); the same
+spot offered again within 5 seconds of the fix already beaconed is dropped,
+even with the minimum interval at 0.

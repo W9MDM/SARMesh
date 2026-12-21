@@ -9,6 +9,7 @@ import {
   buildCaltopoTrack,
   CALTOPO_MAX_TRACK_POINTS,
   CaltopoDesktopSink,
+  caltopoErrorMessage,
   caltopoFeatureName,
   caltopoFeatureUrl,
   type CaltopoFetch,
@@ -203,6 +204,57 @@ describe('CaltopoDesktopSink', () => {
     expect(decodeBody(calls[1]?.body ?? '').geometry.coordinates).toHaveLength(2);
   });
 
+  it('adds no track point for a fix at the same spot, but still posts the marker', async () => {
+    const { fetch, calls } = recordingFetch();
+    const sink = new CaltopoDesktopSink(fetch);
+    sink.start(SETTINGS);
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 });
+    await sink.flush();
+    // The same fix offered again, and a reading that only differs past the
+    // six decimals CalTopo keeps.
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 });
+    await sink.flush();
+    sink.send({ callsign: 'TEAM1', latitude: 41.5000001, longitude: -87.1 });
+    await sink.flush();
+    sink.send({ callsign: 'TEAM1', latitude: 41.6, longitude: -87.1 });
+    await sink.flush();
+
+    expect(calls.map((c) => decodeBody(c.body).id)).toEqual([
+      'TEAM-01-marker',
+      'TEAM-01-track',
+      'TEAM-01-marker',
+      'TEAM-01-track',
+      'TEAM-01-marker',
+      'TEAM-01-track',
+      'TEAM-01-marker',
+      'TEAM-01-track',
+    ]);
+    expect(sink.emittedCount).toBe(4);
+    expect(decodeBody(calls[5]?.body ?? '').geometry.coordinates).toEqual([
+      [-87.1, 41.5],
+      [-87.1, 41.5],
+    ]);
+    expect(decodeBody(calls[7]?.body ?? '').geometry.coordinates).toEqual([
+      [-87.1, 41.5],
+      [-87.1, 41.6],
+    ]);
+  });
+
+  it('keeps a return to an earlier spot on the track', async () => {
+    const { fetch, calls } = recordingFetch();
+    const sink = new CaltopoDesktopSink(fetch);
+    sink.start(SETTINGS);
+    for (const latitude of [41.5, 41.6, 41.5]) {
+      sink.send({ callsign: 'TEAM1', latitude, longitude: -87.1 });
+      await sink.flush();
+    }
+    expect(decodeBody(calls.at(-1)?.body ?? '').geometry.coordinates).toEqual([
+      [-87.1, 41.5],
+      [-87.1, 41.6],
+      [-87.1, 41.5],
+    ]);
+  });
+
   it('caps the track history', async () => {
     const { fetch, calls } = recordingFetch();
     const sink = new CaltopoDesktopSink(fetch);
@@ -298,6 +350,24 @@ describe('CaltopoDesktopSink', () => {
     expect(sink.error).toBe('connect ECONNREFUSED');
   });
 
+  it('shows the cause behind a bare "fetch failed"', async () => {
+    const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:8080'), {
+      code: 'ECONNREFUSED',
+    });
+    const fetch: CaltopoFetch = () =>
+      Promise.reject(new TypeError('fetch failed', { cause: refused }));
+    const sink = new CaltopoDesktopSink(fetch);
+    const onError = vi.fn();
+    sink.on('error', onError);
+    sink.start(SETTINGS);
+    sink.send({ callsign: 'TEAM1', latitude: 41.5, longitude: -87.1 });
+    await sink.flush();
+    expect(sink.error).toBe('fetch failed: connect ECONNREFUSED 127.0.0.1:8080');
+    expect(onError).toHaveBeenCalledWith(
+      new Error('CalTopo Desktop: fetch failed: connect ECONNREFUSED 127.0.0.1:8080'),
+    );
+  });
+
   /** A fetch whose first request hangs until `release()`; later ones answer 200. */
   function stallingFetch(): { fetch: CaltopoFetch; urls: string[]; release: () => void } {
     const urls: string[] = [];
@@ -384,6 +454,45 @@ describe('CaltopoDesktopSink', () => {
   });
 });
 
+describe('caltopoErrorMessage', () => {
+  it('appends the cause to fetch failed', () => {
+    const err = new TypeError('fetch failed', {
+      cause: new Error('getaddrinfo ENOTFOUND caltopo.local'),
+    });
+    expect(caltopoErrorMessage(err)).toBe('fetch failed: getaddrinfo ENOTFOUND caltopo.local');
+  });
+
+  it('lists each address when every connect attempt was refused', () => {
+    const v6 = Object.assign(new Error('connect ECONNREFUSED ::1:8080'), { code: 'ECONNREFUSED' });
+    const v4 = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:8080'), {
+      code: 'ECONNREFUSED',
+    });
+    const err = new TypeError('fetch failed', { cause: new AggregateError([v6, v4], '') });
+    expect(caltopoErrorMessage(err)).toBe(
+      'fetch failed: connect ECONNREFUSED ::1:8080, connect ECONNREFUSED 127.0.0.1:8080',
+    );
+  });
+
+  it('falls back to the cause code when the cause has no message', () => {
+    const cause = Object.assign(new Error(''), { code: 'ECONNRESET' });
+    expect(caltopoErrorMessage(new TypeError('fetch failed', { cause }))).toBe(
+      'fetch failed: ECONNRESET',
+    );
+  });
+
+  it('says a timed-out request got no answer', () => {
+    const err = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    expect(caltopoErrorMessage(err)).toBe('no answer within 5 s');
+  });
+
+  it('leaves an error without a cause alone', () => {
+    expect(caltopoErrorMessage(new Error('Marker TEAM-01-marker rejected with HTTP 404'))).toBe(
+      'Marker TEAM-01-marker rejected with HTTP 404',
+    );
+    expect(caltopoErrorMessage('boom')).toBe('boom');
+  });
+});
+
 describe('CaltopoDesktopSink against a local HTTP server', () => {
   let server: http.Server | undefined;
 
@@ -436,5 +545,27 @@ describe('CaltopoDesktopSink against a local HTTP server', () => {
     expect(received[0]?.type).toBe('application/x-www-form-urlencoded');
     const marker = decodeBody(received[0]?.body ?? '');
     expect(marker.geometry.coordinates).toEqual([-87.128, 41.5418]);
+  });
+
+  it('names connection refused when CalTopo Desktop is not listening', async () => {
+    // Take a free port, then close it so nothing answers there.
+    const probe = http.createServer();
+    await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+    const { port } = probe.address() as AddressInfo;
+    await new Promise<void>((resolve) => {
+      probe.close(() => {
+        resolve();
+      });
+    });
+
+    // Default fetch: the same path the packaged app uses.
+    const sink = new CaltopoDesktopSink();
+    sink.on('error', () => {});
+    sink.start({ ...SETTINGS, port });
+    sink.send({ callsign: 'TEAM2', latitude: 41.5418, longitude: -87.128 });
+    await sink.flush();
+
+    expect(sink.error).toBe(`fetch failed: connect ECONNREFUSED 127.0.0.1:${port}`);
+    expect(sink.clientCount).toBe(0);
   });
 });

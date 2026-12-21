@@ -35,6 +35,21 @@ import { sanitizeLogMessage } from './log-service';
 
 const RECENT_LIMIT = 500;
 const MS_PER_SECOND = 1000;
+/**
+ * One radio position can reach the bridge more than once: the MQTT node update
+ * and the renderer's db:saveNode both offer it, and the renderer can save a
+ * node twice for one packet. The same spot offered again within this window of
+ * the beaconed fix's time is that fix, not a new one.
+ */
+const DUPLICATE_FIX_WINDOW_MS = 5 * MS_PER_SECOND;
+
+interface BeaconedFix {
+  latitude: number;
+  longitude: number;
+  altitude: number | undefined;
+  /** Epoch ms of the fix (last_heard, or arrival time when it had none). */
+  fixTime: number;
+}
 
 export class AprsBridgeManager extends EventEmitter {
   private readonly localServer = new AprsIsServer();
@@ -46,6 +61,8 @@ export class AprsBridgeManager extends EventEmitter {
   private clients = new Map<number, AprsTrackedClient>();
   /** node id -> epoch ms of the last emitted beacon, for rate limiting. */
   private readonly lastEmit = new Map<number, number>();
+  /** node id -> the fix last beaconed, to drop the same fix offered twice. */
+  private readonly lastFix = new Map<number, BeaconedFix>();
   private readonly recent: AprsEmitRecord[] = [];
   private started = false;
   private lastError: string | undefined;
@@ -254,6 +271,17 @@ export class AprsBridgeManager extends EventEmitter {
       if ((now - fixTime) / MS_PER_SECOND > this.settings.maxAgeSeconds) return 'stale';
     }
 
+    const altitude = node.altitude ?? undefined;
+    const previous = this.lastFix.get(node.node_id);
+    if (
+      previous?.latitude === latitude &&
+      previous.longitude === longitude &&
+      previous.altitude === altitude &&
+      fixTime - previous.fixTime < DUPLICATE_FIX_WINDOW_MS
+    ) {
+      return 'duplicate';
+    }
+
     const last = this.lastEmit.get(node.node_id);
     if (last !== undefined && (now - last) / MS_PER_SECOND < this.settings.minIntervalSeconds) {
       return 'rate-limited';
@@ -264,12 +292,13 @@ export class AprsBridgeManager extends EventEmitter {
       {
         latitude,
         longitude,
-        altitude: node.altitude ?? undefined,
+        altitude,
         time: fixTime,
       },
       this.settings.commentSuffix,
     );
     this.lastEmit.set(node.node_id, now);
+    this.lastFix.set(node.node_id, { latitude, longitude, altitude, fixTime });
     const callsign = sanitizeCallsign(client.callsign);
     return this.dispatch(frame, node.node_id, callsign, {
       callsign,
