@@ -419,3 +419,33 @@ export function resolveMeshcoreTraceOutPathSeed(opts: {
   }
   return seed;
 }
+
+/**
+ * RF segment count (the `pathLen` that {@link meshcoreTracePathLenToHops} turns into hops) for a
+ * trace that went along `tracedPath`. TraceData reports one entry per hash in the traced path.
+ * A path that ends at the peer (`[dest]`, `[relay, dest]`, or the 1-byte contact slice that keeps
+ * one slot past the relays) already counts the last segment. A stored 2 or 3-byte contact route
+ * holds relay hashes only (firmware `out_path` never carries the destination), so the last
+ * segment, last relay to peer, is one more: without it a 2-relay route reads as 1 hop.
+ */
+export function meshcoreTraceSegmentCount(opts: {
+  /** Hash entries TraceData reported (`MeshcoreTracePathResult.pathLen`). */
+  traceEntries: number;
+  /** The route the trace was asked to follow, at its own hash size. */
+  tracedPath: Uint8Array;
+  hashSizeBytes: 1 | 2 | 3;
+  destPubKey: Uint8Array;
+}): number {
+  const entries = Number.isFinite(opts.traceEntries)
+    ? Math.max(0, Math.trunc(opts.traceEntries))
+    : 0;
+  const size = opts.hashSizeBytes;
+  if (size === 1 || entries === 0) return entries;
+  const path = opts.tracedPath;
+  if (path.length < size || path.length % size !== 0) return entries;
+  if (opts.destPubKey.length < size) return entries;
+  const lastHash = path.subarray(path.length - size);
+  const destPrefix = meshcorePubkeyPathPrefix(opts.destPubKey, size);
+  const endsAtDest = lastHash.every((b, i) => b === destPrefix[i]);
+  return endsAtDest ? entries : entries + 1;
+}

@@ -41,6 +41,7 @@ import {
   computeReticulumChatUnread,
   totalUnreadCount,
 } from '@/renderer/lib/chatUnreadCounts';
+import { connectionTypeHeaderLabel } from '@/renderer/lib/connectionTypeLabel';
 import {
   buildDebugSnapshotMeshtasticContextFromRuntime,
   setDebugSnapshotMeshtasticContext,
@@ -3004,7 +3005,13 @@ function AppContent() {
           ? t('app.mqttError')
           : t('app.mqttDisconnected');
   const deviceStatusLabel = deviceConnectionStatusLabel(t, activeConnectionView.state.status);
-  const deviceStatusText = `${deviceStatusLabel}${activeConnectionView.state.connectionType ? ` (${activeConnectionView.state.connectionType.toUpperCase()})` : ''}`;
+  const deviceTransportLabel = activeConnectionView.state.connectionType
+    ? connectionTypeHeaderLabel(
+        activeConnectionView.state.connectionType,
+        capabilities.httpConnectionIsTcpSocket,
+      )
+    : '';
+  const deviceStatusText = `${deviceStatusLabel}${deviceTransportLabel ? ` (${deviceTransportLabel})` : ''}`;
 
   return (
     <>
@@ -3154,9 +3161,7 @@ function AppContent() {
                     className={`hidden text-xs lg:inline ${headerTextClass(deviceVariant)}`}
                   >
                     {deviceStatusLabel}
-                    {activeConnectionView.state.connectionType
-                      ? ` (${activeConnectionView.state.connectionType.toUpperCase()})`
-                      : ''}
+                    {deviceTransportLabel ? ` (${deviceTransportLabel})` : ''}
                   </span>
                 </div>
               </div>

@@ -825,6 +825,66 @@ describe('localeStringQualityIssues', () => {
   });
 });
 
+describe('aprsPanel quality', () => {
+  function issuesFor(locale, key, val, enVal) {
+    return localeStringQualityIssues({ locale, flatKey: `aprsPanel.${key}`, val, enVal });
+  }
+
+  it('flags a translated or lower-cased protocol name', () => {
+    expectIssue(
+      issuesFor('ru', 'sink.kiss-tcp', 'ПОЦЕЛУЙ по TCP', 'KISS over TCP'),
+      'Protocol token "KISS" missing',
+    );
+    expectIssue(issuesFor('fr', 'title', 'Pont aprs', 'APRS Bridge'), 'Protocol token "APRS"');
+    expectIssue(
+      issuesFor('id', 'sink.aprs-is-server', 'Server APRS - IS lokal', 'Local APRS-IS server'),
+      'Protocol token "APRS-IS" missing',
+    );
+  });
+
+  it('flags the false friends the first machine translation used', () => {
+    expectIssue(issuesFor('pt-BR', 'port', 'Bombordo', 'Port'), 'network port');
+    expectIssue(issuesFor('tr', 'port', 'Liman', 'Port'), 'network port');
+    expectIssue(issuesFor('de', 'remove', 'Entlassen', 'Remove'), 'Remove deletes the row');
+    expectIssue(issuesFor('es', 'colOn', 'En/Sobre', 'On'), 'switch state');
+    expectIssue(issuesFor('cs', 'rosterTitle', 'Pásová rádia', 'Tracked radios'), 'followed');
+    expectIssue(
+      issuesFor('fr', 'noFixSuffix', '(pas encore de poste)', '(no position yet)'),
+      'map position',
+    );
+    expectIssue(
+      issuesFor('it', 'trackerType.hasty-team', 'Team frettoloso', 'Hasty team'),
+      'rapid first search team',
+    );
+    expectIssue(issuesFor('de', 'trackerType.base', 'Sockel', 'Base'), 'operating base');
+    expectIssue(issuesFor('pl', 'trackerType.aircraft', 'Dron', 'Aircraft'), 'any aircraft');
+    expectIssue(issuesFor('zh', 'add', '视需要增加填充棉。', 'Add'), 'stuffing');
+  });
+
+  it('accepts the reviewed translations', () => {
+    expect(issuesFor('de', 'sink.kiss-tcp', 'KISS über TCP', 'KISS over TCP')).toEqual([]);
+    expect(issuesFor('ko', 'sink.kiss-tcp', 'TCP를 통한 KISS', 'KISS over TCP')).toEqual([]);
+    expect(issuesFor('pt-BR', 'port', 'Porta', 'Port')).toEqual([]);
+    expect(issuesFor('fr', 'noFixSuffix', '(pas encore de position)', '(no position yet)')).toEqual(
+      [],
+    );
+    expect(
+      issuesFor('es', 'trackerType.hasty-team', 'Equipo de búsqueda rápida', 'Hasty team'),
+    ).toEqual([]);
+  });
+
+  it('leaves other namespaces alone', () => {
+    expect(
+      localeStringQualityIssues({
+        locale: 'pt-BR',
+        flatKey: 'someOtherPanel.port',
+        val: 'Bombordo',
+        enVal: 'Port',
+      }).some((m) => m.includes('aprsPanel')),
+    ).toBe(false);
+  });
+});
+
 describe('interpolationPlaceholderIssues', () => {
   it('memoizes placeholderNameSet for identical strings', () => {
     const text = 'Hello {{name}} and {{count}}';

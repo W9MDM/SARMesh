@@ -167,6 +167,8 @@ After merges to `main` that change `package.json`, `pnpm-lock.yaml`, the generat
 
 **Secret:** reuse **`RELEASE_PUSH_TOKEN`** (admin PAT with **contents**, **workflows**, and **pull requests** write). Default `GITHUB_TOKEN` PRs do not auto-run required checks, so they cannot enter the merge queue cleanly. Direct pushes to `main` remain blocked by the merge-queue ruleset. The workflow probes Contents write (create/delete a short-lived ref) before `create-pull-request` so a token missing write access fails with a clear error instead of a git 403.
 
+**Without the secret** (a fork such as SARMesh): the run passes with a warning that `docs/third-party-licenses.md` is out of date and opens no PR. Regenerate it with `pnpm run docs:licenses` and commit it with the dependency change. A secret that is set but cannot push still fails the run. Some table links come from the npm registry's latest metadata, so the doc can drift without a local dependency change.
+
 ---
 
 ## Docs (`docs.yml`)

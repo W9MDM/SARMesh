@@ -2377,6 +2377,9 @@ const PROTOCOL_TOKEN_RES = new Map([
   ['macOS', /\bmacOS\b/g],
   ['Windows', /\bWindows\b/g],
   ['Linux', /\bLinux\b/g],
+  // APRS panel only (not in PROTECTED_PROTOCOL_TOKENS): see checkAprsPanelQualityIssues.
+  ['APRS', /\bAPRS\b/g],
+  ['APRS-IS', /\bAPRS-IS\b/g],
 ]);
 
 export const RETICULUM_RUNTIME_PREFIX = 'diagnosticsPanel.reticulum.runtime.';
@@ -4600,6 +4603,101 @@ function checkGamesPanelQualityIssues(ctx) {
   return issues;
 }
 
+const APRS_PANEL_PREFIX = 'aprsPanel.';
+/** Protocol names the APRS tab shows; a translated or lower-cased "KISS" or "aprs" is wrong. */
+const APRS_PANEL_PROTOCOL_TOKENS = ['APRS', 'APRS-IS', 'KISS', 'TCP'];
+
+/**
+ * Wrong senses the first machine translation of the APRS tab picked, keyed by the
+ * key after `aprsPanel.`. `locales: '*'` applies the pattern to every locale.
+ *
+ * @type {Record<string, { locales: '*' | string[]; re: RegExp; hint: string }[]>}
+ */
+const APRS_PANEL_FALSE_FRIENDS = {
+  rosterTitle: [
+    {
+      locales: ['cs', 'pl', 'tr'],
+      re: /pásov|gąsienic|paletli/i,
+      hint: 'tracked radios are followed, not caterpillar-tracked',
+    },
+  ],
+  port: [
+    {
+      locales: ['pt-BR', 'tr', 'ko'],
+      re: /bombordo|liman|포팅/i,
+      hint: 'a network port, not the left side of a ship, a harbour or porting',
+    },
+  ],
+  remove: [
+    {
+      locales: ['de', 'ru'],
+      re: /entlass|сними/i,
+      hint: 'Remove deletes the row; not dismiss (Entlassen) or take off (Снимите)',
+    },
+  ],
+  colOn: [
+    {
+      locales: ['es', 'id', 'ru'],
+      re: /sobre|tentang|дата/i,
+      hint: 'On is a switch state, not a preposition (en/sobre, tentang) or a date',
+    },
+  ],
+  noFixSuffix: [
+    {
+      locales: ['fr', 'nl', 'uk', 'zh', 'ja', 'ko'],
+      re: /\bposte\b|functie|посад|职位|ポジション|포지션/i,
+      hint: 'position is a map position, not a job',
+    },
+  ],
+  'sink.kiss-tcp': [
+    {
+      locales: '*',
+      re: /beso|baiser|kuss|polibek|pocałun|beijo|поцел|поціл|öpücük|キス|키스|亲吻/i,
+      hint: 'KISS is the TNC protocol name, not a kiss',
+    },
+  ],
+  'trackerType.hasty-team': [
+    {
+      locales: '*',
+      re: /hastig|haastig|apresurad|hâtive|frettolos|pośpiesz|apressad|поспешн|поспішн|unáhlen|aceleci|tergesa|匆忙|慌ただし/i,
+      hint: 'a hasty team is a rapid first search team, not a hurried one',
+    },
+  ],
+  'trackerType.base': [
+    {
+      locales: '*',
+      re: /podklad|sockel|assise|lemari|basamento|taban|军团/i,
+      hint: 'base is an operating base, not a pedestal, a foundation or a legion stronghold',
+    },
+  ],
+  'trackerType.aircraft': [
+    {
+      locales: ['pl', 'ru', 'zh'],
+      re: /dron|БЛА|战机/i,
+      hint: 'aircraft covers any aircraft, not only drones or warplanes',
+    },
+  ],
+  add: [{ locales: ['zh'], re: /填充/, hint: 'Add is 添加 (add a row), not stuffing' }],
+};
+
+/**
+ * @param {LocaleQualityCtx} ctx
+ * @returns {string[]}
+ */
+function checkAprsPanelQualityIssues(ctx) {
+  const { locale, flatKey, val, enVal } = ctx;
+  const issues = [];
+  if (locale === 'en' || !flatKey.startsWith(APRS_PANEL_PREFIX)) return issues;
+  issues.push(...protectedProtocolTokenIssues(enVal, val, APRS_PANEL_PROTOCOL_TOKENS));
+  const key = flatKey.slice(APRS_PANEL_PREFIX.length);
+  for (const { locales, re, hint } of APRS_PANEL_FALSE_FRIENDS[key] ?? []) {
+    if ((locales === '*' || locales.includes(locale)) && re.test(val)) {
+      issues.push(`aprsPanel false friend: ${hint}`);
+    }
+  }
+  return issues;
+}
+
 const LOCALE_STRING_QUALITY_CHECKS = [
   checkCatEncodingAndMeshtasticIssues,
   checkMustTranslateAndFormFieldIssues,
@@ -4635,6 +4733,7 @@ const LOCALE_STRING_QUALITY_CHECKS = [
   checkRrcPanelQualityIssues,
   checkFloodRoutingUiIssues,
   checkGamesPanelQualityIssues,
+  checkAprsPanelQualityIssues,
 ];
 
 /**

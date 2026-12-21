@@ -139,10 +139,17 @@ export interface AprsEmitRecord {
 
 /**
  * Why a candidate position was not beaconed. Surfaced so an operator can tell
- * "nothing is configured" from "that radio has no GPS fix".
+ * "nothing is configured" from "that radio has no GPS fix". `duplicate` is the
+ * fix just beaconed, offered again through another save path.
  */
 export type AprsSuppressionReason =
-  'bridge-stopped' | 'not-tracked' | 'client-disabled' | 'stale' | 'rate-limited' | 'no-fix';
+  | 'bridge-stopped'
+  | 'not-tracked'
+  | 'client-disabled'
+  | 'stale'
+  | 'rate-limited'
+  | 'no-fix'
+  | 'duplicate';
 
 /** A node update offered to the bridge; mirrors the columns on the nodes table. */
 export interface AprsNodeUpdate {

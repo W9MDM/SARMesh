@@ -133,6 +133,11 @@ export interface ProtocolCapabilities {
   /** Header self-node label prefers deviceOwner.longName over picker label */
   prefersDeviceOwnerLongNameInHeader: boolean;
   /**
+   * The `http` connection type is the companion's raw TCP socket (MeshCore), so the
+   * header names it TCP rather than HTTP.
+   */
+  httpConnectionIsTcpSocket: boolean;
+  /**
    * Chat: when an own message has both device `status` and `mqttStatus`, show only the
    * device badge (MeshCore — MQTT ✓ was masking RF heard-by). Meshtastic keeps dual badges.
    */
@@ -246,6 +251,7 @@ export const MESHTASTIC_CAPABILITIES: ProtocolCapabilities = {
   hasFirmwareUpdateCheck: true,
   dedupeQueueBadgeForLocalSending: true,
   prefersDeviceOwnerLongNameInHeader: false,
+  httpConnectionIsTcpSocket: false,
   prefersDeviceDeliveryStatusOverMqtt: false,
   dmSendsOnChatChannel: true,
   hasDiagnosticsPanel: true,
@@ -331,6 +337,7 @@ export const MESHCORE_CAPABILITIES: ProtocolCapabilities = {
   hasFirmwareUpdateCheck: true,
   dedupeQueueBadgeForLocalSending: false,
   prefersDeviceOwnerLongNameInHeader: true,
+  httpConnectionIsTcpSocket: true,
   prefersDeviceDeliveryStatusOverMqtt: true,
   dmSendsOnChatChannel: false,
   hasDiagnosticsPanel: true,
@@ -415,6 +422,7 @@ export const RETICULUM_CAPABILITIES: ProtocolCapabilities = {
   hasFirmwareUpdateCheck: false,
   dedupeQueueBadgeForLocalSending: false,
   prefersDeviceOwnerLongNameInHeader: false,
+  httpConnectionIsTcpSocket: false,
   prefersDeviceDeliveryStatusOverMqtt: false,
   dmSendsOnChatChannel: false,
   hasDiagnosticsPanel: true,

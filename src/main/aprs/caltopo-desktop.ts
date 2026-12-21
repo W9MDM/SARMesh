@@ -21,6 +21,10 @@
  * A beacon counts as sent once its marker lands. If CalTopo then rejects the
  * track line, the count and reachability stand and only the error is shown, so
  * the card reads "1 sent, Shape ... rejected" rather than "0 sent, unreachable".
+ *
+ * A fix at the same spot as the track's last point refreshes the marker but
+ * adds no point, so a radio left in one place does not fill its track with
+ * copies of one position.
  */
 import { EventEmitter } from 'node:events';
 
@@ -176,6 +180,38 @@ export function caltopoFeatureUrl(
 
 const defaultFetch: CaltopoFetch = (url, init) => fetch(url, init);
 
+/** Text for an error's cause: its message, its code, or its inner errors. */
+function causeText(cause: unknown): string | undefined {
+  // Node's connect with several addresses (localhost is ::1 and 127.0.0.1)
+  // fails with an AggregateError whose own message is empty.
+  if (cause instanceof AggregateError) {
+    const parts = cause.errors.map(causeText).filter((part): part is string => Boolean(part));
+    if (parts.length > 0) return [...new Set(parts)].join(', ');
+  }
+  if (cause instanceof Error) {
+    if (cause.message) return cause.message;
+    if ('code' in cause && typeof cause.code === 'string') return cause.code;
+  }
+  return undefined;
+}
+
+/**
+ * What to show for a failed post. `fetch` rejects with a bare "fetch failed"
+ * and keeps the reason (connection refused, host not found) in `cause`, so the
+ * cause is appended. A request that ran out of time says so.
+ */
+export function caltopoErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.name === 'TimeoutError') {
+    return `no answer within ${REQUEST_TIMEOUT_MS / 1000} s`;
+  }
+  if (!(err instanceof Error)) return String(err);
+  const cause = causeText(err.cause);
+  if (cause && !err.message.includes(cause)) {
+    return err.message ? `${err.message}: ${cause}` : cause;
+  }
+  return err.message;
+}
+
 /** A queued marker and who to tell if it is discarded before it is posted. */
 interface PendingPost {
   marker: CaltopoFeature;
@@ -258,8 +294,12 @@ export class CaltopoDesktopSink extends EventEmitter {
     const name = caltopoFeatureName(position.callsign);
     const marker = buildCaltopoMarker(name, position);
     const track = this.tracks.get(name) ?? [];
-    track.push(marker.geometry.coordinates);
-    if (track.length > CALTOPO_MAX_TRACK_POINTS) track.shift();
+    const point = marker.geometry.coordinates;
+    const lastPoint = track.at(-1);
+    if (lastPoint?.[0] !== point[0] || lastPoint[1] !== point[1]) {
+      track.push(point);
+      if (track.length > CALTOPO_MAX_TRACK_POINTS) track.shift();
+    }
     this.tracks.set(name, track);
 
     const queued = this.pending.get(name);
@@ -315,7 +355,7 @@ export class CaltopoDesktopSink extends EventEmitter {
       this.lastError = undefined;
     } catch (err) {
       // catch-no-log-ok: re-emitted as 'error', which the bridge logs
-      const message = err instanceof Error ? err.message : String(err);
+      const message = caltopoErrorMessage(err);
       // A rejected track after an accepted marker still means CalTopo answered.
       this.reachable = markerLanded;
       this.lastError = message;
