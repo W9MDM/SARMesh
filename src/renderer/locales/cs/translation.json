@@ -788,7 +788,8 @@
       "roomSessionExpired": "Relace místnosti vypršela — pro zveřejnění se znovu přihlaste.",
       "noSavedRoomCredential": "Žádné uložené heslo místnosti. Nejprve se přihlaste do místnosti."
     },
-    "hopCountFromSenderDistance": "Přibližná — aktuální vzdálenost tohoto uzlu. Zpráva nenahlásila vlastní počet hopů."
+    "hopCountFromSenderDistance": "Přibližná — aktuální vzdálenost tohoto uzlu. Zpráva nenahlásila vlastní počet hopů.",
+    "dmChannelNote": "DM se odesílají na kanálu {{index}}: {{name}}. Pro změnu otevřete jinou kartu kanálu a vraťte se k této DM."
   },
   "chatPayload": {
     "mention": "Zmínit {{label}}",
@@ -5200,7 +5201,19 @@
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
     "packets_few": "{{count}} pakety",
-    "atakUndecodable": "Užitečné zatížení nebylo rozpoznáno jako paket TAK"
+    "atakUndecodable": "Užitečné zatížení nebylo rozpoznáno jako paket TAK",
+    "staleLabel": "Doba na mapě, minuty ({{min}}-{{max}})",
+    "staleHelp": "Jak dlouho jednotka zůstane na mapách TAK poté, co byla naposledy slyšena. Počítá se jakýkoli paket z jednotky, nejen pozice. 720 = 12 hodin. Změna se projeví okamžitě, bez restartování serveru.",
+    "staleError": "Doba na mapě musí být celý počet minut, {{min}}-{{max}}",
+    "onlyListedUnits": "Posílat jen jednotky ze seznamu",
+    "onlyListedUnitsHelp": "Do TAK posílat jen jednotky ze seznamu trackerů APRS (a tam zapnuté). Ostatní uzly RF a MQTT se na mapách TAK neobjeví. Jednotka odebraná ze seznamu zmizí, jakmile uplyne její doba na mapě.",
+    "chatChannelsTitle": "Kanály chatu pro WinTAK / ATAK",
+    "chatChannelsHelp": "Chaty od uživatelů TAK se odesílají přes Meshtastic na kanálech níže. Chat jedné jednotce se posílá jako DM, který vidí jen tato jednotka. Chat All Chat Rooms se posílá jako veřejné vysílání, které vidí všichni na kanálu. Dokud je kanál Vypnuto, tyto chaty se neodesílají a uživatel TAK se dozví proč. Vlastní rádio SARMesh není v kontaktech TAK a nelze s ním chatovat.",
+    "chatDmChannelLabel": "Kanál DM (chaty jedné jednotce)",
+    "chatGroupChannelLabel": "Kanál skupinového chatu (All Chat Rooms, veřejné vysílání)",
+    "chatChannelOff": "Vypnuto",
+    "chatChannelOption": "Kanál {{index}}: {{name}}",
+    "chatChannelGone": "Kanál {{index}} ({{name}}) už v rádiu není. Vyberte kanál znovu."
   },
   "telemetryPanel": {
     "title": "Telemetrie",
@@ -6039,12 +6052,12 @@
     "stop": "Zastavit most",
     "up": "Nahoru",
     "down": "Dolů",
-    "localHint": "Bod CalTopo Desktop nebo jakýkoli klient APRS na 127.0.0.1:{{port}} jako server APRS-IS. Nic se neposílá přes RF nebo do veřejné sítě APRS, takže se nejedná o amatérskou licenci.",
     "sinkStats": "{{clients}} klienti · {{emitted}} odeslané majáky",
     "sink": {
       "aprs-is-server": "Lokální server APRS-IS",
       "aprs-is-upstream": "Veřejné APRS-IS",
-      "kiss-tcp": "POLIBEK nad TCP"
+      "kiss-tcp": "POLIBEK nad TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Pásová rádia",
     "rosterHint": "Zobrazí se pouze rádia na tomto seznamu. Vše ostatní na síti je ignorováno, takže zaneprázdněná síť neskončí na mapě incidentů.",
@@ -6059,6 +6072,7 @@
     "colTeam": "Tým",
     "colType": "Typ",
     "colOn": "Zapnuto",
+    "colActions": "Akce",
     "trackerType": {
       "ground-team": "Pozemní tým",
       "k9-team": "Tým K9",
@@ -6089,7 +6103,20 @@
     "recentEmpty": "Zatím nebylo nic odesláno.",
     "rosterSearch": "Hledat sledované radiostanice",
     "rosterSearchPlaceholder": "Hledat podle volací značky, týmu, ID uzlu nebo typu",
-    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice."
+    "rosterNoMatch": "Dotazu „{{query}}“ neodpovídá žádná sledovaná radiostanice.",
+    "colTakColor": "Barva TAK",
+    "colTakRole": "Role TAK",
+    "takTeamHelp": "Barva TAK a role TAK nastavují barvu týmu a roli jednotky na mapách TAK a v Kontaktech TAK.",
+    "localHintAprsIs": "Nasměrujte libovolného klienta APRS-IS (APRSIS32, YAAC, Xastir) na 127.0.0.1:{{port}} jako na server APRS-IS. Pro CalTopo Desktop použijte níže výstup do CalTopo Desktop. Nic se neodesílá rádiem ani do veřejné sítě APRS, takže radioamatérská licence není potřeba.",
+    "caltopoTitle": "Výstup do CalTopo Desktop",
+    "caltopoHint": "Odesílá polohu a stopu každého sledovaného rádia přímo do mapy otevřené v CalTopo Desktop. ID mapy zkopírujte z adresy URL mapy. Změny se projeví při příštím spuštění mostu.",
+    "caltopoEnabled": "Odesílat do CalTopo Desktop",
+    "caltopoMapId": "ID mapy",
+    "caltopoMapIdInvalid": "ID mapy smí obsahovat jen písmena, číslice, - a _. Zkopírujte ho z konce adresy URL mapy.",
+    "caltopoHost": "Hostitel CalTopo Desktop",
+    "caltopoTrackClass": "Typ stopy",
+    "caltopoTrackShape": "Shape (výchozí)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventář rádia",

@@ -923,6 +923,61 @@ If a module section stays on **Waiting for … settings from the device** with A
 
 When the Meshtastic SDK logs a routing / queue failure, SARMesh intercepts matched `console.error` / `console.warn` lines via `meshtasticSdkRoutingErrorConsoleHook.ts`, logs them at `console.debug`, and applies `applyMeshtasticOutboundRoutingErrorFromLog` (or `FromRejection`) so the outbound Chat row shows **Failed**. Unmatched queue rejections may still appear as `[meshtasticSdkRoutingErrorLog]`.
 
+### TAK: units drop off ATAK / WinTAK maps
+
+**Symptoms**: A unit that is not moving (for example, parked in staging) disappears from ATAK, WinTAK, or iTAK, or a marker deleted by hand in the TAK client does not come back.
+
+**How it works**: Every CoT event SARMesh sends carries a stale time of **last heard + Stale time** (TAK tab → Server Settings, default **10 minutes**, range 10-1440; for units parked in staging for hours, set it to e.g. **720 = 12 hours**). Any packet from the unit counts as heard: position, node info, or telemetry, over RF or MQTT. SARMesh re-sends every known unit with a position to connected TAK clients **every 60 seconds** until its stale time passes, so a deleted marker returns within a minute.
+
+**Fix**:
+
+- Set **Stale time** to cover how long units may sit without reporting. A change applies at once, without restarting the TAK server, and is saved straight away, even before the server is first started.
+- A unit drops off only when SARMesh has heard **nothing** from it for longer than Stale time. Check that its radio is on and in range.
+- Builds before this setting used a fixed 10-minute stale time counted from each send, so units that report less often than every 10 minutes went stale between reports.
+- Builds before this fix put a newline in front of every CoT event after the first. WinTAK logged those events as malformed and kept only a bare grey point with no callsign or detail, stale on arrival, so units greyed out or never appeared. SARMesh now writes events back to back with nothing between them.
+
+### TAK: a unit is missing, or an unwanted node shows, on TAK maps
+
+**Symptoms**: A team radio never appears on ATAK, WinTAK, or iTAK; or public MQTT nodes crowd the map.
+
+**How it works**: With **Only send listed units** on (TAK tab → Server Settings; off by default), SARMesh sends TAK clients only the units on the APRS tab's **tracker list** that are switched **On** there. Every other node, RF or MQTT, is never sent. Each listed unit is sent under its **list callsign** as a TAK contact, so it shows in **Contacts** as well as on the map, drawn as the standard TAK team icon in the **TAK color** with the **TAK role** set beside it (defaults Cyan and Team Member). The list is read on every send, so a change reaches connected clients within 60 seconds.
+
+**Fix**:
+
+- Missing unit: add its radio to the tracker list (APRS tab) and make sure **On** is ticked. It must also have a position.
+- Unwanted nodes: stop the TAK server, tick **Only send listed units**, and start it again. A node taken off the list stops being sent and drops off when its stale time runs out; delete it by hand in the TAK client to clear it sooner.
+- To send every node with a position (the default), leave **Only send listed units** unticked. Unlisted nodes are then drawn as Cyan team members.
+- A unit on the map but not in **Contacts**: check it is on the tracker list and switched **On**; with **Only send listed units** off, unlisted nodes are sent on the map only, never as contacts.
+- A unit shown under its radio name instead of its list callsign: it is not on the tracker list, or is switched off there.
+
+### TAK: chat with a unit from WinTAK or ATAK
+
+**Symptoms**: A chat sent from WinTAK or ATAK to a unit never reaches its radio, a **[SARMesh] Not sent** chat comes back, or the unit's reply does not show in the TAK client.
+
+**Channels**: In SARMesh's **TAK** tab, under **Chat channels for WinTAK / ATAK**, choose a **DM channel** and a **Group chat channel**. Both start **Off**; while one is Off, those chats are not sent. A choice applies at once, with no server restart, and is saved straight away, even before the TAK server is first started. If the radio's channels are later renamed or reordered, the chat is refused rather than sent on the wrong channel, and the TAK tab asks for the channel again.
+
+**How it works**: Open the unit in the TAK client's **Contacts** and chat with it one to one. SARMesh sends the chat over Meshtastic as a **direct message** (only that unit sees it) to the unit's radio, on the DM channel, starting with the TAK sender's callsign (`CP-SMITH: Hold at staging`). A chat longer than one Meshtastic packet (228 bytes) is split into up to 9 parts marked `[1/3]`, `[2/3]`, … A unit heard only over MQTT this session is sent over SARMesh's MQTT link only; any other unit goes out the way SARMesh's own chat sends (radio, plus MQTT when the channel has uplink on). Every message also shows in SARMesh's chat with its delivery status.
+
+When the unit replies with a direct message to the SARMesh radio (or SARMesh's MQTT node), the reply goes back as a chat from the unit to the TAK user whose chat to it last went out (a chat SARMesh refused with **Not sent** does not count); if no one's has, to every connected TAK user. A listed unit's public broadcast on the **group chat channel** shows in every TAK user's **All Chat Rooms** as a chat from that unit. Broadcasts on any other channel (LongFast included), from nodes not on the tracker list, or from SARMesh itself are not sent to TAK, and neither are Store & Forward history, reactions or messages older than 10 minutes.
+
+A delivered chat is silent in the TAK client. When a chat cannot be sent or is not acknowledged, the TAK user gets a chat back from the unit starting **[SARMesh] Not sent:** with the reason.
+
+**Fix**:
+
+- **Not sent: this unit is not on the tracker list**: add the radio to the tracker list (APRS tab) and tick **On**.
+- **Not sent: the radio and MQTT are both offline**: connect the radio or MQTT in SARMesh.
+- **Not sent: MQTT is not connected (this unit is only heard over MQTT)**: connect MQTT in SARMesh.
+- **Not sent: the message is too long (over 9 parts)**: send a shorter message.
+- **Not sent: no answer from the radio within 3 minutes**, or a routing error such as `MAX_RETRANSMIT`: the unit's radio did not acknowledge. Check it is on and in range. Over MQTT, SARMesh can only confirm that the message was published, not that the unit received it.
+- **Not sent: the SARMesh window is not ready**: the SARMesh window is still loading; wait and resend.
+- **Not sent: no DM channel is chosen in SARMesh's TAK tab**: choose a DM channel in the TAK tab.
+- **Not sent: channel N is not set up on the radio**, or **channel N has changed**: the radio's channels changed since the choice was made; choose the channel again in the TAK tab.
+- **Not sent: this is SARMesh's own radio**: SARMesh's own radio is on the map but not in TAK Contacts, and cannot be chatted with. A TAK client that listed it before may keep it in Contacts until the client restarts.
+- A chat to **All Chat Rooms** goes out as a **public broadcast** on the group chat channel, which everyone on that channel sees. When it cannot be sent, a chat from **SARMesh** in All Chat Rooms starting **[SARMesh] Not sent to the mesh:** gives the reason (for example, no group chat channel chosen).
+- Chats to other rooms (team rooms, groups) or to other TAK users are never sent to the mesh.
+- In SARMesh's own chat, a DM goes out on the channel tab last selected; the DM view shows it as **DMs go out on Ch N: name**.
+- A reply does not show: the unit must send a **direct message** to the SARMesh radio, not a channel message, within 10 minutes of SARMesh receiving it.
+
 ## MeshCore
 
 ### MeshCore TCP connect stuck or reconnect loop on OpenHop

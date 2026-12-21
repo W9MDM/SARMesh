@@ -85,7 +85,14 @@ import type {
   RrcUpsertHubRequest,
 } from './rrc-types';
 import type { SupportBundleMode } from './support-bundle.types';
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from './tak-types';
+import type {
+  TakChatChannel,
+  TakChatResult,
+  TakChatToMesh,
+  TAKClientInfo,
+  TAKServerStatus,
+  TAKSettings,
+} from './tak-types';
 import type {
   VoiceAudioRequest,
   VoiceCallRequest,
@@ -1287,6 +1294,15 @@ export interface ElectronAPI {
     start: (settings: TAKSettings) => Promise<void>;
     stop: () => Promise<void>;
     getStatus: () => Promise<TAKServerStatus>;
+    /** Saved TAK settings, or null when none are saved yet. */
+    getSettings: () => Promise<TAKSettings | null>;
+    /** Changes the TAK stale window; applies at once without a restart. */
+    setStaleMinutes: (minutes: number) => Promise<void>;
+    /** Sets the channels TAK chats go out on (null: off); applies at once. */
+    setChatChannels: (channels: {
+      dm: TakChatChannel | null;
+      group: TakChatChannel | null;
+    }) => Promise<void>;
     getConnectedClients: () => Promise<TAKClientInfo[]>;
     generateDataPackage: () => Promise<void>;
     regenerateCertificates: () => Promise<void>;
@@ -1294,6 +1310,12 @@ export interface ElectronAPI {
     onStatus: (cb: (status: TAKServerStatus) => void) => () => void;
     onClientConnected: (cb: (client: TAKClientInfo) => void) => () => void;
     onClientDisconnected: (cb: (clientId: string) => void) => () => void;
+    /** Tells main this window sends TAK chats, and which node numbers are its own. */
+    setChatBridge: (selfNodeIds: number[]) => Promise<void>;
+    /** A TAK user's chat to a listed unit, to send over Meshtastic. */
+    onChatToMesh: (cb: (request: TakChatToMesh) => void) => () => void;
+    /** How a TAK chat send ended. */
+    sendChatResult: (result: TakChatResult) => Promise<void>;
   };
 
   // ─── Reticulum sidecar ───────────────────────────────────────────────────────

@@ -768,7 +768,8 @@
       "tooLargeForPropagation": "Voice message is larger than the propagation-node limit. It will deliver only when the recipient is online. Shorten it to store it for offline delivery.",
       "directOnlyBadge": "Direct only — too large for offline storage"
     },
-    "hopCountFromSenderDistance": "Approximate — this node's current distance. The message did not report its own hop count."
+    "hopCountFromSenderDistance": "Approximate — this node's current distance. The message did not report its own hop count.",
+    "dmChannelNote": "DMs go out on Ch {{index}}: {{name}}. To change it, open another channel tab, then come back to this DM."
   },
   "chatPayload": {
     "mention": "Mention {{label}}",
@@ -5790,6 +5791,11 @@
     "portLabel": "Port (1024–65535)",
     "portError": "Port must be 1024–65535",
     "serverNameLabel": "Server Name",
+    "staleLabel": "Stale time, minutes ({{min}}-{{max}})",
+    "staleHelp": "How long a unit stays on TAK maps after it was last heard. Any packet from the unit counts, not just a position. 720 = 12 hours. A change applies at once, without restarting the server.",
+    "staleError": "Stale time must be a whole number of minutes, {{min}}-{{max}}",
+    "onlyListedUnits": "Only send listed units",
+    "onlyListedUnitsHelp": "Send only the units on the APRS tracker list (and switched on there) to TAK. Other RF and MQTT nodes stay off TAK maps. A unit taken off the list drops off when its stale time runs out.",
     "requireCert": "Require client certificate (mTLS)",
     "autoStart": "Auto-start on application launch",
     "starting": "Starting…",
@@ -5817,7 +5823,14 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Payload not recognized as a TAK packet"
+    "atakUndecodable": "Payload not recognized as a TAK packet",
+    "chatChannelsTitle": "Chat channels for WinTAK / ATAK",
+    "chatChannelsHelp": "Chats from TAK users go out over Meshtastic on the channels below. A chat to one unit is sent as a DM that only that unit sees. An All Chat Rooms chat is sent as a public broadcast that everyone on the channel sees. While a channel is Off, those chats are not sent and the TAK user is told why. SARMesh's own radio is left out of TAK Contacts and cannot be chatted with.",
+    "chatDmChannelLabel": "DM channel (chats to one unit)",
+    "chatGroupChannelLabel": "Group chat channel (All Chat Rooms, public broadcast)",
+    "chatChannelOff": "Off",
+    "chatChannelOption": "Ch {{index}}: {{name}}",
+    "chatChannelGone": "Channel {{index}} ({{name}}) is no longer on the radio. Choose a channel again."
   },
   "telemetryPanel": {
     "title": "Telemetry",
@@ -5991,12 +6004,13 @@
     "stop": "Stop bridge",
     "up": "Up",
     "down": "Down",
-    "localHint": "Point CalTopo Desktop, or any APRS client, at 127.0.0.1:{{port}} as an APRS-IS server. Nothing is sent over RF or to the public APRS network, so no amateur licence is involved.",
+    "localHintAprsIs": "Point any APRS-IS client (APRSIS32, YAAC, Xastir) at 127.0.0.1:{{port}} as an APRS-IS server. For CalTopo Desktop, use the CalTopo Desktop output below. Nothing is sent over RF or to the public APRS network, so no amateur licence is involved.",
     "sinkStats": "{{clients}} client(s) · {{emitted}} beacon(s) sent",
     "sink": {
       "aprs-is-server": "Local APRS-IS server",
       "aprs-is-upstream": "Public APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Tracked radios",
     "rosterHint": "Only radios on this list are beaconed. Everything else on the mesh is ignored, so a busy mesh does not end up on your incident map.",
@@ -6013,7 +6027,11 @@
     "colCallsign": "Callsign",
     "colTeam": "Team",
     "colType": "Type",
+    "colTakColor": "TAK color",
+    "colTakRole": "TAK role",
     "colOn": "On",
+    "colActions": "Actions",
+    "takTeamHelp": "TAK color and TAK role set the unit's team color and role on TAK maps and in TAK Contacts.",
     "trackerType": {
       "ground-team": "Ground team",
       "k9-team": "K9 team",
@@ -6041,7 +6059,16 @@
     "longitude": "Longitude",
     "sendTest": "Send test beacon",
     "recentTitle": "Recent beacons",
-    "recentEmpty": "Nothing sent yet."
+    "recentEmpty": "Nothing sent yet.",
+    "caltopoTitle": "CalTopo Desktop output",
+    "caltopoHint": "Posts each roster radio’s position and track straight to a map open in CalTopo Desktop. Copy the map ID from the map’s URL. Changes apply the next time you start the bridge.",
+    "caltopoEnabled": "Send to CalTopo Desktop",
+    "caltopoMapId": "Map ID",
+    "caltopoMapIdInvalid": "A map ID uses only letters, digits, - and _. Copy it from the end of the map's URL.",
+    "caltopoHost": "CalTopo Desktop host",
+    "caltopoTrackClass": "Track type",
+    "caltopoTrackShape": "Shape (default)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Radio Inventory",

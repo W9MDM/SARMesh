@@ -768,7 +768,8 @@
       "roomSessionExpired": "ルームセッションの有効期限が切れました。再度ログインして投稿してください。",
       "noSavedRoomCredential": "保存されたルームのパスワードはありません。まずルームにログインします。"
     },
-    "hopCountFromSenderDistance": "概算—このノードの現在の距離。メッセージは独自のホップカウントを報告しませんでした。"
+    "hopCountFromSenderDistance": "概算—このノードの現在の距離。メッセージは独自のホップカウントを報告しませんでした。",
+    "dmChannelNote": "DM はチャンネル {{index}}: {{name}} で送信されます。変更するには、別のチャンネルタブを開いてからこの DM に戻ってください。"
   },
   "chatPayload": {
     "mention": "{{label}} について言及してください",
@@ -5158,7 +5159,19 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}分",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "TAKパケットとして認識されないペイロード"
+    "atakUndecodable": "TAKパケットとして認識されないペイロード",
+    "staleLabel": "マップ表示時間（分）({{min}}-{{max}})",
+    "staleHelp": "ユニットを最後に受信してから TAK マップ上に表示し続ける時間です。位置だけでなく、そのユニットからのどのパケットも受信として数えます。720 = 12 時間。変更はサーバーを再起動せずにすぐ反映されます。",
+    "staleError": "マップ表示時間は {{min}}-{{max}} の整数（分）で指定してください",
+    "onlyListedUnits": "リストにあるユニットのみ送信",
+    "onlyListedUnitsHelp": "APRS トラッカーリストにあり、そこでオンになっているユニットだけを TAK に送信します。その他の RF ノードと MQTT ノードは TAK マップに表示されません。リストから外したユニットは、マップ表示時間が過ぎると消えます。",
+    "chatChannelsTitle": "WinTAK / ATAK のチャットチャンネル",
+    "chatChannelsHelp": "TAK ユーザーのチャットは下のチャンネルで Meshtastic 経由で送信されます。1 つのユニット宛てのチャットは、そのユニットだけが見られる DM として送信されます。All Chat Rooms のチャットは、チャンネル上の全員が見られる公開ブロードキャストとして送信されます。チャンネルがオフの間はこれらのチャットは送信されず、TAK ユーザーに理由が通知されます。SARMesh 自身の無線機は TAK の連絡先に表示されず、チャットできません。",
+    "chatDmChannelLabel": "DM チャンネル（1 つのユニット宛てのチャット）",
+    "chatGroupChannelLabel": "グループチャットチャンネル（All Chat Rooms、公開ブロードキャスト）",
+    "chatChannelOff": "オフ",
+    "chatChannelOption": "チャンネル {{index}}: {{name}}",
+    "chatChannelGone": "チャンネル {{index}} ({{name}}) は無線機にもうありません。もう一度チャンネルを選んでください。"
   },
   "telemetryPanel": {
     "title": "テレメトリー",
@@ -5991,12 +6004,12 @@
     "stop": "ストップブリッジ",
     "up": "投稿",
     "down": "ダウン",
-    "localHint": "127.0.0.1: {{port}}のCalTopo Desktop、または任意のAPRSクライアントをAPRS - ISサーバーとしてポイントします。RFや公共のAPRSネットワークには何も送信されないため、アマチュアライセンスは関係ありません。",
     "sinkStats": "{{clients}}クライアント· {{emitted}}ビーコンが送信されました",
     "sink": {
       "aprs-is-server": "ローカルAPRS - ISサーバー",
       "aprs-is-upstream": "公開APRS - IS",
-      "kiss-tcp": "TCPを介したキス"
+      "kiss-tcp": "TCPを介したキス",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "追跡された無線",
     "rosterHint": "このリストの無線のみがビーコンされます。メッシュ上の他のすべてが無視されるため、ビジーメッシュがインシデントマップに表示されることはありません。",
@@ -6011,6 +6024,7 @@
     "colTeam": "チーム",
     "colType": "タイプ",
     "colOn": "オン",
+    "colActions": "操作",
     "trackerType": {
       "ground-team": "地上チーム",
       "k9-team": "K 9チーム",
@@ -6041,7 +6055,20 @@
     "recentEmpty": "まだ何も送信されていません。",
     "rosterSearch": "追跡中の無線機を検索",
     "rosterSearchPlaceholder": "コールサイン、チーム、ノード ID、種別で検索",
-    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。"
+    "rosterNoMatch": "「{{query}}」に一致する追跡中の無線機はありません。",
+    "colTakColor": "TAK の色",
+    "colTakRole": "TAK の役割",
+    "takTeamHelp": "TAK の色と TAK の役割は、TAK マップおよび TAK 連絡先でのユニットのチームの色と役割を設定します。",
+    "localHintAprsIs": "任意の APRS-IS クライアント (APRSIS32、YAAC、Xastir) で 127.0.0.1:{{port}} を APRS-IS サーバーとして指定します。CalTopo Desktop には、下の CalTopo Desktop 出力を使用してください。RF や公開 APRS ネットワークには何も送信されないため、アマチュア無線の免許は不要です。",
+    "caltopoTitle": "CalTopo Desktop 出力",
+    "caltopoHint": "追跡中の各無線機の位置とトラックを、CalTopo Desktop で開いているマップに直接送信します。マップ ID はマップの URL からコピーしてください。変更は次回ブリッジを開始したときに適用されます。",
+    "caltopoEnabled": "CalTopo Desktop に送信",
+    "caltopoMapId": "マップ ID",
+    "caltopoMapIdInvalid": "マップ ID に使えるのは英字、数字、- と _ だけです。マップの URL の末尾からコピーしてください。",
+    "caltopoHost": "CalTopo Desktop のホスト",
+    "caltopoTrackClass": "トラックの種類",
+    "caltopoTrackShape": "Shape (デフォルト)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "ラジオインベントリ",

@@ -6,7 +6,16 @@ import { decodeTakPacket, type TakPacketSummary } from '@/renderer/lib/meshtasti
 import type { ProtocolCapabilities } from '@/renderer/lib/radio/BaseRadioProvider';
 import { MS_PER_MINUTE } from '@/renderer/lib/timeConstants';
 import { formatMeshtasticNodeId } from '@/shared/nodeNameUtils';
-import type { TAKSettings } from '@/shared/tak-types';
+import {
+  isValidTakStaleMinutes,
+  parseTakChatChannel,
+  resolveTakOnlyListedUnits,
+  resolveTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TakChatChannel,
+  type TAKSettings,
+} from '@/shared/tak-types';
 
 import { useTakServer } from '../hooks/useTakServer';
 
@@ -52,9 +61,33 @@ function formatTimeAgo(ts: number, t: TFunction): string {
 interface Props {
   atakMessages?: Map<number, AtakMessage[]>;
   capabilities?: ProtocolCapabilities;
+  /** The Meshtastic radio's channels, for the TAK chat channel choices. */
+  meshtasticChannels?: readonly { index: number; name: string }[];
 }
 
-export default function TakServerPanel({ atakMessages, capabilities }: Props) {
+const CHAT_CHANNEL_OFF = 'off';
+/** Select value for a saved channel the radio no longer has. */
+const CHAT_CHANNEL_GONE = 'gone';
+
+/** Select value for a chosen chat channel. */
+function chatChannelValue(channel: TakChatChannel | null): string {
+  return channel ? String(channel.index) : CHAT_CHANNEL_OFF;
+}
+
+/** True when a chosen channel is no longer on the radio under the same index and name. */
+function chatChannelGone(
+  channel: TakChatChannel | null,
+  channels: readonly { index: number; name: string }[],
+): boolean {
+  if (!channel) return false;
+  return !channels.some((c) => c.index === channel.index && c.name === channel.name);
+}
+
+export default function TakServerPanel({
+  atakMessages,
+  capabilities,
+  meshtasticChannels = [],
+}: Props) {
   const { t } = useTranslation();
   const id = useId();
   const {
@@ -65,6 +98,8 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     error,
     start,
     stop,
+    setStaleMinutes,
+    setChatChannels,
     generateDataPackage,
     regenerateCertificates,
   } = useTakServer();
@@ -73,6 +108,24 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
   const [localServerName, setLocalServerName] = useState(settings.serverName);
   const [localRequireCert, setLocalRequireCert] = useState(settings.requireClientCert);
   const [localAutoStart, setLocalAutoStart] = useState(settings.autoStart);
+  const [localOnlyListed, setLocalOnlyListed] = useState(
+    resolveTakOnlyListedUnits(settings.onlyListedUnits),
+  );
+  const [localStaleMinutes, setLocalStaleMinutes] = useState(
+    String(resolveTakStaleMinutes(settings.staleMinutes)),
+  );
+  // Saved settings load after the first render; copy them into the form when
+  // they arrive (adjusting state during render, per the React docs).
+  const [shownSettings, setShownSettings] = useState(settings);
+  if (settings !== shownSettings) {
+    setShownSettings(settings);
+    setLocalPort(String(settings.port));
+    setLocalServerName(settings.serverName);
+    setLocalRequireCert(settings.requireClientCert);
+    setLocalAutoStart(settings.autoStart);
+    setLocalOnlyListed(resolveTakOnlyListedUnits(settings.onlyListedUnits));
+    setLocalStaleMinutes(String(resolveTakStaleMinutes(settings.staleMinutes)));
+  }
   const [packageGenerated, setPackageGenerated] = useState(false);
 
   /** Decode only the newest packet per node; the buffer holds up to 100 per sender. */
@@ -87,6 +140,14 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
 
   const portNum = parseInt(localPort, 10);
   const portValid = Number.isInteger(portNum) && portNum >= 1024 && portNum <= 65535;
+  const staleNum = Number(localStaleMinutes);
+  const staleValid = localStaleMinutes.trim() !== '' && isValidTakStaleMinutes(staleNum);
+
+  /** Applies a changed stale time at once; the server keeps running. */
+  const applyStaleMinutes = () => {
+    if (!staleValid || staleNum === resolveTakStaleMinutes(settings.staleMinutes)) return;
+    void setStaleMinutes(staleNum);
+  };
 
   const buildSettings = (): TAKSettings => ({
     enabled: true,
@@ -94,10 +155,71 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
     serverName: localServerName.trim() || 'sarmesh',
     requireClientCert: localRequireCert,
     autoStart: localAutoStart,
+    staleMinutes: staleValid ? staleNum : resolveTakStaleMinutes(settings.staleMinutes),
+    onlyListedUnits: localOnlyListed,
+    chatDmChannel: parseTakChatChannel(settings.chatDmChannel),
+    chatGroupChannel: parseTakChatChannel(settings.chatGroupChannel),
   });
 
+  const chatDmChannel = parseTakChatChannel(settings.chatDmChannel);
+  const chatGroupChannel = parseTakChatChannel(settings.chatGroupChannel);
+
+  /** Saves a chat channel choice at once; the server keeps running. */
+  const chooseChatChannel = (kind: 'dm' | 'group', value: string) => {
+    const picked = meshtasticChannels.find((c) => String(c.index) === value);
+    const channel: TakChatChannel | null = picked
+      ? { index: picked.index, name: picked.name }
+      : null;
+    void (kind === 'dm'
+      ? setChatChannels(channel, chatGroupChannel)
+      : setChatChannels(chatDmChannel, channel));
+  };
+
+  const renderChatChannelSelect = (
+    kind: 'dm' | 'group',
+    chosen: TakChatChannel | null,
+    label: string,
+  ) => {
+    const selectId = `${id}-chat-${kind}`;
+    const gone = chatChannelGone(chosen, meshtasticChannels);
+    return (
+      <div>
+        <label htmlFor={selectId} className="mb-1 block text-xs text-gray-400">
+          {label}
+        </label>
+        <select
+          id={selectId}
+          aria-label={label}
+          value={gone ? CHAT_CHANNEL_GONE : chatChannelValue(chosen)}
+          onChange={(e) => {
+            chooseChatChannel(kind, e.target.value);
+          }}
+          disabled={isLoading}
+          className="bg-deep-black focus:border-brand-green w-full max-w-xs rounded border border-gray-600 px-2 py-1.5 text-sm text-gray-200 focus:outline-none disabled:opacity-50"
+        >
+          <option value={CHAT_CHANNEL_OFF}>{t('takServerPanel.chatChannelOff')}</option>
+          {chosen && gone ? (
+            <option value={CHAT_CHANNEL_GONE}>
+              {t('takServerPanel.chatChannelOption', { index: chosen.index, name: chosen.name })}
+            </option>
+          ) : null}
+          {meshtasticChannels.map((c) => (
+            <option key={c.index} value={String(c.index)}>
+              {t('takServerPanel.chatChannelOption', { index: c.index, name: c.name })}
+            </option>
+          ))}
+        </select>
+        {chosen && gone ? (
+          <p className="mt-1 text-xs text-red-400">
+            {t('takServerPanel.chatChannelGone', { index: chosen.index, name: chosen.name })}
+          </p>
+        ) : null}
+      </div>
+    );
+  };
+
   const handleStart = async () => {
-    if (!portValid) return;
+    if (!portValid || !staleValid) return;
     await start(buildSettings());
   };
 
@@ -200,6 +322,66 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             />
           </div>
 
+          <div>
+            <label htmlFor={`${id}-stale`} className="mb-1 block text-xs text-gray-400">
+              {t('takServerPanel.staleLabel', {
+                min: TAK_STALE_MINUTES_MIN,
+                max: TAK_STALE_MINUTES_MAX,
+              })}
+            </label>
+            <input
+              id={`${id}-stale`}
+              type="number"
+              min={TAK_STALE_MINUTES_MIN}
+              max={TAK_STALE_MINUTES_MAX}
+              step={1}
+              value={localStaleMinutes}
+              onChange={(e) => {
+                setLocalStaleMinutes(e.target.value);
+              }}
+              onBlur={applyStaleMinutes}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') applyStaleMinutes();
+              }}
+              disabled={isLoading}
+              aria-describedby={`${id}-stale-help`}
+              className="bg-deep-black focus:border-brand-green w-32 rounded border border-gray-600 px-2 py-1.5 text-sm text-gray-200 focus:outline-none disabled:opacity-50"
+            />
+            <p id={`${id}-stale-help`} className="mt-1 text-xs text-gray-500">
+              {t('takServerPanel.staleHelp')}
+            </p>
+            {localStaleMinutes !== '' && !staleValid && (
+              <p className="mt-1 text-xs text-red-400">
+                {t('takServerPanel.staleError', {
+                  min: TAK_STALE_MINUTES_MIN,
+                  max: TAK_STALE_MINUTES_MAX,
+                })}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <input
+                id={`${id}-only-listed`}
+                type="checkbox"
+                checked={localOnlyListed}
+                onChange={(e) => {
+                  setLocalOnlyListed(e.target.checked);
+                }}
+                disabled={status.running || isLoading}
+                aria-describedby={`${id}-only-listed-help`}
+                className="rounded border-gray-600 disabled:opacity-50"
+              />
+              <label htmlFor={`${id}-only-listed`} className="cursor-pointer text-sm text-gray-300">
+                {t('takServerPanel.onlyListedUnits')}
+              </label>
+            </div>
+            <p id={`${id}-only-listed-help`} className="mt-1 text-xs text-gray-500">
+              {t('takServerPanel.onlyListedUnitsHelp')}
+            </p>
+          </div>
+
           <div className="flex items-center gap-2">
             <input
               id={`${id}-cert`}
@@ -237,7 +419,9 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             <button
               type="button"
               onClick={handleStart}
-              disabled={isLoading || !portValid || localServerName.trim().length === 0}
+              disabled={
+                isLoading || !portValid || !staleValid || localServerName.trim().length === 0
+              }
               className="bg-readable-green hover:bg-readable-green/90 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50"
             >
               {isLoading ? t('takServerPanel.starting') : t('takServerPanel.startServer')}
@@ -253,6 +437,20 @@ export default function TakServerPanel({ atakMessages, capabilities }: Props) {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Chat channels */}
+      <div className="bg-secondary-dark space-y-3 rounded-lg p-4">
+        <h3 className="text-sm font-medium text-gray-300">
+          {t('takServerPanel.chatChannelsTitle')}
+        </h3>
+        <p className="text-xs text-gray-400">{t('takServerPanel.chatChannelsHelp')}</p>
+        {renderChatChannelSelect('dm', chatDmChannel, t('takServerPanel.chatDmChannelLabel'))}
+        {renderChatChannelSelect(
+          'group',
+          chatGroupChannel,
+          t('takServerPanel.chatGroupChannelLabel'),
+        )}
       </div>
 
       {/* Connected clients */}

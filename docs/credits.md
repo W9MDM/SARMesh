@@ -15,6 +15,7 @@
 - FuzzyChaos (ADL) - Donation for devices
 - [M3SHGH0ST](https://github.com/cj-vana)
 - [M0Rf30](https://github.com/M0Rf30) - Flatpak Electron packaging
+- [Jeremiah Cook](https://github.com/jrcook416) - TAK server: WinTAK / ATAK keepalives, RF-heard units, listed units in TAK Contacts, and TAK chat over Meshtastic; CalTopo Desktop output for the APRS bridge
 
 ## Colorado Mesh
 

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { TAKClientInfo, TAKServerStatus, TAKSettings } from '@/shared/tak-types';
+import {
+  TAK_SETTINGS_DEFAULT,
+  type TakChatChannel,
+  type TAKClientInfo,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '@/shared/tak-types';
 
-const DEFAULT_SETTINGS: TAKSettings = {
-  enabled: false,
-  port: 8089,
-  serverName: 'sarmesh',
-  requireClientCert: true,
-  autoStart: false,
-};
+const DEFAULT_SETTINGS: TAKSettings = TAK_SETTINGS_DEFAULT;
 
 interface UseTakServerResult {
   status: TAKServerStatus;
@@ -20,6 +20,8 @@ interface UseTakServerResult {
   setSettings: (s: TAKSettings) => void;
   start: (s: TAKSettings) => Promise<void>;
   stop: () => Promise<void>;
+  setStaleMinutes: (minutes: number) => Promise<void>;
+  setChatChannels: (dm: TakChatChannel | null, group: TakChatChannel | null) => Promise<void>;
   generateDataPackage: () => Promise<void>;
   regenerateCertificates: () => Promise<void>;
 }
@@ -42,6 +44,15 @@ export function useTakServer(): UseTakServerResult {
   }, [status]);
 
   useEffect(() => {
+    // Show the saved settings, so a restart keeps the panel in step with the file.
+    void window.electronAPI.tak
+      .getSettings()
+      .then((saved) => {
+        if (saved) setSettings({ ...DEFAULT_SETTINGS, ...saved });
+      })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : String(e));
+      });
     void window.electronAPI.tak
       .getStatus()
       .then(setStatus)
@@ -106,6 +117,28 @@ export function useTakServer(): UseTakServerResult {
     }
   };
 
+  const setStaleMinutes = async (minutes: number) => {
+    setError(null);
+    try {
+      await window.electronAPI.tak.setStaleMinutes(minutes);
+      setSettings((prev) => ({ ...prev, staleMinutes: minutes }));
+    } catch (err) {
+      console.debug('[TakServer] setStaleMinutes error:', err instanceof Error ? err.message : err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const setChatChannels = async (dm: TakChatChannel | null, group: TakChatChannel | null) => {
+    setError(null);
+    try {
+      await window.electronAPI.tak.setChatChannels({ dm, group });
+      setSettings((prev) => ({ ...prev, chatDmChannel: dm, chatGroupChannel: group }));
+    } catch (err) {
+      console.debug('[TakServer] setChatChannels error:', err instanceof Error ? err.message : err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const generateDataPackage = async () => {
     setIsLoading(true);
     setError(null);
@@ -148,6 +181,8 @@ export function useTakServer(): UseTakServerResult {
     setSettings,
     start,
     stop,
+    setStaleMinutes,
+    setChatChannels,
     generateDataPackage,
     regenerateCertificates,
   };

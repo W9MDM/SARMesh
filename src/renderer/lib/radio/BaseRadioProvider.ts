@@ -137,6 +137,12 @@ export interface ProtocolCapabilities {
    * device badge (MeshCore — MQTT ✓ was masking RF heard-by). Meshtastic keeps dual badges.
    */
   prefersDeviceDeliveryStatusOverMqtt: boolean;
+  /**
+   * Chat: a DM goes out on the channel selected in the chat panel (Meshtastic
+   * sends a DM on a channel's key and MQTT topic). The DM view then names that
+   * channel, since nothing else there shows it.
+   */
+  dmSendsOnChatChannel: boolean;
   /** Meshtastic-centric routing/RF diagnostics (Hop Goblins, CU, foreign LoRa). */
   hasDiagnosticsPanel: boolean;
   /** Reticulum: Connection panel interface editor (TCP, Auto, serial) */
@@ -241,6 +247,7 @@ export const MESHTASTIC_CAPABILITIES: ProtocolCapabilities = {
   dedupeQueueBadgeForLocalSending: true,
   prefersDeviceOwnerLongNameInHeader: false,
   prefersDeviceDeliveryStatusOverMqtt: false,
+  dmSendsOnChatChannel: true,
   hasDiagnosticsPanel: true,
   hasReticulumInterfaceConfig: false,
   hasReticulumNetworkPanel: false,
@@ -325,6 +332,7 @@ export const MESHCORE_CAPABILITIES: ProtocolCapabilities = {
   dedupeQueueBadgeForLocalSending: false,
   prefersDeviceOwnerLongNameInHeader: true,
   prefersDeviceDeliveryStatusOverMqtt: true,
+  dmSendsOnChatChannel: false,
   hasDiagnosticsPanel: true,
   hasReticulumInterfaceConfig: false,
   hasReticulumNetworkPanel: false,
@@ -408,6 +416,7 @@ export const RETICULUM_CAPABILITIES: ProtocolCapabilities = {
   dedupeQueueBadgeForLocalSending: false,
   prefersDeviceOwnerLongNameInHeader: false,
   prefersDeviceDeliveryStatusOverMqtt: false,
+  dmSendsOnChatChannel: false,
   hasDiagnosticsPanel: true,
   hasReticulumInterfaceConfig: true,
   hasReticulumNetworkPanel: true,

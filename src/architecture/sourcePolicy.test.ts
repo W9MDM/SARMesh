@@ -142,6 +142,33 @@ describe('collectSourcePolicyViolations (fixtures)', () => {
   });
 });
 
+describe('tak-time-units-from-shared', () => {
+  it('flags a local MS_PER_MINUTE in TAK code and accepts the shared import', () => {
+    const root = mkdtempSync(join(tmpdir(), 'source-policy-tak-time-'));
+    try {
+      const dir = join(root, 'src', 'main', 'tak');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'local.ts'), 'const MS_PER_MINUTE = 60_000;\n', 'utf-8');
+      writeFileSync(
+        join(dir, 'shared.ts'),
+        "import { MS_PER_MINUTE } from '../../shared/timeConstants';\nexport const A = MS_PER_MINUTE;\n",
+        'utf-8',
+      );
+      const rules = SOURCE_POLICY_RULES.filter((r) => r.id === 'tak-time-units-from-shared');
+      expect(rules).toHaveLength(1);
+      expect(collectSourcePolicyViolations({ root, rules })).toEqual([
+        expect.objectContaining({
+          ruleId: 'tak-time-units-from-shared',
+          file: 'src/main/tak/local.ts',
+          line: 1,
+        }),
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('SOURCE_POLICY_RULES (repo)', () => {
   it('has unique rule ids and the three starter rules', () => {
     const ids = SOURCE_POLICY_RULES.map((r) => r.id);

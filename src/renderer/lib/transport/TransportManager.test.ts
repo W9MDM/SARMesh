@@ -172,6 +172,49 @@ describe('TransportManager', () => {
     );
   });
 
+  it.each([
+    { label: 'uplink off', uplinkEnabled: false },
+    { label: 'uplink on', uplinkEnabled: true },
+  ])(
+    'mqttOnly sends a direct message over MQTT and not the radio ($label)',
+    async ({ uplinkEnabled }) => {
+      const publish = vi.fn().mockResolvedValue(1234);
+      window.electronAPI = {
+        mqtt: { publish },
+      } as unknown as typeof window.electronAPI;
+      const sendText = vi.fn().mockResolvedValue(5678);
+      const status = vi.fn();
+      const manager = new TransportManager({
+        deviceRef: { current: { sendText } } as never,
+        myNodeNumRef: { current: 0x11111111 },
+        mqttStatusRef: { current: 'connected' },
+        channelConfigsRef: {
+          current: [
+            {
+              index: 0,
+              name: 'LongFast',
+              role: MESHTASTIC_CHANNEL_ROLE.PRIMARY,
+              uplinkEnabled,
+              psk: new Uint8Array([1]),
+            },
+          ],
+        },
+        isDuplicate: vi.fn(),
+        onStatusUpdateRef: { current: status },
+      });
+
+      manager.sendMessage('to unit', 0, 0x3333, undefined, 8, 0x11111111, undefined, true);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'to unit', destination: 0x3333 }),
+      );
+      expect(sendText).not.toHaveBeenCalled();
+      expect(status).toHaveBeenCalledWith({ tempId: 8, transport: 'mqtt', status: 'acked' });
+    },
+  );
+
   it('logs SDK sendText rejections without [object Object]', async () => {
     window.electronAPI = {
       mqtt: { publish: vi.fn() },

@@ -768,7 +768,8 @@
       "roomSessionExpired": "Sesi ruangan kedaluwarsa — masuk lagi untuk memposting.",
       "noSavedRoomCredential": "Tidak ada kata sandi ruangan yang disimpan. Masuk ke ruangan terlebih dahulu."
     },
-    "hopCountFromSenderDistance": "Perkiraan — jarak simpul ini saat ini. Pesan tidak melaporkan jumlah hop-nya sendiri."
+    "hopCountFromSenderDistance": "Perkiraan — jarak simpul ini saat ini. Pesan tidak melaporkan jumlah hop-nya sendiri.",
+    "dmChannelNote": "DM dikirim di kanal {{index}}: {{name}}. Untuk mengubahnya, buka tab kanal lain, lalu kembali ke DM ini."
   },
   "chatPayload": {
     "mention": "Sebutkan {{label}}",
@@ -5158,7 +5159,19 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Muatan tidak dikenali sebagai paket TAK"
+    "atakUndecodable": "Muatan tidak dikenali sebagai paket TAK",
+    "staleLabel": "Lama di peta, menit ({{min}}-{{max}})",
+    "staleHelp": "Berapa lama sebuah unit tetap di peta TAK setelah terakhir kali diterima. Setiap paket dari unit itu dihitung, bukan hanya posisi. 720 = 12 jam. Perubahan langsung berlaku, tanpa me-restart server.",
+    "staleError": "Lama di peta harus berupa bilangan bulat menit, {{min}}-{{max}}",
+    "onlyListedUnits": "Hanya kirim unit yang terdaftar",
+    "onlyListedUnitsHelp": "Kirim ke TAK hanya unit yang ada di daftar pelacak APRS (dan diaktifkan di sana). Node RF dan MQTT lainnya tidak tampil di peta TAK. Unit yang dihapus dari daftar akan hilang ketika lama di petanya habis.",
+    "chatChannelsTitle": "Kanal chat untuk WinTAK / ATAK",
+    "chatChannelsHelp": "Chat dari pengguna TAK dikirim lewat Meshtastic pada kanal di bawah. Chat ke satu unit dikirim sebagai DM yang hanya dilihat unit itu. Chat All Chat Rooms dikirim sebagai siaran publik yang dilihat semua orang di kanal. Selama kanal Mati, chat itu tidak dikirim dan pengguna TAK diberi tahu alasannya. Radio milik SARMesh sendiri tidak ada di Kontak TAK dan tidak bisa diajak chat.",
+    "chatDmChannelLabel": "Kanal DM (chat ke satu unit)",
+    "chatGroupChannelLabel": "Kanal chat grup (All Chat Rooms, siaran publik)",
+    "chatChannelOff": "Mati",
+    "chatChannelOption": "Kanal {{index}}: {{name}}",
+    "chatChannelGone": "Kanal {{index}} ({{name}}) sudah tidak ada di radio. Pilih kanal lagi."
   },
   "telemetryPanel": {
     "title": "Telemetri",
@@ -5991,12 +6004,12 @@
     "stop": "Hentikan jembatan",
     "up": "Atas",
     "down": "Turun",
-    "localHint": "Point CalTopo Desktop, atau klien APRS, di 127.0.0.1:{{port}} sebagai server APRS - IS. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi tidak ada lisensi amatir yang terlibat.",
     "sinkStats": "{{clients}} klien· {{emitted}} suar terkirim",
     "sink": {
       "aprs-is-server": "Server APRS - IS lokal",
       "aprs-is-upstream": "Public APRS - IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radio terlacak",
     "rosterHint": "Hanya radio dalam daftar ini yang disorot. Semua hal lain di jala diabaikan, sehingga jala yang sibuk tidak berakhir di peta insiden Anda.",
@@ -6011,6 +6024,7 @@
     "colTeam": "Tim",
     "colType": "Tipe",
     "colOn": "Tentang",
+    "colActions": "Aksi",
     "trackerType": {
       "ground-team": "Tim lapangan",
       "k9-team": "Tim K9",
@@ -6041,7 +6055,20 @@
     "recentEmpty": "Belum ada yang terkirim.",
     "rosterSearch": "Cari radio yang dilacak",
     "rosterSearchPlaceholder": "Cari berdasarkan tanda panggil, tim, ID node, atau jenis",
-    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”."
+    "rosterNoMatch": "Tidak ada radio terlacak yang cocok dengan “{{query}}”.",
+    "colTakColor": "Warna TAK",
+    "colTakRole": "Peran TAK",
+    "takTeamHelp": "Warna TAK dan peran TAK menentukan warna dan peran tim unit pada peta TAK dan Kontak TAK.",
+    "localHintAprsIs": "Arahkan klien APRS-IS mana pun (APRSIS32, YAAC, Xastir) ke 127.0.0.1:{{port}} sebagai server APRS-IS. Untuk CalTopo Desktop, gunakan keluaran CalTopo Desktop di bawah. Tidak ada yang dikirim melalui RF atau ke jaringan APRS publik, jadi lisensi amatir tidak diperlukan.",
+    "caltopoTitle": "Keluaran ke CalTopo Desktop",
+    "caltopoHint": "Mengirim posisi dan trek setiap radio yang dilacak langsung ke peta yang terbuka di CalTopo Desktop. Salin ID peta dari URL peta. Perubahan berlaku saat Anda memulai jembatan berikutnya.",
+    "caltopoEnabled": "Kirim ke CalTopo Desktop",
+    "caltopoMapId": "ID Peta",
+    "caltopoMapIdInvalid": "ID peta hanya boleh berisi huruf, angka, - dan _. Salin dari bagian akhir URL peta.",
+    "caltopoHost": "Host CalTopo Desktop",
+    "caltopoTrackClass": "Jenis trek",
+    "caltopoTrackShape": "Shape (bawaan)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventaris Radio",

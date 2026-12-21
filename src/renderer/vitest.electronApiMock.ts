@@ -457,6 +457,9 @@ export function createElectronAPIMock(): ElectronAPI {
       start: vi.fn().mockResolvedValue(undefined),
       stop: vi.fn().mockResolvedValue(undefined),
       getStatus: vi.fn().mockResolvedValue({ running: false, port: 8089, clientCount: 0 }),
+      getSettings: vi.fn().mockResolvedValue(null),
+      setStaleMinutes: vi.fn().mockResolvedValue(undefined),
+      setChatChannels: vi.fn().mockResolvedValue(undefined),
       getConnectedClients: vi.fn().mockResolvedValue([]),
       generateDataPackage: vi.fn().mockResolvedValue(undefined),
       regenerateCertificates: vi.fn().mockResolvedValue(undefined),
@@ -464,6 +467,9 @@ export function createElectronAPIMock(): ElectronAPI {
       onStatus: vi.fn().mockReturnValue(() => {}),
       onClientConnected: vi.fn().mockReturnValue(() => {}),
       onClientDisconnected: vi.fn().mockReturnValue(() => {}),
+      setChatBridge: vi.fn().mockResolvedValue(undefined),
+      onChatToMesh: vi.fn().mockReturnValue(() => {}),
+      sendChatResult: vi.fn().mockResolvedValue(undefined),
     },
     bleCoexistence: {
       register: vi.fn().mockResolvedValue({

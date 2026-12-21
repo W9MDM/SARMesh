@@ -806,7 +806,8 @@
       "roomSessionExpired": "Sesja w pokoju wygasła — zaloguj się ponownie, aby opublikować.",
       "noSavedRoomCredential": "Brak zapisanego hasła do pokoju. Najpierw zaloguj się do pokoju."
     },
-    "hopCountFromSenderDistance": "Przybliżona — aktualna odległość tego węzła. Wiadomość nie zgłosiła własnej liczby przeskoków."
+    "hopCountFromSenderDistance": "Przybliżona — aktualna odległość tego węzła. Wiadomość nie zgłosiła własnej liczby przeskoków.",
+    "dmChannelNote": "DM są wysyłane na kanale {{index}}: {{name}}. Aby zmienić, otwórz inną kartę kanału i wróć do tego DM."
   },
   "chatPayload": {
     "mention": "Wspomnij o {{label}}",
@@ -5240,7 +5241,19 @@
     "durationHourMin": "{{h}}h {{m}}m",
     "packets_few": "{{count}} pakiety",
     "packets_many": "{{count}} pakietów",
-    "atakUndecodable": "Ładunek nie został rozpoznany jako pakiet TAK"
+    "atakUndecodable": "Ładunek nie został rozpoznany jako pakiet TAK",
+    "staleLabel": "Czas na mapie, minuty ({{min}}-{{max}})",
+    "staleHelp": "Jak długo jednostka pozostaje na mapach TAK od chwili, gdy ją ostatni raz usłyszano. Liczy się każdy pakiet z jednostki, a nie tylko pozycja. 720 = 12 godzin. Zmiana zostanie zastosowana natychmiast, bez ponownego uruchamiania serwera.",
+    "staleError": "Czas na mapie musi być całkowitą liczbą minut, {{min}}-{{max}}",
+    "onlyListedUnits": "Wysyłaj tylko jednostki z listy",
+    "onlyListedUnitsHelp": "Wysyłaj do TAK tylko jednostki z listy trackerów APRS (i tam włączone). Inne węzły RF i MQTT nie pojawiają się na mapach TAK. Jednostka usunięta z listy znika, gdy upłynie jej czas na mapie.",
+    "chatChannelsTitle": "Kanały czatu dla WinTAK / ATAK",
+    "chatChannelsHelp": "Czaty od użytkowników TAK są wysyłane przez Meshtastic na kanałach poniżej. Czat do jednej jednostki idzie jako DM, który widzi tylko ta jednostka. Czat All Chat Rooms idzie jako publiczna transmisja widoczna dla wszystkich na kanale. Gdy kanał jest Wyłączony, takie czaty nie są wysyłane, a użytkownik TAK dostaje powód. Własne radio SARMesh nie jest w Kontaktach TAK i nie można z nim czatować.",
+    "chatDmChannelLabel": "Kanał DM (czaty do jednej jednostki)",
+    "chatGroupChannelLabel": "Kanał czatu grupowego (All Chat Rooms, publiczna transmisja)",
+    "chatChannelOff": "Wyłączony",
+    "chatChannelOption": "Kanał {{index}}: {{name}}",
+    "chatChannelGone": "Kanału {{index}} ({{name}}) nie ma już w radiu. Wybierz kanał ponownie."
   },
   "telemetryPanel": {
     "title": "Telemetria",
@@ -6085,12 +6098,12 @@
     "stop": "Mostek zatrzymania",
     "up": "Góra",
     "down": "Dół",
-    "localHint": "Punkt CalTopo Desktop lub dowolny klient APRS o 127.0.0.1:{{port}} jako serwer APRS-IS. Nic nie jest przesyłane przez RF ani do publicznej sieci APRS, więc nie dotyczy to licencji amatora.",
     "sinkStats": "{{clients}} klient(-ci) · Sygnalizator (-y) nawigacyjny(-e) {{emitted}} wysłany (-e)",
     "sink": {
       "aprs-is-server": "Lokalny serwer APRS-IS",
       "aprs-is-upstream": "Publiczne APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Radia gąsienicowe",
     "rosterHint": "Sygnalizowane są tylko radia z tej listy. Wszystko inne na siatce jest ignorowane, więc ruchliwa siatka nie kończy się na mapie incydentów.",
@@ -6105,6 +6118,7 @@
     "colTeam": "Zespół",
     "colType": "Typ",
     "colOn": "Wł.",
+    "colActions": "Akcje",
     "trackerType": {
       "ground-team": "Zespół naziemny",
       "k9-team": "Zespół K9",
@@ -6135,7 +6149,20 @@
     "recentEmpty": "Nic nie wysłano.",
     "rosterSearch": "Szukaj śledzonych radiotelefonów",
     "rosterSearchPlaceholder": "Szukaj według znaku wywoławczego, zespołu, identyfikatora węzła lub typu",
-    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”."
+    "rosterNoMatch": "Żaden śledzony radiotelefon nie pasuje do „{{query}}”.",
+    "colTakColor": "Kolor TAK",
+    "colTakRole": "Rola TAK",
+    "takTeamHelp": "Kolor TAK i rola TAK określają kolor drużyny i rolę jednostki na mapach TAK oraz w kontaktach TAK.",
+    "localHintAprsIs": "Skieruj dowolnego klienta APRS-IS (APRSIS32, YAAC, Xastir) na 127.0.0.1:{{port}} jako serwer APRS-IS. Dla CalTopo Desktop użyj poniższego wyjścia do CalTopo Desktop. Nic nie jest wysyłane drogą radiową ani do publicznej sieci APRS, więc licencja krótkofalowca nie jest potrzebna.",
+    "caltopoTitle": "Wyjście do CalTopo Desktop",
+    "caltopoHint": "Wysyła pozycję i ślad każdego śledzonego radia bezpośrednio na mapę otwartą w CalTopo Desktop. Skopiuj identyfikator mapy z adresu URL mapy. Zmiany zostaną zastosowane przy następnym uruchomieniu mostu.",
+    "caltopoEnabled": "Wysyłaj do CalTopo Desktop",
+    "caltopoMapId": "Identyfikator mapy",
+    "caltopoMapIdInvalid": "Identyfikator mapy może zawierać tylko litery, cyfry, - i _. Skopiuj go z końca adresu URL mapy.",
+    "caltopoHost": "Host CalTopo Desktop",
+    "caltopoTrackClass": "Typ śladu",
+    "caltopoTrackShape": "Shape (domyślny)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inwentaryzacja radiowa",

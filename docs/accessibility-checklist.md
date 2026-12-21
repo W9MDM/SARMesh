@@ -12,6 +12,7 @@ This is a living document. Check items against VoiceOver (macOS), NVDA (Windows)
 - [ ] Modal open/close announced as "dialog"
 - [x] Confirmation dialogs announced as "alert dialog" — `ConfirmModal` uses `role="alertdialog"` + `aria-describedby`
 - [ ] Form validation errors announced immediately (`role="alert"`)
+- [x] APRS bridge roster rows named: the callsign, team, type, TAK color, TAK role and On controls each have an `aria-label`, and the remove column has a screen-reader header (`AprsBridgePanel.takStyle.test.tsx` runs axe with units on the roster)
 - [ ] Message send status (Sending/Sent/Failed) announced
 - [ ] Node list sort order announced via `aria-sort`
 - [x] Unread message counts announced on channel tabs — protocol switcher button `aria-label` includes unread count (`ProtocolSwitcher` / `aria.switchTo*WithUnread`); channel-tab unread announcement still open

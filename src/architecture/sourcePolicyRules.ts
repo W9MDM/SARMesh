@@ -50,4 +50,16 @@ export const SOURCE_POLICY_RULES: SourcePolicyRule[] = [
     message:
       'SDK PacketMetadata.rxTime is Date (ms); use meshtasticPacketRxTimeMs — never rxTime * 1000',
   },
+  {
+    id: 'tak-time-units-from-shared',
+    include: [
+      'src/main/tak-server-manager.ts',
+      'src/main/tak/*.ts',
+      'src/renderer/hooks/useTakChatBridge.ts',
+    ],
+    exclude: ['src/main/tak/*.test.ts'],
+    forbid: /\bconst\s+MS_PER_(?:SECOND|MINUTE|HOUR|DAY)\s*=/,
+    message:
+      'Import MS_PER_* from src/shared/timeConstants.ts (or renderer lib/timeConstants) instead of declaring a local copy',
+  },
 ];

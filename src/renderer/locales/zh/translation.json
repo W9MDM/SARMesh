@@ -768,7 +768,8 @@
       "roomSessionExpired": "聊天室会话已过期—请重新登录以发布。",
       "noSavedRoomCredential": "未保存房间密码。请先登录房间。"
     },
-    "hopCountFromSenderDistance": "近似值—此节点的当前距离。消息未报告其自身的跳数。"
+    "hopCountFromSenderDistance": "近似值—此节点的当前距离。消息未报告其自身的跳数。",
+    "dmChannelNote": "私信通过频道 {{index}}: {{name}} 发送。要更改，请打开其他频道标签，然后回到此私信。"
   },
   "chatPayload": {
     "mention": "提及{{label}}",
@@ -5158,7 +5159,19 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}米",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "有效负载未识别为TAK数据包"
+    "atakUndecodable": "有效负载未识别为TAK数据包",
+    "staleLabel": "地图保留时间（分钟）({{min}}-{{max}})",
+    "staleHelp": "单位最后一次被收到后在 TAK 地图上保留的时间。来自该单位的任何数据包都算数，不只是位置。720 = 12 小时。更改立即生效，无需重启服务器。",
+    "staleError": "地图保留时间必须是 {{min}}-{{max}} 之间的整数分钟",
+    "onlyListedUnits": "仅发送列表中的单位",
+    "onlyListedUnitsHelp": "只把 APRS 跟踪器列表中（且在列表中已开启）的单位发送到 TAK。其他 RF 和 MQTT 节点不会出现在 TAK 地图上。从列表中移除的单位会在其地图保留时间结束后消失。",
+    "chatChannelsTitle": "WinTAK / ATAK 聊天频道",
+    "chatChannelsHelp": "TAK 用户的聊天通过 Meshtastic 在下面的频道上发送。发给单个单位的聊天以私信 (DM) 发送，只有该单位能看到。All Chat Rooms 聊天以公开广播发送，频道上的所有人都能看到。频道设为关闭时，这些聊天不会发送，并会告知 TAK 用户原因。SARMesh 自己的电台不出现在 TAK 联系人中，也不能与其聊天。",
+    "chatDmChannelLabel": "私信频道（发给单个单位的聊天）",
+    "chatGroupChannelLabel": "群聊频道（All Chat Rooms，公开广播）",
+    "chatChannelOff": "关闭",
+    "chatChannelOption": "频道 {{index}}: {{name}}",
+    "chatChannelGone": "频道 {{index}} ({{name}}) 已不在电台上。请重新选择频道。"
   },
   "telemetryPanel": {
     "title": "遥测",
@@ -5991,12 +6004,12 @@
     "stop": "停止桥接",
     "up": "向上",
     "down": "下跌",
-    "localHint": "Point CalTopo Desktop或任何APRS客户端，地址为127.0.0.1: {{port}} ，作为APRS-IS服务器。不会通过射频或公共APRS网络发送任何信息，因此不涉及业余许可证。",
     "sinkStats": "{{clients}}客户· {{emitted}}信标已发送",
     "sink": {
       "aprs-is-server": "本地APRS-IS服务器",
       "aprs-is-upstream": "公共APRS-IS",
-      "kiss-tcp": "KISS over TCP"
+      "kiss-tcp": "KISS over TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "跟踪无线电",
     "rosterHint": "只有此列表中的无线电才会被信标。网格上的其他所有内容都将被忽略，因此繁忙的网格不会最终出现在事件地图上。",
@@ -6011,6 +6024,7 @@
     "colTeam": "團隊",
     "colType": "类型",
     "colOn": "开",
+    "colActions": "操作",
     "trackerType": {
       "ground-team": "地面小组",
       "k9-team": "K9团队",
@@ -6041,7 +6055,20 @@
     "recentEmpty": "尚未发送任何信息。",
     "rosterSearch": "搜索已跟踪的电台",
     "rosterSearchPlaceholder": "按呼号、队伍、节点 ID 或类型搜索",
-    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。"
+    "rosterNoMatch": "没有与“{{query}}”匹配的已跟踪电台。",
+    "colTakColor": "TAK 颜色",
+    "colTakRole": "TAK 角色",
+    "takTeamHelp": "TAK 颜色和 TAK 角色设置 TAK 地图和 TAK 联系人中单位的团队颜色和角色。",
+    "localHintAprsIs": "将任意 APRS-IS 客户端（APRSIS32、YAAC、Xastir）指向 127.0.0.1:{{port}}，作为 APRS-IS 服务器使用。对于 CalTopo Desktop，请使用下方的 CalTopo Desktop 输出。不会通过射频发送任何内容，也不会发送到公共 APRS 网络，因此无需业余无线电执照。",
+    "caltopoTitle": "CalTopo Desktop 输出",
+    "caltopoHint": "将每台被跟踪电台的位置和轨迹直接发送到 CalTopo Desktop 中打开的地图。请从地图的 URL 复制地图 ID。更改将在下次启动桥接时生效。",
+    "caltopoEnabled": "发送到 CalTopo Desktop",
+    "caltopoMapId": "地图ID",
+    "caltopoMapIdInvalid": "地图 ID 只能包含字母、数字、- 和 _。请从地图 URL 的末尾复制。",
+    "caltopoHost": "CalTopo Desktop 主机",
+    "caltopoTrackClass": "轨迹类型",
+    "caltopoTrackShape": "Shape（默认）",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "无线电库存",

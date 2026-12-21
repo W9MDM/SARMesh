@@ -267,7 +267,7 @@ import {
   RF_SERIAL_OPEN_RETRY_DELAY_MS,
 } from '../lib/timeConstants';
 import { TransportManager } from '../lib/transport/TransportManager';
-import type { StatusUpdateEvent } from '../lib/transport/types';
+import type { MeshtasticSendOptions, StatusUpdateEvent } from '../lib/transport/types';
 import type {
   ChatMessage,
   ConnectionType,
@@ -463,6 +463,7 @@ export function useMeshtasticRuntime() {
   const postRebootRecoveryScheduledRef = useRef(false);
   const transportManagerRef = useRef<TransportManager | null>(null);
   const onStatusUpdateRef = useRef<(event: StatusUpdateEvent) => void>(() => {});
+  const outboundStatusListenersRef = useRef(new Set<(event: StatusUpdateEvent) => void>());
   // Tracks the tempId of an in-flight optimistic message (device path) so the echo can be skipped
   const pendingTempIdRef = useRef<number | undefined>(undefined);
   /** After device ack, optimistic `tempId` → RF `packet_id` so MQTT status callbacks still find the row. */
@@ -2960,6 +2961,15 @@ export function useMeshtasticRuntime() {
   // always calls the latest version without needing re-initialization.
   const handleTransportStatus = useCallback(
     (event: StatusUpdateEvent) => {
+      for (const listener of outboundStatusListenersRef.current) {
+        try {
+          listener(event);
+        } catch (err) {
+          console.warn(
+            '[useMeshtasticRuntime] outbound status listener failed ' + errLikeToLogString(err),
+          );
+        }
+      }
       const { tempId, transport, status, finalPacketId, error } = event;
       const identityId = meshtasticIdentityIdRef.current;
       const tempIdStr = String(tempId);
@@ -3082,9 +3092,18 @@ export function useMeshtasticRuntime() {
   onStatusUpdateRef.current = handleTransportStatus;
 
   const sendMessage = useCallback(
-    (text: string, channel = 0, destination?: number, replyId?: number) => {
+    (
+      text: string,
+      channel = 0,
+      destination?: number,
+      replyId?: number,
+      options?: MeshtasticSendOptions,
+    ): number => {
       const hasMqtt = mqttStatusRef.current === 'connected';
       if (!deviceRef.current && !hasMqtt) throw new Error('Not connected');
+      const mqttOnly = options?.mqttOnly === true;
+      if (mqttOnly && !hasMqtt) throw new Error('MQTT is not connected');
+      const viaDevice = !!deviceRef.current && !mqttOnly;
 
       const from = resolveMeshtasticOutboundFromNodeId({
         hasDevice: !!deviceRef.current,
@@ -3110,7 +3129,7 @@ export function useMeshtasticRuntime() {
 
       // Determine initial MQTT display state (TransportManager will confirm/update asynchronously)
       const chCfg = channelConfigsRef.current.find((c) => c.index === channel);
-      const shouldUplink = !deviceRef.current
+      const shouldUplink = !viaDevice
         ? hasMqtt && from > 0 // MQTT-only: uplink when connected with a valid sender id
         : !!(from > 0 && chCfg?.uplinkEnabled && hasMqtt);
 
@@ -3122,8 +3141,8 @@ export function useMeshtasticRuntime() {
           channel,
           timestamp: Date.now(),
           packetId: tempId,
-          receivedVia: deviceRef.current ? ('rf' as const) : ('mqtt' as const),
-          status: deviceRef.current ? ('sending' as const) : undefined,
+          receivedVia: viaDevice ? ('rf' as const) : ('mqtt' as const),
+          status: viaDevice ? ('sending' as const) : undefined,
           mqttStatus: shouldUplink ? ('sending' as const) : undefined,
           to: destination != null && destination >>> 0 !== BROADCAST_ADDR ? destination : undefined,
           replyId: wireReplyId,
@@ -3143,13 +3162,13 @@ export function useMeshtasticRuntime() {
       if (identityId) {
         trackMeshtasticOutboundTempId(tempId, String(tempId));
         addMessage(identityId, chatMessageToMessageRecord(msg));
-        if (deviceRef.current && isMeshtasticBroadcastDestination(destination)) {
+        if (viaDevice && isMeshtasticBroadcastDestination(destination)) {
           markMeshtasticBroadcastPending(identityId, String(tempId));
         }
       }
 
       // For device path: track this tempId so the RF echo can be suppressed (avoids duplicate)
-      if (deviceRef.current) {
+      if (viaDevice) {
         pendingTempIdRef.current = tempId;
       }
 
@@ -3169,9 +3188,33 @@ export function useMeshtasticRuntime() {
         wireReplyId,
         tempId,
         from,
+        undefined,
+        mqttOnly,
       );
+      return tempId;
     },
     [getNodeName, isDuplicate, readIdentityMessages],
+  );
+
+  /**
+   * True when a radio (BLE, serial or TCP) is attached right now: the same
+   * check sendMessage uses to send over the radio. Connection status can lag
+   * behind it (for example while a reconnect finishes configuring).
+   */
+  const hasRadioAttached = useCallback((): boolean => deviceRef.current != null, []);
+
+  /**
+   * Listens to the transport status of every outbound message (keyed by the
+   * temp id sendMessage returns). Returns an unsubscribe function.
+   */
+  const onOutboundStatus = useCallback(
+    (listener: (event: StatusUpdateEvent) => void): (() => void) => {
+      outboundStatusListenersRef.current.add(listener);
+      return () => {
+        outboundStatusListenersRef.current.delete(listener);
+      };
+    },
+    [],
   );
 
   const clearRemoteAdminLoadingIfNoForegroundInflight = (): void => {
@@ -4691,6 +4734,8 @@ export function useMeshtasticRuntime() {
       handleRfConnectFailure,
       finalizeDriverDisconnect,
       sendMessage,
+      onOutboundStatus,
+      hasRadioAttached,
       sendReaction,
       setConfig,
       commitConfig,
@@ -4800,6 +4845,8 @@ export function useMeshtasticRuntime() {
       handleRfConnectFailure,
       finalizeDriverDisconnect,
       sendMessage,
+      onOutboundStatus,
+      hasRadioAttached,
       sendReaction,
       setConfig,
       commitConfig,

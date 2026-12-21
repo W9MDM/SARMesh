@@ -768,7 +768,8 @@
       "roomSessionExpired": "A sessão da sala expirou — inicie sessão novamente para publicar.",
       "noSavedRoomCredential": "Nenhuma senha de sala salva. Faça login no sala primeiro."
     },
-    "hopCountFromSenderDistance": "Aproximado — a distância atual deste nó. A mensagem não relatou sua própria contagem de saltos."
+    "hopCountFromSenderDistance": "Aproximado — a distância atual deste nó. A mensagem não relatou sua própria contagem de saltos.",
+    "dmChannelNote": "DMs saem pelo canal {{index}}: {{name}}. Para mudar, abra outra aba de canal e volte a esta DM."
   },
   "chatPayload": {
     "mention": "Mencionar {{label}}",
@@ -5158,7 +5159,19 @@
     "durationSec": "{{s}}s",
     "durationMin": "{{m}}m",
     "durationHourMin": "{{h}}h {{m}}m",
-    "atakUndecodable": "Carga útil não reconhecida como um pacote TAK"
+    "atakUndecodable": "Carga útil não reconhecida como um pacote TAK",
+    "staleLabel": "Tempo no mapa, minutos ({{min}}-{{max}})",
+    "staleHelp": "Quanto tempo uma unidade permanece nos mapas TAK depois de ter sido ouvida pela última vez. Qualquer pacote da unidade conta, não apenas uma posição. 720 = 12 horas. Uma alteração se aplica imediatamente, sem reiniciar o servidor.",
+    "staleError": "O tempo no mapa deve ser um número inteiro de minutos, {{min}}-{{max}}",
+    "onlyListedUnits": "Enviar apenas unidades da lista",
+    "onlyListedUnitsHelp": "Enviar para o TAK apenas as unidades da lista de rastreadores APRS (e ligadas lá). Outros nós RF e MQTT não aparecem nos mapas TAK. Uma unidade retirada da lista desaparece quando o seu tempo no mapa acaba.",
+    "chatChannelsTitle": "Canais de chat para WinTAK / ATAK",
+    "chatChannelsHelp": "Chats de usuários TAK saem pelo Meshtastic nos canais abaixo. Um chat para uma unidade é enviado como DM que só essa unidade vê. Um chat em All Chat Rooms é enviado como transmissão pública que todos no canal veem. Enquanto um canal estiver Desligado, esses chats não são enviados e o usuário TAK é informado do motivo. O rádio do próprio SARMesh fica fora dos Contatos do TAK e não aceita chats.",
+    "chatDmChannelLabel": "Canal de DM (chats para uma unidade)",
+    "chatGroupChannelLabel": "Canal de chat em grupo (All Chat Rooms, transmissão pública)",
+    "chatChannelOff": "Desligado",
+    "chatChannelOption": "Canal {{index}}: {{name}}",
+    "chatChannelGone": "O canal {{index}} ({{name}}) não está mais no rádio. Escolha um canal novamente."
   },
   "telemetryPanel": {
     "title": "Telemetria",
@@ -5991,12 +6004,12 @@
     "stop": "Ponte de parada",
     "up": "Para cima",
     "down": "Baixo",
-    "localHint": "Point CalTopo Desktop, ou qualquer cliente APRS, em 127.0.0.1:{{port}} como um servidor APRS-IS. Nada é enviado por RF ou para a rede pública da APRs, portanto, nenhuma licença amadora está envolvida.",
     "sinkStats": "{{clients}} cliente(s) · {{emitted}} beacon(s) enviado (s)",
     "sink": {
       "aprs-is-server": "Servidor APRS-IS local",
       "aprs-is-upstream": "APRS-IS público",
-      "kiss-tcp": "BEIJO sobre TCP"
+      "kiss-tcp": "BEIJO sobre TCP",
+      "caltopo-desktop": "CalTopo Desktop"
     },
     "rosterTitle": "Rádios rastreados",
     "rosterHint": "Apenas os rádios desta lista são sinalizados. Todo o resto na malha é ignorado, então uma malha ocupada não acaba no seu mapa de incidentes.",
@@ -6011,6 +6024,7 @@
     "colTeam": "Equipe",
     "colType": "Tipo",
     "colOn": "Ligado",
+    "colActions": "Ações",
     "trackerType": {
       "ground-team": "Equipe de solo",
       "k9-team": "Equipe K9",
@@ -6041,7 +6055,20 @@
     "recentEmpty": "Nada foi enviado ainda.",
     "rosterSearch": "Pesquisar rádios rastreados",
     "rosterSearchPlaceholder": "Pesquisar por indicativo, equipe, ID do nó ou tipo",
-    "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”."
+    "rosterNoMatch": "Nenhum rádio rastreado corresponde a “{{query}}”.",
+    "colTakColor": "Cor TAK",
+    "colTakRole": "Função TAK",
+    "takTeamHelp": "A cor TAK e a função TAK definem a cor e a função da equipe da unidade nos mapas TAK e nos Contatos TAK.",
+    "localHintAprsIs": "Aponte qualquer cliente APRS-IS (APRSIS32, YAAC, Xastir) para 127.0.0.1:{{port}} como servidor APRS-IS. Para o CalTopo Desktop, use a saída para o CalTopo Desktop abaixo. Nada é enviado por RF nem para a rede APRS pública, portanto não é necessária licença de radioamador.",
+    "caltopoTitle": "Saída para o CalTopo Desktop",
+    "caltopoHint": "Envia a posição e a trilha de cada rádio rastreado diretamente para um mapa aberto no CalTopo Desktop. Copie o ID do mapa do URL do mapa. As alterações valem a partir da próxima vez que você iniciar a ponte.",
+    "caltopoEnabled": "Enviar para o CalTopo Desktop",
+    "caltopoMapId": "ID do mapa",
+    "caltopoMapIdInvalid": "O ID do mapa só pode conter letras, dígitos, - e _. Copie-o do final do URL do mapa.",
+    "caltopoHost": "Host do CalTopo Desktop",
+    "caltopoTrackClass": "Tipo de trilha",
+    "caltopoTrackShape": "Shape (padrão)",
+    "caltopoTrackTrack": "Track"
   },
   "inventoryPanel": {
     "title": "Inventário de Rádio",

@@ -51,7 +51,15 @@ import { effectiveMessageTimestampMs } from '../shared/messageTimestampSkew';
 import { sanitizeUnicodeReactionScalar } from '../shared/reactionEmoji';
 import type { ReticulumSidecarStatus } from '../shared/reticulum-types';
 import { findLxmUrlInArgv, isForwardableSARMeshOpenUrl } from '../shared/sarMeshDeepLink';
-import type { TAKServerStatus, TAKSettings } from '../shared/tak-types';
+import {
+  isValidTakChatChannelSetting,
+  isValidTakStaleMinutes,
+  TAK_STALE_MINUTES_MAX,
+  TAK_STALE_MINUTES_MIN,
+  type TakChatToMesh,
+  type TAKServerStatus,
+  type TAKSettings,
+} from '../shared/tak-types';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '../shared/timeConstants';
 import { AprsBridgeManager } from './aprs-bridge-manager';
 import {
@@ -184,6 +192,8 @@ import {
   defaultSupportBundleFilename,
   isSupportBundleMode,
 } from './support-bundle';
+import { offerMessageToTak } from './tak/tak-chat-feed';
+import { offerNodeToTak } from './tak/tak-node-feed';
 import type { TakServerManager } from './tak-server-manager';
 import { updateUnreadAppBadge } from './unreadAppBadge';
 import { getCheckNowFromMenu, initUpdater } from './updater';
@@ -428,6 +438,18 @@ function attachTakForwarders(manager: TakServerManager): void {
     if (mainWindow) mainWindow.webContents.send('tak:clientDisconnected', clientId);
     else console.debug('[main] tak:clientDisconnected dropped (mainWindow not ready)');
   });
+  // A TAK chat to a listed unit is sent over Meshtastic by the window.
+  manager.on('chat-to-mesh', (request: TakChatToMesh) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('tak:chatToMesh', request);
+      return;
+    }
+    manager.onChatResult({
+      requestId: request.requestId,
+      ok: false,
+      error: 'the SARMesh window is not ready',
+    });
+  });
 }
 
 async function ensureTakServerManager(): Promise<TakServerManager> {
@@ -435,6 +457,8 @@ async function ensureTakServerManager(): Promise<TakServerManager> {
   takServerManagerLoadPromise ??= import('./tak-server-manager').then((mod) => {
     const manager = new mod.TakServerManager();
     attachTakForwarders(manager);
+    // The tracker list sets which units TAK sees and how each is drawn.
+    manager.setListedUnitsSource(() => getAprsBridgeManager().getRoster());
     takServerManager = manager;
     return manager;
   });
@@ -993,6 +1017,19 @@ function validateTakSettings(settings: unknown): asserts settings is TAKSettings
   if (typeof s.requireClientCert !== 'boolean')
     throw new Error('tak:start: requireClientCert must be boolean');
   if (typeof s.autoStart !== 'boolean') throw new Error('tak:start: autoStart must be boolean');
+  // Optional: settings saved before the stale-time setting existed omit it.
+  if (s.staleMinutes !== undefined && !isValidTakStaleMinutes(s.staleMinutes))
+    throw new Error(
+      `tak:start: staleMinutes must be an integer ${TAK_STALE_MINUTES_MIN}-${TAK_STALE_MINUTES_MAX}`,
+    );
+  // Optional: settings saved before the listed-units setting existed omit it.
+  if (s.onlyListedUnits !== undefined && typeof s.onlyListedUnits !== 'boolean')
+    throw new Error('tak:start: onlyListedUnits must be boolean');
+  // Optional: missing or null means no chat channel chosen.
+  if (!isValidTakChatChannelSetting(s.chatDmChannel))
+    throw new Error('tak:start: chatDmChannel must be null or a channel 0-7 with a name');
+  if (!isValidTakChatChannelSetting(s.chatGroupChannel))
+    throw new Error('tak:start: chatGroupChannel must be null or a channel 0-7 with a name');
 }
 
 function validateMqttSettings(settings: unknown): void {
@@ -4082,7 +4119,7 @@ ipcMain.handle('db:saveMessage', (event, message) => {
       VALUES (@sender_id, @sender_name, @payload, @channel, @timestamp, @packet_id, @status, @error, @emoji, @reply_id, @to_node, @mqtt_status, @received_via, @reply_preview_text, @reply_preview_sender, @rx_hops, @via_store_forward)
     `);
     const validReceivedVia = ['rf', 'mqtt', 'both'];
-    return stmt.run({
+    const saved = stmt.run({
       sender_id: safeNonNegativeInt(message.sender_id),
       sender_name: message.sender_name,
       payload: message.payload,
@@ -4109,6 +4146,10 @@ ipcMain.handle('db:saveMessage', (event, message) => {
           : null,
       via_store_forward: message.viaStoreForward ? 1 : 0,
     });
+    // A unit's direct-message reply goes on to the TAK user who wrote to it.
+    // Every Meshtastic transport saves through here, and only a new row counts.
+    offerMessageToTak(takServerManager, message, Number(saved.changes));
+    return saved;
   } catch (err) {
     finishDbIpcHandler('db:saveMessage', err);
   }
@@ -4257,6 +4298,8 @@ ipcMain.handle('db:saveNode', (event, node) => {
     // Every transport (RF, BLE, serial, MQTT) funnels node positions through
     // db:saveNode, so this is the one place the APRS bridge has to observe.
     offerNodeToAprs(node);
+    // Same for TAK: without this only MQTT nodes reached TAK clients.
+    offerNodeToTak(takServerManager, node);
     // Keep the asset register's "last seen" current without a disk write per
     // packet; markSeen defers persistence to the next real change.
     if (inventoryManager) {
