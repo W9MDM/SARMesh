@@ -86,6 +86,37 @@ describe('RadioPanel accessibility', () => {
   });
 });
 
+describe('RadioPanel config toggles', () => {
+  it('exposes every toggle as a named switch with its state', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <ToastProvider>
+        <RadioPanel {...defaultProps} isConnected />
+      </ToastProvider>,
+    );
+    // Toggles sit inside collapsed <details>; axe and role queries skip closed sections.
+    for (const details of container.querySelectorAll('details')) {
+      details.open = true;
+    }
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThan(5);
+    for (const toggle of switches) {
+      expect(toggle).toHaveAccessibleName();
+      expect(toggle).toHaveAttribute('aria-checked');
+    }
+
+    const txEnabled = screen.getByRole('switch', { name: 'TX Enabled' });
+    const before = txEnabled.getAttribute('aria-checked');
+    if (!(txEnabled as HTMLButtonElement).disabled) {
+      await user.click(txEnabled);
+      expect(txEnabled.getAttribute('aria-checked')).not.toBe(before);
+    }
+
+    hydrateAxeThemeColors(container);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 // ─── HelpTooltip coverage checklist ────────────────────────────────────────
 // These tests act as a regression guard AND a living checklist.
 // When adding new technical/non-obvious fields to RadioPanel, add them here
@@ -433,8 +464,7 @@ describe('RadioPanel remote target safeguards', () => {
       });
       await user.click(positionDetails!.querySelector('summary')!);
       if (turnFixedOff) {
-        const label = screen.getByText('Fixed Position', { selector: 'label' });
-        await user.click(label.parentElement!.querySelector('button')!);
+        await user.click(screen.getByRole('switch', { name: 'Fixed Position' }));
       }
       await user.click(screen.getByRole('button', { name: 'Apply Position / GPS' }));
       await waitFor(() => {

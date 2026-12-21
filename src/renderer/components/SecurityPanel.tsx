@@ -102,6 +102,7 @@ function ConfigToggle({
           type="button"
           role="switch"
           aria-checked={checked}
+          aria-label={label}
           onClick={() => {
             onChange(!checked);
           }}

@@ -16,6 +16,7 @@ This is a living document. Check items against VoiceOver (macOS), NVDA (Windows)
 - [ ] Node list sort order announced via `aria-sort`
 - [x] Unread message counts announced on channel tabs — protocol switcher button `aria-label` includes unread count (`ProtocolSwitcher` / `aria.switchTo*WithUnread`); channel-tab unread announcement still open
 - [ ] Favorite toggle state announced (pressed/not pressed)
+- [x] Radio, Module and Security config toggles announced as named switches with on/off state: `ConfigToggle` uses `role="switch"`, `aria-checked` and `aria-label`; Radio panel number and select fields are tied to their labels (`RadioPanel.test.tsx` runs axe with every section open)
 - [ ] Toast/notification messages announced
 
 ---

@@ -127,6 +127,7 @@ import {
   useDebouncedPickerSort,
 } from '../lib/pickerListSort';
 import { getSerialPortNodeName } from '../lib/serialPortNodeNames';
+import { isSerialPortPickerCancelError } from '../lib/serialPortPickerCancel';
 import { LAST_SERIAL_PORT_KEY } from '../lib/serialPortSignature';
 import { isWeakBleRssi } from '../lib/signal';
 import type {
@@ -1485,7 +1486,11 @@ export default function ConnectionPanel({
         await onConnect('serial');
       }
     } catch (err) {
-      console.warn('[ConnectionPanel] handleConnect failed ' + errLikeToLogString(err));
+      if (connectionType === 'serial' && isSerialPortPickerCancelError(err)) {
+        console.debug('[ConnectionPanel] handleConnect: serial port picker closed without a port');
+      } else {
+        console.warn('[ConnectionPanel] handleConnect failed ' + errLikeToLogString(err));
+      }
       let errorMsg: string;
       if (connectionType === 'serial') {
         errorMsg = humanizeSerialError(err, t);

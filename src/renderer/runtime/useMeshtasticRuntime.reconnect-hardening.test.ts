@@ -207,6 +207,15 @@ describe('useMeshtasticRuntime reconnect hardening (regression)', () => {
     );
   });
 
+  it('stops waiting on reconnect configure when the link drops mid-configure', () => {
+    // configure() never settles once the SDK clears its queue on a drop; without isSuperseded a
+    // second drop during reconnect configure stalled until the attempt deadline (~2 min).
+    const reconnectBody = extractUseCallbackBody(SOURCE, 'attemptReconnect');
+    expect(reconnectBody).toMatch(
+      /configureMeshtasticDeviceWithRetry\(opened\.device, \{[\s\S]*?isSuperseded: \(\) =>\s*!attemptActive\(\) \|\|\s*\(isReconnectingRef\.current && reconnectGenerationRef\.current !== generation\),?\s*\}\)/,
+    );
+  });
+
   it('cleans up transport when RF link is lost after reconnect configure', () => {
     const reconnectBody = extractUseCallbackBody(SOURCE, 'attemptReconnect');
     expect(reconnectBody).toMatch(

@@ -392,13 +392,17 @@ function ConfigSelect({
   description?: string;
   tooltip?: string;
 }) {
+  const controlId = useId();
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1.5">
-        <label className="text-muted text-sm">{label}</label>
+        <label htmlFor={controlId} className="text-muted text-sm">
+          {label}
+        </label>
         {tooltip && <HelpTooltip text={tooltip} />}
       </div>
       <select
+        id={controlId}
         value={value}
         onChange={(e) => {
           const n = Number(e.target.value);
@@ -436,9 +440,12 @@ function ConfigToggle({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <label className="text-muted text-sm">{label}</label>
+        <span className="text-muted text-sm">{label}</span>
         <button
           type="button"
+          role="switch"
+          aria-checked={checked}
+          aria-label={label}
           onClick={() => {
             onChange(!checked);
           }}
@@ -481,15 +488,19 @@ export function ConfigNumber({
   description?: string;
   tooltip?: string;
 }) {
+  const controlId = useId();
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1.5">
-        <label className="text-muted text-sm">{label}</label>
+        <label htmlFor={controlId} className="text-muted text-sm">
+          {label}
+        </label>
         {tooltip && <HelpTooltip text={tooltip} />}
       </div>
       <div className="flex items-center gap-2">
         <input
           type="number"
+          id={controlId}
           value={value}
           onChange={(e) => {
             const n = Number(e.target.value);
@@ -3255,9 +3266,9 @@ function ChannelUrlImportExport({
 
   return (
     <div className="space-y-4 border-t border-gray-700/80 pt-3">
-      <h4 className="text-sm font-medium text-gray-300">
+      <h3 className="text-sm font-medium text-gray-300">
         {t('radioPanel.channelUrl.sectionTitle')}
-      </h4>
+      </h3>
 
       <div className="space-y-2">
         <p className="text-muted text-xs font-medium">{t('radioPanel.channelUrl.exportTitle')}</p>
