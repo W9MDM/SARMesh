@@ -101,7 +101,11 @@ describe('sanitizeLogPayloadForDisk (log file sink, MaD file-content-store barri
   });
 });
 
-describe('CodeQL extensions layout', () => {
+// Each check below spawns node on a script; under the full parallel suite that can pass the 5 s
+// default (seen at 5.25 s), so give them room.
+const SUBPROCESS_CHECK = { timeout: 30_000 };
+
+describe('CodeQL extensions layout', SUBPROCESS_CHECK, () => {
   it('embedded model pack under .github/codeql/extensions is valid', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
@@ -118,7 +122,7 @@ describe('CodeQL extensions layout', () => {
   });
 });
 
-describe('log-injection check (main process)', () => {
+describe('log-injection check (main process)', SUBPROCESS_CHECK, () => {
   it('main process has no unsanitized console.*(..., err|e|error|reason) calls', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
@@ -135,7 +139,7 @@ describe('log-injection check (main process)', () => {
   });
 });
 
-describe('silent-catch check (main process + renderer)', () => {
+describe('silent-catch check (main process + renderer)', SUBPROCESS_CHECK, () => {
   it('no catch block swallows errors without logging or rethrowing', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
@@ -152,7 +156,7 @@ describe('silent-catch check (main process + renderer)', () => {
   });
 });
 
-describe('console-log check (main process + renderer)', () => {
+describe('console-log check (main process + renderer)', SUBPROCESS_CHECK, () => {
   it('no bare console.log() calls — use console.debug/warn/error instead', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
@@ -169,7 +173,7 @@ describe('console-log check (main process + renderer)', () => {
   });
 });
 
-describe('xss-patterns check (all source)', () => {
+describe('xss-patterns check (all source)', SUBPROCESS_CHECK, () => {
   it('no XSS-risk patterns in source files', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
@@ -186,7 +190,7 @@ describe('xss-patterns check (all source)', () => {
   });
 });
 
-describe('url-hostname-sanitization check (main, preload, renderer)', () => {
+describe('url-hostname-sanitization check (main, preload, renderer)', SUBPROCESS_CHECK, () => {
   it('no hostname substring checks on URL-like values', () => {
     const projectRoot = path.resolve(import.meta.dirname, '..', '..', '..');
     const checkOutput = execFileSync(
