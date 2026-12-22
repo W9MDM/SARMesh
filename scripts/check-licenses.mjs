@@ -42,6 +42,9 @@ export const ALLOWED_LICENSE_IDS = Object.freeze([
   'Hippocratic-3.0',
   'BlueOak-1.0.0',
   'Python-2.0',
+  // argparse 3 (markdownlint-cli2 -> markdown-it 15). pnpm 12.10 reports its real
+  // license; 12.3.4 reported Unknown and the hoisted argparse 2 (Python-2.0) stood in.
+  'PSF-2.0',
   'Zlib',
   'WTFPL',
   'Public Domain',

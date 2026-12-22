@@ -48,6 +48,7 @@ describe('isLicenseAllowed', () => {
     expect(isLicenseAllowed('Hippocratic-2.1')).toBe(true);
     expect(isLicenseAllowed('Hippocratic-3.0')).toBe(true);
     expect(isLicenseAllowed('BlueOak-1.0.0')).toBe(true);
+    expect(isLicenseAllowed('PSF-2.0')).toBe(true);
   });
 
   it('allows lowercase lgpl metadata from the Meshtastic JSR mirror', () => {
