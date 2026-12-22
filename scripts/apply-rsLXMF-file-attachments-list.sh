@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apply sarmesh rsLXMF multi-file attachment pack/list overlay.
-# Carries ratspeak/rsLXMF#7 on floated origin/main until upstream merges.
+# Carries ratspeak/rsLXMF#7 on the pinned rsLXMF commit until upstream merges it.
 # Upstream: https://github.com/ratspeak/rsLXMF/pull/7
 set -euo pipefail
 

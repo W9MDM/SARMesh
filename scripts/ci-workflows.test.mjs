@@ -381,7 +381,7 @@ describe('Windows ARM64 sidecar builds', () => {
       .find((step) => step.startsWith('name: Test sidecar'));
     expect(testStep).toBeDefined();
     expect(testStep.split('\n').map((line) => line.trim())).toContain(
-      `run: cargo test${variant.features}`,
+      `run: cargo test --locked${variant.features}`,
     );
     expect(testStep).not.toMatch(/\bif:|cargo build/);
     expect(native).not.toMatch(/continue-on-error:/);
@@ -390,7 +390,7 @@ describe('Windows ARM64 sidecar builds', () => {
     expect(arm64).toContain('runs-on: windows-latest');
     expect(arm64).not.toMatch(/cargo test|\bif:|continue-on-error:/);
     expect(arm64).toContain(
-      `run: cargo build --release --target aarch64-pc-windows-msvc${variant.features}\n`,
+      `run: cargo build --locked --release --target aarch64-pc-windows-msvc${variant.features}\n`,
     );
     expect(arm64).toContain('working-directory: reticulum-sidecar');
     expect(arm64).toContain(`name: ${variant.artifact}\n`);

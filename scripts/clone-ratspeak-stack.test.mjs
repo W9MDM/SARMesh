@@ -100,14 +100,48 @@ function runEnsureRepo({ remoteUrl, destDir, pinRef = '', env = {}, mergeStderr 
  */
 const GIT_CLONE_TEST_TIMEOUT_MS = 30_000;
 
-describe('clone-ratspeak-stack.sh float policy', () => {
-  it('floats rsReticulum and rsLXMF to origin/main by default', () => {
+const pinsPath = fileURLToPath(new URL('./lib/ratspeak-stack-pins.sh', import.meta.url));
+const pinsScript = readFileSync(pinsPath, 'utf8');
+const patchesReadme = readFileSync(
+  fileURLToPath(new URL('../reticulum-sidecar/patches/README.md', import.meta.url)),
+  'utf8',
+);
+
+/** Pin variable, upstream repo and README label for every stack repo. */
+const STACK_PINS = [
+  { variable: 'RS_RETICULUM_PIN', ref: 'RS_RETICULUM_REF', repo: 'ratspeak/rsReticulum' },
+  { variable: 'RS_LXMF_PIN', ref: 'RS_LXMF_REF', repo: 'ratspeak/rsLXMF' },
+  { variable: 'RS_NOMAD_PIN', ref: 'RS_NOMAD_REF', repo: 'Colorado-Mesh/rsNomad' },
+  { variable: 'RS_LXST_PIN', ref: 'RS_LXST_REF', repo: 'ratspeak/rsLXST' },
+  { variable: 'RS_LRGP_PIN', ref: 'RS_LRGP_REF', repo: 'ratspeak/lrgp-rs' },
+];
+
+const PIN_LINE_RE = /^(RS_[A-Z]+_PIN)='([^']*)'$/gm;
+const pinValues = new Map(
+  [...pinsScript.matchAll(PIN_LINE_RE)].map((match) => [match[1], match[2]]),
+);
+
+function pinSha(variable) {
+  return pinValues.get(variable) ?? null;
+}
+
+describe('clone-ratspeak-stack.sh pin policy', () => {
+  // Floating origin/main let any upstream commit stop an overlay applying, and
+  // that blocked every release from 2026-09-15 until the sidecar was dropped.
+  // Each repo now defaults to a full commit SHA, so a build only changes when
+  // lib/ratspeak-stack-pins.sh does.
+  it.each(STACK_PINS)('defaults $repo to a full commit SHA', ({ variable, ref }) => {
+    expect(pinSha(variable)).toMatch(/^[0-9a-f]{40}$/);
+    expect(cloneScript).toContain(`${ref}="\${${ref}:-\${${variable}}}"`);
+  });
+
+  it('sources the pins and keeps the overlay and workspace contracts', () => {
+    expect(cloneScript).toContain('source "${SCRIPT_DIR}/lib/ratspeak-stack-pins.sh"');
     expect(cloneScript).toContain('WORKSPACE_ROOT="${WORKSPACE_ROOT:-${REPO_ROOT}/.rsstack}"');
     expect(cloneScript).toContain("target_ref='origin/main'");
     expect(cloneScript).toContain('checkout --quiet --detach');
-    expect(cloneScript).toMatch(/RS_RETICULUM_REF="\$\{RS_RETICULUM_REF:-\}"/);
-    expect(cloneScript).toMatch(/RS_LXMF_REF="\$\{RS_LXMF_REF:-\}"/);
     expect(cloneScript).not.toContain('ratspeak-stack-ci-pins.env');
+    expect(cloneScript).not.toContain('RS_RETICULUM_PIN_DEFAULT');
     expect(cloneScript).toContain('open upstream feature PRs are overlays');
     expect(cloneScript).toContain('export RS_RETICULUM_DIR=');
     expect(cloneScript).toContain('export RS_LXMF_DIR=');
@@ -123,18 +157,21 @@ describe('clone-ratspeak-stack.sh float policy', () => {
     expect(cloneScript).toContain('ratspeak-overlay-apply-list.sh');
     expect(cloneScript).toContain('format_repo_mode');
     expect(cloneScript).toContain('ENSURE_REPO_SELECTED_REF');
-    expect(cloneScript).not.toMatch(/9928abed269a83ec5a7ef165ff1142d938cad706/);
-    expect(cloneScript).not.toMatch(/68ad7c835187c052c763bb28c41b04a655f35c64/);
-  });
-
-  it('floats rsNomad to origin/main with optional RS_NOMAD_REF pin', () => {
-    expect(cloneScript).toMatch(/RS_NOMAD_REF="\$\{RS_NOMAD_REF:-\}"/);
     expect(cloneScript).toContain('Colorado-Mesh/rsNomad.git');
     expect(cloneScript).toContain(
       'format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_NOMAD_REF}"',
     );
-    expect(cloneScript).not.toContain('6e3b288fbc6931b1e2633d986cf0d49608d578b7');
     expect(cloneScript).not.toContain('RS_NOMAD_SKIP_PIN');
+  });
+
+  it('keeps the pins explained, so moving one is a deliberate change', () => {
+    expect(pinsScript).toContain('Why pinned');
+    expect(pinsScript).toContain('To move a pin');
+  });
+
+  it.each(STACK_PINS)('records the $repo pin in the patches README table', ({ variable, repo }) => {
+    const sha = pinSha(variable);
+    expect(patchesReadme).toContain(`| [${repo}](https://github.com/${repo}) | \`${sha}\` |`);
   });
 
   it(
@@ -257,10 +294,10 @@ describe('clone-ratspeak-stack.sh float policy', () => {
   );
 
   it(
-    'clones lrgp-rs with optional RS_LRGP_REF pin support',
+    'clones lrgp-rs at its pin with an RS_LRGP_REF override',
     () => {
       expect(cloneScript).toContain('LRGP_DIR=');
-      expect(cloneScript).toMatch(/RS_LRGP_REF="\$\{RS_LRGP_REF:-\}"/);
+      expect(cloneScript).toContain('RS_LRGP_REF="${RS_LRGP_REF:-${RS_LRGP_PIN}}"');
       expect(cloneScript).toContain('https://github.com/ratspeak/lrgp-rs.git');
       expect(cloneScript).toContain(
         `ensure_repo "\${LRGP_DIR}" 'https://github.com/ratspeak/lrgp-rs.git' "\${RS_LRGP_REF}" 'lrgp-rs'`,

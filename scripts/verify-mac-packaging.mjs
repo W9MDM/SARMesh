@@ -506,7 +506,8 @@ function assertMacCodeSignatureIfDeveloperId(bundleRoot, label, deps = {}) {
     );
   }
 
-  // SARMesh ships no Reticulum sidecar, so there is nothing to codesign-verify.
+  // Local test build without a sidecar (see assert-bundled-reticulum-sidecar.mjs):
+  // nothing to codesign-verify. CI never sets this flag.
   if (process.env.SARMESH_ALLOW_MISSING_SIDECAR === '1') return;
 
   const sidecarPath = resolveSidecar(bundleRoot);

@@ -94,9 +94,9 @@ Path-filtered on `reticulum-sidecar/**` and related scripts:
 1. **`lint` job (ubuntu-latest)** — `cargo fmt --check` + `cargo clippy` with `rns-stack,rns-ble,rns-rnode-tcp` (`-D warnings`)
 2. **Build matrix** — stub + full-stack `cargo test` and release builds on Linux, macOS, and Windows. The WoA arm64 jobs cross-compile release binaries on Windows x64 runners; the Windows x64 matrix jobs run the corresponding host tests once.
 
-The two WoA jobs cache Cargo downloads and compiled dependencies with `Swatinem/rust-cache`, separately by job and Rust toolchain. The sidecar workspace crate is excluded from the cache. Every run still clones the current Ratspeak sources, applies overlays, and invokes Cargo to rebuild changed path dependencies and the ARM64 executable. A cache miss performs a normal release build.
+The two WoA jobs cache Cargo downloads and compiled dependencies with `Swatinem/rust-cache`, separately by job and Rust toolchain. The sidecar workspace crate is excluded from the cache. Every run still clones the pinned Ratspeak sources, applies overlays, and invokes Cargo to rebuild changed path dependencies and the ARM64 executable. A cache miss performs a normal release build.
 
-CI and local **dev** clones float the `.rsstack/` workspace via `scripts/clone-ratspeak-stack.sh` to `origin/main` (overlays must apply; optional `RS_RETICULUM_REF` / `RS_LXMF_REF` / `RS_NOMAD_REF` / `RS_LXST_REF` / `RS_LRGP_REF` for bisect only — CI never pins Ratspeak SHAs). Open upstream feature PRs needed before they land on `main` (e.g. [rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) ReplyFile, [rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) multi-file attachments) are carried as overlays under `reticulum-sidecar/patches/` and tracked by `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh`. **Release** packaging (`scripts/build-reticulum-sidecar-release.mjs`) runs the same clone and records the resolved commit SHAs for all five crates in `.rsstack/RESOLVED_SHAS.txt` so artifacts retain the exact source revisions used — set `RS_*_REF` only when a release must not float.
+CI and local **dev** clones check the `.rsstack/` workspace out via `scripts/clone-ratspeak-stack.sh` at the commits pinned in `scripts/lib/ratspeak-stack-pins.sh` (overlays must apply; `RS_RETICULUM_REF` / `RS_LXMF_REF` / `RS_NOMAD_REF` / `RS_LXST_REF` / `RS_LRGP_REF` override one pin for a single run, and CI never sets them). Rust is pinned too (`reticulum-sidecar/rust-toolchain.toml`; each workflow's `dtolnay/rust-toolchain` step passes the same `toolchain:`), and every sidecar `cargo` build, test and clippy runs with `--locked` against the committed `Cargo.lock`. The pins replaced floating `origin/main` after upstream drift stopped the overlays applying and blocked releases (2026-09); see "Pinned commits" in `reticulum-sidecar/patches/README.md`. Open upstream feature PRs needed before they land on `main` (e.g. [rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) ReplyFile, [rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) multi-file attachments) are carried as overlays under `reticulum-sidecar/patches/` and tracked by `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh`. **Release** packaging (`scripts/build-reticulum-sidecar-release.mjs`) runs the same clone and records the resolved commit SHAs for all five crates in `.rsstack/RESOLVED_SHAS.txt`, which equal the pins. It runs `cargo test --locked` before building, so every release platform tests the sidecar even when the release is cut on a machine without Rust.
 
 Local parity: `pnpm run reticulum:sidecar:clippy:full`, `pnpm run check:reticulum-sidecar` (pre-commit full-feature). See [development-environment.md](development-environment.md#reticulum-sidecar-optional).
 
@@ -196,11 +196,12 @@ Automated dependency updates are configured in `.github/dependabot.yml`:
   also runs dedupe, Ratspeak overlay PR checks
   ([rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) ReplyFile and
   [rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) multi-file attachments are overlays
-  on floated `origin/main` — see `reticulum-sidecar/patches/README.md`), and an upstream
+  on the pinned commits; see `reticulum-sidecar/patches/README.md`), and an upstream
   release / new-org-repo watch (rsLXST, lrgp-rs, Ratspeak Games-parity when a newer published
   release exists, LXMFace `js/lxmface.js` commit). Sibling **rsReticulum** /
-  **rsLXMF** / **rsNomad** / **rsLXST** / **lrgp-rs** float to `origin/main` via
-  `clone-ratspeak-stack.sh` (overlays must apply; no committed SHA pins). See AGENTS.md §6.
+  **rsLXMF** / **rsNomad** / **rsLXST** / **lrgp-rs** are pinned in
+  `scripts/lib/ratspeak-stack-pins.sh` and checked out by `clone-ratspeak-stack.sh` (overlays
+  must apply); `pnpm run update` reports how far each pin trails upstream. See AGENTS.md §6.
 
 ### Testing Dependabot PRs locally
 

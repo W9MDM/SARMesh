@@ -182,6 +182,8 @@ jobs:
       - name: Setup Rust
         if: ${{ inputs.dry_run != true && inputs.dry_run != 'true' }}
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
+        with:
+          toolchain: 1.98.1
 
       - name: Add actionlint to PATH
         if: ${{ inputs.dry_run != true && inputs.dry_run != 'true' }}

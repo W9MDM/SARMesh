@@ -34,8 +34,7 @@ const REQUIRED_PNPM_CHECKS = [
   'check:flatpak',
   'check:flatpak-offline-pnpm',
   'test:run',
-  // reticulum:sidecar:test is deliberately absent: SARMesh does not ship the
-  // Reticulum sidecar, so the release gate no longer needs a Rust toolchain.
+  'reticulum:sidecar:test',
 ];
 
 describe('release.sh full-suite gate', () => {
@@ -49,6 +48,17 @@ describe('release.sh full-suite gate', () => {
 
   it('runs pnpm run test:run for the full Vitest suite', () => {
     expect(script).toMatch(/^\s*if ! pnpm run test:run; then\s*$/m);
+  });
+
+  // The release PC has no Rust toolchain. The sidecar tests run here when cargo
+  // exists and otherwise in CI, and the skip must say where, not pass silently.
+  it('runs the Reticulum sidecar tests when cargo exists and names the CI gate when not', () => {
+    expect(script).toMatch(
+      /if command -v cargo > \/dev\/null 2>&1; then\s+echo "Running Reticulum sidecar tests\.\.\."\s+if ! pnpm run reticulum:sidecar:test; then\s+print_error "Reticulum sidecar tests failed\."\s+exit 1/,
+    );
+    expect(script).toContain(
+      'cargo not found: Reticulum sidecar tests run in CI instead (reticulum-sidecar.yaml on the PR, release.yaml before packaging).',
+    );
   });
 
   it('never invokes staged/related/changed Vitest bypasses', () => {

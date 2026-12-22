@@ -2,22 +2,41 @@
 
 Patches applied on top of [ratspeak/rsReticulum](https://github.com/ratspeak/rsReticulum) / [ratspeak/rsLXMF](https://github.com/ratspeak/rsLXMF) checkouts for sarmesh `rns-stack` builds (`.rsstack/rsNomad` from [Colorado-Mesh/rsNomad](https://github.com/Colorado-Mesh/rsNomad) is also required for Nomad hosting; no sarmesh overlay today). Checkouts live in the repo-local `.rsstack/` gitignored workspace, keeping a standalone `rsReticulum` mirror (if present) pristine.
 
-By default `scripts/clone-ratspeak-stack.sh` floats the `.rsstack/` checkouts to **`origin/main`** and applies these overlays (fails loud if a patch will not apply). Use `RS_RETICULUM_REF` / `RS_LXMF_REF` / `RS_NOMAD_REF` only as a manual bisect escape hatch — CI and `pnpm run update` never pin Ratspeak SHAs. Per-overlay **Base commit** tables below record the last regeneration baseline, not a permanent pin — when regenerating, prefer floated `origin/main` and record the short SHA in the PR.
+`scripts/clone-ratspeak-stack.sh` checks every `.rsstack/` repo out at the commit pinned in [`scripts/lib/ratspeak-stack-pins.sh`](../../scripts/lib/ratspeak-stack-pins.sh) and applies these overlays (fails loud if a patch will not apply). Nothing floats: a sidecar build changes only when that file does. `RS_RETICULUM_REF` / `RS_LXMF_REF` / `RS_NOMAD_REF` / `RS_LXST_REF` / `RS_LRGP_REF` override one pin for a single run (bisect, or trying a candidate; `origin/main` floats that repo for the run). CI and `pnpm run update` never set them. Per-overlay **Base commit** tables below record the commit each patch was last regenerated against.
 
-Open upstream feature PRs that sarmesh needs before they land on `main` (for example [rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) ReplyFile, [rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) multi-file attachments) are carried as **overlays** below — same apply path as other patches. `pnpm run update` tracks them in `RATSPEAK_PATCH_ENTRIES` and warns when the upstream PR merges so the overlay can be removed. Colorado-Mesh/rsNomad floats `origin/main` with **no** sarmesh overlay (NomadNet `/media` is already on main).
+## Pinned commits
+
+SARMesh used to float these repos to `origin/main`. In 2026-09, rsReticulum `a90f7e1` and `92b91d6` changed lines `rsReticulum-path-medium-slots.patch` anchors on, no release could be cut, and SARMesh stopped shipping the sidecar. The pins below are the set the sidecar last built green against (2026-09-15), which is also the set `reticulum-sidecar/Cargo.lock` was generated from.
+
+| Repo | Pinned commit | Why this commit |
+| ---- | ------------- | --------------- |
+| [ratspeak/rsReticulum](https://github.com/ratspeak/rsReticulum) | `9bc7ee5ff9caf04cfb3ba5a50bd19394aeaf9d33` | 2026-09-05 checkpoint, rns 1.2.0; base of the reply-file overlay |
+| [ratspeak/rsLXMF](https://github.com/ratspeak/rsLXMF) | `d7da7f34aaf14761566cc2fb446b503093fd1612` | Same checkpoint, lxmf-core 1.2.0, qualified against the rsReticulum pin |
+| [Colorado-Mesh/rsNomad](https://github.com/Colorado-Mesh/rsNomad) | `786f989a9f7bddb6e0a4b60c362ff37af44023d2` | NomadNet 1.4.1 `/media` merge; first commit whose nomad-core depends on `libc`, as the lock does |
+| [ratspeak/rsLXST](https://github.com/ratspeak/rsLXST) | `f45e119bed3987b1cb8a73333413384b20e92e06` | Same checkpoint, lxst 0.2.0 |
+| [ratspeak/lrgp-rs](https://github.com/ratspeak/lrgp-rs) | `88c8665e1e7e1ad710e53e8da6425f3dbe4f5856` | The v0.4.1 release |
+
+The Rust toolchain is pinned too: `reticulum-sidecar/rust-toolchain.toml` names an exact release, and every workflow that installs Rust passes the same version.
+
+### Moving a pin
+
+1. Run `RS_RETICULUM_REF=<candidate> ./scripts/clone-ratspeak-stack.sh` (or the matching `RS_*_REF`). Every overlay must apply; regenerate any that do not (see each overlay below).
+2. Path crates point at `../rsReticulum` with a version requirement, so move rsLXMF, rsNomad and rsLXST to commits that accept the new rsReticulum version.
+3. From `reticulum-sidecar/`: `cargo test --features rns-stack,rns-ble,rns-rnode-tcp`, `cargo clippy --all-targets --features rns-stack,rns-ble,rns-rnode-tcp -- -D warnings`, and `cargo update --workspace` if a path crate's dependencies changed (CI builds with `--locked`).
+4. Update `scripts/lib/ratspeak-stack-pins.sh` and the table above in the same commit; `scripts/clone-ratspeak-stack.test.mjs` fails if they disagree.
+
+`pnpm run update` reports how many upstream commits each pin is behind.
 
 ## Development — overlays/patches
 
 Overlays require **git checkouts** in the repo-local `.rsstack/` workspace (not a bare Cargo cache path):
 
-- `.rsstack/rsReticulum` — floated to `origin/main` unless `RS_RETICULUM_REF` is set (bisect only)
-- `.rsstack/rsLXMF` — floated to `origin/main` unless `RS_LXMF_REF` is set (bisect only)
-- `.rsstack/rsNomad` — floated to `origin/main` unless `RS_NOMAD_REF` is set (bisect only)
+- `.rsstack/rsReticulum`, `.rsstack/rsLXMF`, `.rsstack/rsNomad`, `.rsstack/rsLXST`, `.rsstack/lrgp-rs`, each at its pin unless its `RS_*_REF` is set
 
 **First-time setup:**
 
 ```bash
-# From sarmesh repo root — clones/floats the .rsstack workspace and applies known overlays
+# From sarmesh repo root: clones the .rsstack workspace at the pins and applies known overlays
 ./scripts/clone-ratspeak-stack.sh
 # Or ensure patches on an existing .rsstack tree:
 ./scripts/ensure-rsReticulum-patches.sh
@@ -30,11 +49,11 @@ Apply a single overlay when developing that patch:
 git -C .rsstack/rsReticulum status --short
 ```
 
-If a patch is skipped or conflicts after an upstream bump, CI/`ensure-rsReticulum-patches.sh` will fail. Rebase the overlay, regenerate the `.patch` file per the section below, then re-run the apply script.
+If a patch is skipped or conflicts after moving a pin, CI/`ensure-rsReticulum-patches.sh` will fail. Rebase the overlay, regenerate the `.patch` file per the section below, then re-run the apply script.
 
 ## rsReticulum-reply-file-query-metadata.patch
 
-Carry [ratspeak/rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) on floated `origin/main`: `RequestOutcome::ReplyFile`, `pack_file_name_metadata`, 4-arg `set_request_handler_ex` (remote identity), and `LinkClient::query` Resource metadata. Required for Colorado-Mesh/rsNomad NomadNet `/file` and `/media` response Resources.
+Carry [ratspeak/rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) on the pinned commit: `RequestOutcome::ReplyFile`, `pack_file_name_metadata`, 4-arg `set_request_handler_ex` (remote identity), and `LinkClient::query` Resource metadata. Required for Colorado-Mesh/rsNomad NomadNet `/file` and `/media` response Resources.
 
 | Field | Value |
 | ----- | ----- |
@@ -58,7 +77,7 @@ Carry [ratspeak/rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26)
 ### Regenerate
 
 ```bash
-# From a clean floated main checkout matching Base commit (or newer tip):
+# From a clean checkout of the pinned commit:
 gh pr diff 26 --repo ratspeak/rsReticulum \
   > reticulum-sidecar/patches/rsReticulum-reply-file-query-metadata.patch
 git -C .rsstack/rsReticulum apply --check \
@@ -67,7 +86,7 @@ git -C .rsstack/rsReticulum apply --check \
 
 ### Sunset
 
-When [ratspeak/rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) merges and floated `origin/main` includes it, remove this patch, `scripts/apply-rsReticulum-reply-file-query-metadata.sh`, the apply-list entry, and the `RATSPEAK_PATCH_ENTRIES` row.
+When [ratspeak/rsReticulum#26](https://github.com/ratspeak/rsReticulum/pull/26) merges and a pin moves to a commit that includes it, remove this patch, `scripts/apply-rsReticulum-reply-file-query-metadata.sh`, the apply-list entry, and the `RATSPEAK_PATCH_ENTRIES` row.
 
 ## rsReticulum-packet-tap.patch
 
@@ -95,11 +114,11 @@ From sarmesh repo root (`.rsstack/rsReticulum` required):
 
 ### Regenerate
 
-Regenerate against floated `origin/main` (record the short SHA in the PR):
+Regenerate against the pinned commit (record the short SHA in the PR):
 
 ```bash
 cd .rsstack/rsReticulum
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # apply local packet-tap edits, then:
 git diff -- \
   crates/rns-runtime/src/reticulum.rs \
@@ -108,14 +127,13 @@ git diff -- \
   crates/rns-transport/src/actor/inbound.rs \
   > ../../reticulum-sidecar/patches/rsReticulum-packet-tap.patch
 # smoke-check on a clean tip clone:
-git -C /tmp/rsReticulum-patch-test fetch origin
-git -C /tmp/rsReticulum-patch-test checkout --detach origin/main
+git -C /tmp/rsReticulum-patch-test checkout --detach <pinned commit>
 git -C /tmp/rsReticulum-patch-test apply --check ../../reticulum-sidecar/patches/rsReticulum-packet-tap.patch
 ```
 
 ### Sunset
 
-When the upstream PR merges and floated `origin/main` includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
+When the upstream PR merges and a pin moves to a commit that includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
 
 ## rsReticulum-auto-beacon-utun.patch
 
@@ -147,32 +165,31 @@ Apply after the packet-tap patch when both overlays are needed:
 
 ### Regenerate
 
-Regenerate against floated `origin/main` (record the short SHA in the PR):
+Regenerate against the pinned commit (record the short SHA in the PR):
 
 ```bash
 cd .rsstack/rsReticulum
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # after implementing the utun filter/backoff, then:
 git diff -- crates/rns-interface/src/auto.rs \
   > ../../reticulum-sidecar/patches/rsReticulum-auto-beacon-utun.patch
-git -C /tmp/rsReticulum-patch-test fetch origin
-git -C /tmp/rsReticulum-patch-test checkout --detach origin/main
+git -C /tmp/rsReticulum-patch-test checkout --detach <pinned commit>
 git -C /tmp/rsReticulum-patch-test apply --check ../../reticulum-sidecar/patches/rsReticulum-auto-beacon-utun.patch
 ```
 
 ### Sunset
 
-When [ratspeak/rsReticulum#11](https://github.com/ratspeak/rsReticulum/pull/11) merges and floated `origin/main` includes it, remove this patch and drop the apply step (same as packet-tap).
+When [ratspeak/rsReticulum#11](https://github.com/ratspeak/rsReticulum/pull/11) merges and a pin moves to a commit that includes it, remove this patch and drop the apply step (same as packet-tap).
 
 ## Removed: rsReticulum-link-client-nomad.patch
 
-Sunset when floated `origin/main` moved `LinkClient::query` to handler-free `resolve_destination_on_transport` (no HasPath gate, no temporary announce handlers) — the overlay's `discover_remote_public_key` + `await_path` + announce-handler GC is fully superseded. [ratspeak/rsReticulum#14](https://github.com/ratspeak/rsReticulum/pull/14) was closed as superseded; sarmesh no longer carries the overlay or `scripts/apply-rsReticulum-link-client-nomad.sh`. Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
+Sunset when upstream `origin/main` moved `LinkClient::query` to handler-free `resolve_destination_on_transport` (no HasPath gate, no temporary announce handlers): the overlay's `discover_remote_public_key` + `await_path` + announce-handler GC is fully superseded. [ratspeak/rsReticulum#14](https://github.com/ratspeak/rsReticulum/pull/14) was closed as superseded; sarmesh no longer carries the overlay or `scripts/apply-rsReticulum-link-client-nomad.sh`. Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
 
 ## rsReticulum-link-client-proof-budget.patch
 
 Keep `LinkClient::query` proof wait on the **remaining overall deadline** (v5.25.0 / release parity). Earlier overlays capped at `establishment_timeout` (hops×6) or `max(establishment, 30s)` and false-failed multi-hop TCP hub Nomad pages (e.g. Northern Ireland) that need the rest of the MeshChat 45s window. The apply script migrates those older caps to remaining-deadline.
 
-On current floated `origin/main`, proof wait is `timeout(time_remaining(deadline)?, wait_for_valid_proof(...))`. The apply script is a **no-op** in that case; keep the patch for older pins.
+At the pinned commit, proof wait is `timeout(time_remaining(deadline)?, wait_for_valid_proof(...))`. The apply script is a **no-op** in that case; keep the patch for older pins.
 
 | Field | Value |
 | ----- | ----- |
@@ -186,7 +203,7 @@ On current floated `origin/main`, proof wait is `timeout(time_remaining(deadline
 
 ## Removed: rsReticulum-rnode-tcp-activity-keepalive.patch
 
-Sunset when upstream landed `RNodeIdleProbe` (`88d3d38` — *rnode: restore TCP application idle probes*). [ratspeak/rsReticulum#15](https://github.com/ratspeak/rsReticulum/pull/15) was closed as superseded; sarmesh no longer carries that overlay (floated `origin/main` already includes idle probes). Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
+Sunset when upstream landed `RNodeIdleProbe` (`88d3d38`, *rnode: restore TCP application idle probes*). [ratspeak/rsReticulum#15](https://github.com/ratspeak/rsReticulum/pull/15) was closed as superseded; sarmesh no longer carries that overlay (the pinned commit already includes idle probes). Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
 
 ## rsReticulum-ble-rnode-pairing-transition-debounce.patch
 
@@ -209,7 +226,7 @@ From sarmesh repo root (`.rsstack/rsReticulum` required):
 ./scripts/apply-rsReticulum-ble-rnode-pairing-transition-debounce.sh
 ```
 
-Apply after the other rsReticulum overlays when rebuilding against floated `origin/main`:
+Apply after the other rsReticulum overlays when rebuilding against the pinned commit:
 
 ```bash
 ./scripts/apply-rsReticulum-packet-tap.sh
@@ -220,11 +237,11 @@ Apply after the other rsReticulum overlays when rebuilding against floated `orig
 
 ### Regenerate
 
-Regenerate against floated `origin/main` (record the short SHA in the PR):
+Regenerate against the pinned commit (record the short SHA in the PR):
 
 ```bash
 cd .rsstack/rsReticulum
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # apply local debounce edit, then:
 git diff -- crates/rns-interface/src/ble_rnode.rs \
   > ../../reticulum-sidecar/patches/rsReticulum-ble-rnode-pairing-transition-debounce.patch
@@ -232,7 +249,7 @@ git diff -- crates/rns-interface/src/ble_rnode.rs \
 
 ### Sunset
 
-When [ratspeak/rsReticulum#20](https://github.com/ratspeak/rsReticulum/pull/20) merges and floated `origin/main` includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
+When [ratspeak/rsReticulum#20](https://github.com/ratspeak/rsReticulum/pull/20) merges and a pin moves to a commit that includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
 
 ## rsReticulum-ble-rnode-bond-desync.patch
 
@@ -290,12 +307,12 @@ Apply **after** the other rsReticulum overlays (packet-tap also touches `reticul
 
 ### Regenerate
 
-Regenerate against floated `origin/main` (record the short SHA in the PR):
+Regenerate against the pinned commit (record the short SHA in the PR):
 
 ```bash
 # After applying prior overlays on tip, implement the discovery fix, then:
 cd .rsstack/rsReticulum
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 git diff -- \
   crates/rns-runtime/src/reticulum.rs \
   crates/rns-transport/src/actor/mod.rs \
@@ -305,11 +322,11 @@ git diff -- \
 
 ### Sunset
 
-When [ratspeak/rsReticulum#19](https://github.com/ratspeak/rsReticulum/pull/19) merges and floated `origin/main` includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
+When [ratspeak/rsReticulum#19](https://github.com/ratspeak/rsReticulum/pull/19) merges and a pin moves to a commit that includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
 
 ## rsLXMF-file-attachments-list.patch
 
-Carry [ratspeak/rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) on floated `origin/main`: multi-file `set_file_attachments_field` / `file_attachments` (single-file helper remains).
+Carry [ratspeak/rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) on the pinned commit: multi-file `set_file_attachments_field` / `file_attachments` (single-file helper remains).
 
 | Field | Value |
 | ----- | ----- |
@@ -338,7 +355,7 @@ git -C .rsstack/rsLXMF apply --check \
 
 ### Sunset
 
-When [ratspeak/rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) merges and floated `origin/main` includes it, remove this patch, `scripts/apply-rsLXMF-file-attachments-list.sh`, the apply-list entry, and the `RATSPEAK_PATCH_ENTRIES` row.
+When [ratspeak/rsLXMF#7](https://github.com/ratspeak/rsLXMF/pull/7) merges and a pin moves to a commit that includes it, remove this patch, `scripts/apply-rsLXMF-file-attachments-list.sh`, the apply-list entry, and the `RATSPEAK_PATCH_ENTRIES` row.
 
 ## rsLXMF-propagation-sync-peering.patch
 
@@ -365,11 +382,11 @@ From sarmesh repo root (`.rsstack/rsLXMF` required):
 
 ### Regenerate
 
-On current floated `origin/main`, the apply script **no-ops** when `set_identity` is already present — regenerate only if you still need the overlay for an older pin:
+The apply script **no-ops** when `set_identity` is already present, as it is at the pinned commit. Regenerate only if you still need the overlay for a pin without it:
 
 ```bash
 cd .rsstack/rsLXMF
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # only needed for older pins without set_identity / send_identify:
 git diff -- crates/lxmf-core/src/propagation_sync.rs \
   > ../../reticulum-sidecar/patches/rsLXMF-propagation-sync-peering.patch
@@ -377,7 +394,7 @@ git diff -- crates/lxmf-core/src/propagation_sync.rs \
 
 ### Sunset
 
-When floated `origin/main` always includes identify/stamp before `/offer` (tip already does via `set_identity`), remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
+When every pin you might move to includes identify/stamp before `/offer` (the current pin does, via `set_identity`), remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
 
 ## rsLXMF-propagation-node-policy-setters.patch
 
@@ -406,7 +423,7 @@ From sarmesh repo root (`.rsstack/rsLXMF` required):
 
 ```bash
 cd .rsstack/rsLXMF
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # apply local setter edits, then:
 git diff -- crates/lxmf-core/src/propagation_node.rs \
   > ../../reticulum-sidecar/patches/rsLXMF-propagation-node-policy-setters.patch
@@ -414,7 +431,7 @@ git diff -- crates/lxmf-core/src/propagation_node.rs \
 
 ### Sunset
 
-When [ratspeak/rsLXMF#6](https://github.com/ratspeak/rsLXMF/pull/6) merges and floated `origin/main` includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
+When [ratspeak/rsLXMF#6](https://github.com/ratspeak/rsLXMF/pull/6) merges and a pin moves to a commit that includes it, remove this patch and drop the apply step from `clone-ratspeak-stack.sh` / `ensure-rsReticulum-patches.sh`.
 
 ## rsLXMF-propagation-node-deferred-messagestore-load.patch
 
@@ -468,7 +485,7 @@ Expose `LinkDeliveryManager::has_pending_to` so the sidecar can serialize packed
 
 ```bash
 cd .rsstack/rsLXMF
-git fetch origin && git checkout --detach origin/main
+git checkout --detach <pinned commit>  # scripts/lib/ratspeak-stack-pins.sh
 # apply local has_pending_to edit, then:
 git diff -- crates/lxmf-core/src/link_delivery.rs \
   > ../../reticulum-sidecar/patches/rsLXMF-link-delivery-has-pending-to.patch
@@ -476,7 +493,7 @@ git diff -- crates/lxmf-core/src/link_delivery.rs \
 
 ### Sunset
 
-When upstream ships `has_pending_to` (or an equivalent) on floated `origin/main`, remove this patch and drop the apply step.
+When upstream ships `has_pending_to` (or an equivalent) and a pin moves to it, remove this patch and drop the apply step.
 
 ## rsReticulum-path-medium-slots.patch
 
@@ -505,7 +522,7 @@ Log when `LinkManager` opportunistic inbound-raw `try_send` fails because the bo
 
 | Field | Value |
 | ----- | ----- |
-| **Base commit** | floated `origin/main` (regenerate; record short SHA in PR) |
+| **Base commit** | the pinned commit (regenerate; record short SHA in PR) |
 | **Upstream PR** | none yet (sarmesh-local) |
 
 **Touches:** `crates/rns-runtime/src/link_manager.rs`
@@ -526,7 +543,7 @@ Expose host outbound TX mpsc fill on `GetInterfaceStats` as `tx_queue_used` / `t
 
 | Field | Value |
 | ----- | ----- |
-| **Base commit** | floated `origin/main` (regenerate; record short SHA in PR) |
+| **Base commit** | the pinned commit (regenerate; record short SHA in PR) |
 | **Upstream PR** | none yet (sarmesh-local) |
 
 **Touches:** `crates/rns-transport/src/messages.rs`, `crates/rns-transport/src/actor/rpc.rs`
@@ -568,7 +585,7 @@ Listed in `scripts/lib/ratspeak-overlay-apply-list.sh` and `RATSPEAK_PATCH_ENTRI
 
 ### Sunset
 
-When ratspeak/rsReticulum rate-limits or excludes RF for announce rebroadcast equivalently on floated `origin/main` ([issue #24](https://github.com/ratspeak/rsReticulum/issues/24)), remove this patch and the apply step.
+When ratspeak/rsReticulum rate-limits or excludes RF for announce rebroadcast equivalently at the pinned commit ([issue #24](https://github.com/ratspeak/rsReticulum/issues/24)), remove this patch and the apply step.
 
 ## rsLXMF-propagation-client-abort-transfer.patch
 
@@ -664,4 +681,4 @@ When upstream rsReticulum promotes TCP-class response Resources (or otherwise re
 
 ## Removed: rsLXMF-propagation-client-link-attached-tx.patch
 
-Sunset when floated rsLXMF `origin/main` pinned PropagationClient link-scoped TX with `SendLinkEndpoint` plus `attached_interface` (interface-pinned link TX). That superseded the local `OutboundAttached` / `queue_link_outbound` overlay for the same pathless-Link flood as [ratspeak/rsReticulum#22](https://github.com/ratspeak/rsReticulum/issues/22). Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
+Sunset when upstream rsLXMF `origin/main` pinned PropagationClient link-scoped TX with `SendLinkEndpoint` plus `attached_interface` (interface-pinned link TX). That superseded the local `OutboundAttached` / `queue_link_outbound` overlay for the same pathless-Link flood as [ratspeak/rsReticulum#22](https://github.com/ratspeak/rsReticulum/issues/22). Tracked entry removed from `RATSPEAK_PATCH_ENTRIES` in `scripts/update.sh` after sunset confirmation.
