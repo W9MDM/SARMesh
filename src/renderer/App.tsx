@@ -149,6 +149,7 @@ import { SARMeshDeepLinkHost } from './hooks/useSARMeshDeepLink';
 import { useSendMessage } from './hooks/useSendMessage';
 import { useSerialServiceListeners } from './hooks/useSerialServiceListeners';
 import { useSpellcheckReplaceSync } from './hooks/useSpellcheckReplaceSync';
+import { useStableCallback } from './hooks/useStableCallback';
 import { useTakChatBridge } from './hooks/useTakChatBridge';
 import { useTakServer } from './hooks/useTakServer';
 import { ChatPanel, ConnectionPanel, LogPanel, NodeListPanel } from './lazyAppPanels';
@@ -253,7 +254,11 @@ import {
 } from './lib/meshcoreFloodScopePresetsStorage';
 import { buildMeshcorePathResolutionFromNodes } from './lib/meshcorePathChainDisplay';
 import { syncMeshcoreDisplayReplyRepairs } from './lib/meshcoreStoreDedup';
-import { isMeshcoreDmExcludedHwModel, pubkeyToNodeId } from './lib/meshcoreUtils';
+import {
+  isMeshcoreDmExcludedHwModel,
+  meshcoreExcludeDmPeerFor,
+  pubkeyToNodeId,
+} from './lib/meshcoreUtils';
 import { meshNodeStubForDetailModal } from './lib/meshNodeStubForDetail';
 import {
   shouldAutoLaunchMeshtasticMqtt,
@@ -820,6 +825,11 @@ function AppContent() {
   const handleMeshcoreFloodScopePresetsChange = useCallback((presets: string[]) => {
     setMeshcoreFloodScopePresets(saveMeshcoreFloodScopePresets(presets));
   }, []);
+  // Named and stable: an inline arrow prop captured each AppContent render, and ChatComposer kept
+  // old copies alive (docs/agents/renderer-hooks.md, "Render-scope closure chains").
+  const rememberMeshcoreFloodScopePresetFromChat = useStableCallback((hashtag: string) => {
+    setMeshcoreFloodScopePresets((prev) => rememberMeshcoreFloodScopePreset(prev, hashtag));
+  });
 
   // ─── Theme colors (localStorage overrides for @theme tokens) ─────
   useLayoutEffect(() => {
@@ -1401,11 +1411,10 @@ function AppContent() {
     return getSanitizedMeshcoreChatLastRead(meshcoreUiMessages);
   }, [lastReadRevision.meshcore, meshcoreUiMessages]);
 
+  // Factory-built predicate: an inline arrow here would keep this whole render alive (it also
+  // reaches meshcoreChatUnreadDmOptionsRef). See docs/agents/renderer-hooks.md.
   const meshcoreChatUnreadDmOptions = useMemo(
-    () => ({
-      excludeDmPeer: (peer: number) =>
-        isMeshcoreDmExcludedHwModel(meshcoreUiNodes.get(peer)?.hw_model),
-    }),
+    () => ({ excludeDmPeer: meshcoreExcludeDmPeerFor(meshcoreUiNodes) }),
     [meshcoreUiNodes],
   );
   const meshcoreOwnNodeIdSetRef = useRef(meshcoreOwnNodeIdSet);
@@ -2165,30 +2174,29 @@ function AppContent() {
     }
   }, [activePanelIndex]);
 
-  const handleOpenGamesSession = useCallback(
-    (sessionId: string) => {
-      // Gate on Reticulum capabilities — deep links must work while another protocol is active.
-      if (!reticulumCapabilities.hasLrgpGames) return;
-      void (async () => {
-        if (protocol !== 'reticulum') {
-          lastTabByProtocol.current.set(protocol, activeTab);
-          lastPanelByProtocol.current.set(protocol, activePanelIndex);
-          localStorage.setItem(MESH_PROTOCOL_STORAGE_KEY, 'reticulum');
-          setProtocol('reticulum');
-        }
-        const gamesTabIndex = findFilteredTabIndexForPanel(
-          selectByProtocol(tabsByProtocol, 'reticulum'),
-          GAMES_PANEL_INDEX,
-        );
-        if (gamesTabIndex >= 0) {
-          setActiveTab(gamesTabIndex);
-          setGamesTabVisited(true);
-        }
-        await openReticulumGameSession(sessionId);
-      })();
-    },
-    [activePanelIndex, activeTab, protocol, reticulumCapabilities.hasLrgpGames, tabsByProtocol],
-  );
+  // Stable handlers for the window deep-link events below. As useCallbacks they changed with the
+  // active tab and chained old renders together with the memos that change on traffic.
+  const handleOpenGamesSession = useStableCallback((sessionId: string) => {
+    // Gate on Reticulum capabilities: deep links must work while another protocol is active.
+    if (!reticulumCapabilities.hasLrgpGames) return;
+    void (async () => {
+      if (protocol !== 'reticulum') {
+        lastTabByProtocol.current.set(protocol, activeTab);
+        lastPanelByProtocol.current.set(protocol, activePanelIndex);
+        localStorage.setItem(MESH_PROTOCOL_STORAGE_KEY, 'reticulum');
+        setProtocol('reticulum');
+      }
+      const gamesTabIndex = findFilteredTabIndexForPanel(
+        selectByProtocol(tabsByProtocol, 'reticulum'),
+        GAMES_PANEL_INDEX,
+      );
+      if (gamesTabIndex >= 0) {
+        setActiveTab(gamesTabIndex);
+        setGamesTabVisited(true);
+      }
+      await openReticulumGameSession(sessionId);
+    })();
+  });
 
   useEffect(() => {
     const onOpen = (event: Event) => {
@@ -2203,34 +2211,25 @@ function AppContent() {
     };
   }, [handleOpenGamesSession]);
 
-  const handleOpenNomadPage = useCallback(
-    (destinationHash: string, path: string) => {
-      // Gate on Reticulum capabilities — links must work while another protocol is active.
-      if (!reticulumCapabilities.hasNomadNetworkPanel) return;
-      if (protocol !== 'reticulum') {
-        lastTabByProtocol.current.set(protocol, activeTab);
-        lastPanelByProtocol.current.set(protocol, activePanelIndex);
-        localStorage.setItem(MESH_PROTOCOL_STORAGE_KEY, 'reticulum');
-        setProtocol('reticulum');
-      }
-      const nomadTabIndex = findFilteredTabIndexForPanel(
-        selectByProtocol(tabsByProtocol, 'reticulum'),
-        NOMAD_NETWORK_PANEL_INDEX,
-      );
-      if (nomadTabIndex >= 0) {
-        setActiveTab(nomadTabIndex);
-        setNomadTabVisited(true);
-      }
-      void useNomadPageViewerStore.getState().loadPage(destinationHash, path);
-    },
-    [
-      activePanelIndex,
-      activeTab,
-      protocol,
-      reticulumCapabilities.hasNomadNetworkPanel,
-      tabsByProtocol,
-    ],
-  );
+  const handleOpenNomadPage = useStableCallback((destinationHash: string, path: string) => {
+    // Gate on Reticulum capabilities: links must work while another protocol is active.
+    if (!reticulumCapabilities.hasNomadNetworkPanel) return;
+    if (protocol !== 'reticulum') {
+      lastTabByProtocol.current.set(protocol, activeTab);
+      lastPanelByProtocol.current.set(protocol, activePanelIndex);
+      localStorage.setItem(MESH_PROTOCOL_STORAGE_KEY, 'reticulum');
+      setProtocol('reticulum');
+    }
+    const nomadTabIndex = findFilteredTabIndexForPanel(
+      selectByProtocol(tabsByProtocol, 'reticulum'),
+      NOMAD_NETWORK_PANEL_INDEX,
+    );
+    if (nomadTabIndex >= 0) {
+      setActiveTab(nomadTabIndex);
+      setNomadTabVisited(true);
+    }
+    void useNomadPageViewerStore.getState().loadPage(destinationHash, path);
+  });
 
   useEffect(() => {
     const onOpen = (event: Event) => {
@@ -2245,7 +2244,7 @@ function AppContent() {
     };
   }, [handleOpenNomadPage]);
 
-  const handleOpenRrcHubTab = useCallback(() => {
+  const handleOpenRrcHubTab = useStableCallback(() => {
     // Gate on Reticulum capabilities — micron rrc:// links must work while another protocol is active.
     if (!reticulumCapabilities.hasRrcPanel) return;
     if (protocol !== 'reticulum') {
@@ -2262,7 +2261,7 @@ function AppContent() {
       setActiveTab(rrcTabIndex);
       setRrcTabVisited(true);
     }
-  }, [activePanelIndex, activeTab, protocol, reticulumCapabilities.hasRrcPanel, tabsByProtocol]);
+  });
 
   useEffect(() => {
     const onOpen = () => {
@@ -3558,11 +3557,7 @@ function AppContent() {
                             }
                             onRememberMeshcoreFloodScopePreset={
                               capabilities.modulesTabUsesRepeatersLabel
-                                ? (hashtag: string) => {
-                                    setMeshcoreFloodScopePresets((prev) =>
-                                      rememberMeshcoreFloodScopePreset(prev, hashtag),
-                                    );
-                                  }
+                                ? rememberMeshcoreFloodScopePresetFromChat
                                 : undefined
                             }
                             applyMeshcoreFloodScopeHashtag={

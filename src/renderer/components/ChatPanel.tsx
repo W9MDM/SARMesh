@@ -44,7 +44,10 @@ import { formatDisplayTime } from '@/renderer/lib/formatDisplayTime';
 import { formatShortRelativeAgo } from '@/renderer/lib/formatShortRelativeAgo';
 import { useIconTrigger, useParentIconTrigger } from '@/renderer/lib/icons/iconMotionContext';
 import { withMeshcoreFloodScopeOverride } from '@/renderer/lib/meshcoreFloodScopeSend';
-import { isMeshcoreDmExcludedHwModel } from '@/renderer/lib/meshcoreUtils';
+import {
+  isMeshcoreDmExcludedHwModel,
+  meshcoreExcludeDmPeerFor,
+} from '@/renderer/lib/meshcoreUtils';
 import {
   MeshtasticHybridPathIcons,
   MeshtasticMqttPathIcon,
@@ -97,6 +100,7 @@ import { isMeshcoreRoomChatMessage } from '../hooks/meshcore/meshcoreHookPreambl
 import { useChatOutbox } from '../hooks/useChatOutbox';
 import { useNowMs } from '../hooks/useNowMs';
 import { useReticulumDmPathProbe } from '../hooks/useReticulumDmPathProbe';
+import { useStableCallback } from '../hooks/useStableCallback';
 import { chatDmPeerMessageCounts } from '../lib/chatDmPeerIndex';
 import { resolveChatHopDisplay } from '../lib/chatHopDisplay';
 import { playMessageNotification } from '../lib/chatNotifications';
@@ -589,6 +593,41 @@ export interface ChatPanelProps {
   onSendLocationWaypoint?: (lat: number, lon: number, channel: number) => Promise<void>;
 }
 
+// Render-time helpers are built by these module-level factories (inside useMemo) so each closure
+// captures only its arguments. Written inline in ChatPanel they kept whole renders alive and
+// chained old renders together. See docs/agents/renderer-hooks.md, "Render-scope closure chains".
+function isOwnNodeFor(
+  ownNodeIdSet: ReadonlySet<number>,
+  protocol: MeshProtocol,
+): (nodeId: number) => boolean {
+  if (protocol === 'reticulum') {
+    return (nodeId) => ownNodeIdSet.has(normalizeReticulumNodeId(nodeId));
+  }
+  return (nodeId) => ownNodeIdSet.has(nodeId);
+}
+
+function resolveDmPeerFor(
+  ownNodeIdSet: ReadonlySet<number>,
+  protocol: MeshProtocol,
+  dmOptions: ChatUnreadDmOptions | undefined,
+): (msg: ChatMessage) => number | undefined {
+  return (msg) => resolveChatDmPeer(msg, ownNodeIdSet, protocol, dmOptions);
+}
+
+function dmLabelFor(
+  nodes: Map<number, MeshNode>,
+  protocol: MeshProtocol,
+): (nodeNum: number) => string {
+  return (nodeNum) =>
+    nodeDisplayName(nodes.get(nodeNum), protocol) || formatMeshtasticNodeId(nodeNum);
+}
+
+function hopDisplayFor(
+  nodes: Map<number, MeshNode>,
+): (msg: { rxHops?: number; sender_id: number }) => ReturnType<typeof resolveChatHopDisplay> {
+  return (msg) => resolveChatHopDisplay(msg.rxHops, nodes.get(msg.sender_id)?.hops_away);
+}
+
 function ChatPanel({
   messages,
   messagesForUnread,
@@ -651,20 +690,13 @@ function ChatPanel({
     return new Set(ids);
   }, [myNodeNum, ownNodeIds, protocol]);
 
-  const isOwnNode = useCallback(
-    (nodeId: number) => {
-      if (protocol === 'reticulum') {
-        return ownNodeIdSet.has(normalizeReticulumNodeId(nodeId));
-      }
-      return ownNodeIdSet.has(nodeId);
-    },
-    [ownNodeIdSet, protocol],
-  );
+  const isOwnNode = useMemo(() => isOwnNodeFor(ownNodeIdSet, protocol), [ownNodeIdSet, protocol]);
 
-  const meshcoreExcludeDmPeer = useMemo((): ChatUnreadDmOptions['excludeDmPeer'] | undefined => {
-    if (protocol !== 'meshcore') return undefined;
-    return (peer: number) => isMeshcoreDmExcludedHwModel(nodes.get(peer)?.hw_model);
-  }, [nodes, protocol]);
+  const meshcoreExcludeDmPeer = useMemo(
+    (): ChatUnreadDmOptions['excludeDmPeer'] | undefined =>
+      protocol === 'meshcore' ? meshcoreExcludeDmPeerFor(nodes) : undefined,
+    [nodes, protocol],
+  );
 
   const chatUnreadDmOptions = useMemo(
     (): ChatUnreadDmOptions | undefined =>
@@ -678,9 +710,8 @@ function ChatPanel({
   }, [protocol, nodes, myNodeNum]);
 
   /** DM peer for a message, excluding broadcast and non-DM traffic. */
-  const resolveDmPeer = useCallback(
-    (msg: ChatMessage): number | undefined =>
-      resolveChatDmPeer(msg, ownNodeIdSet, protocol, chatUnreadDmOptions),
+  const resolveDmPeer = useMemo(
+    () => resolveDmPeerFor(ownNodeIdSet, protocol, chatUnreadDmOptions),
     [chatUnreadDmOptions, ownNodeIdSet, protocol],
   );
 
@@ -1143,14 +1174,7 @@ function ChatPanel({
   const unreadSourceMessages = messagesForUnread ?? messages;
   const prevUnreadSourceLengthRef = useRef(unreadSourceMessages.length);
 
-  const getDmLabel = useCallback(
-    (nodeNum: number) => {
-      const node = nodes.get(nodeNum);
-      const label = nodeDisplayName(node, protocol);
-      return label || formatMeshtasticNodeId(nodeNum);
-    },
-    [nodes, protocol],
-  );
+  const getDmLabel = useMemo(() => dmLabelFor(nodes, protocol), [nodes, protocol]);
 
   useEffect(() => {
     setReplyTo(null);
@@ -1934,53 +1958,37 @@ function ChatPanel({
   }, [dmAddressInput, openDmTo, t]);
 
   // Close a DM tab
-  const closeDmTab = useCallback(
-    (nodeNum: number) => {
-      setOpenDmTabs((prev) => prev.filter((n) => n !== nodeNum));
-      if (inferredDmTabSet.has(nodeNum)) {
-        const dmCount = inferredDmTabs.get(nodeNum) ?? 0;
-        setDismissedDmTabs((prev) => ({ ...prev, [nodeNum]: dmCount }));
-        const dmViewKey = `dm:${nodeNum}`;
-        const peerMessages = regularMessages.filter((m) => {
-          if (protocol === 'reticulum') {
-            return reticulumMessageMatchesDmPeer(
-              m,
-              normalizeReticulumNodeId(nodeNum),
-              ownNodeIdSet,
-            );
-          }
-          return (
-            (m.to === nodeNum && isOwnNode(m.sender_id)) ||
-            (m.sender_id === nodeNum && isOwnNode(m.to ?? 0))
-          );
-        });
-        const latest = latestMessageTimestamp(peerMessages);
-        if (dmOnlyChat && latest > 0) {
-          setPersistedLastRead((prev) => mergeReadWatermarks(prev, [[dmViewKey, latest]]));
+  // Click handlers: stable so they do not chain old renders (see the factories above ChatPanel).
+  const closeDmTab = useStableCallback((nodeNum: number) => {
+    setOpenDmTabs((prev) => prev.filter((n) => n !== nodeNum));
+    if (inferredDmTabSet.has(nodeNum)) {
+      const dmCount = inferredDmTabs.get(nodeNum) ?? 0;
+      setDismissedDmTabs((prev) => ({ ...prev, [nodeNum]: dmCount }));
+      const dmViewKey = `dm:${nodeNum}`;
+      const peerMessages = regularMessages.filter((m) => {
+        if (protocol === 'reticulum') {
+          return reticulumMessageMatchesDmPeer(m, normalizeReticulumNodeId(nodeNum), ownNodeIdSet);
         }
+        return (
+          (m.to === nodeNum && isOwnNode(m.sender_id)) ||
+          (m.sender_id === nodeNum && isOwnNode(m.to ?? 0))
+        );
+      });
+      const latest = latestMessageTimestamp(peerMessages);
+      if (dmOnlyChat && latest > 0) {
+        setPersistedLastRead((prev) => mergeReadWatermarks(prev, [[dmViewKey, latest]]));
       }
-      if (activeDmNode === nodeNum) {
-        const remaining = visibleDmTabs.filter((n) => n !== nodeNum);
-        if (remaining.length > 0) {
-          setActiveDmNode(remaining[remaining.length - 1]);
-        } else {
-          setActiveDmNode(null);
-          setViewMode(dmOnlyChat ? 'dm' : 'channels');
-        }
+    }
+    if (activeDmNode === nodeNum) {
+      const remaining = visibleDmTabs.filter((n) => n !== nodeNum);
+      if (remaining.length > 0) {
+        setActiveDmNode(remaining[remaining.length - 1]);
+      } else {
+        setActiveDmNode(null);
+        setViewMode(dmOnlyChat ? 'dm' : 'channels');
       }
-    },
-    [
-      activeDmNode,
-      dmOnlyChat,
-      inferredDmTabSet,
-      inferredDmTabs,
-      isOwnNode,
-      ownNodeIdSet,
-      protocol,
-      regularMessages,
-      visibleDmTabs,
-    ],
-  );
+    }
+  });
 
   function msgStarId(msg: ChatMessage): string {
     return msg.id != null ? String(msg.id) : `${msg.timestamp}-${msg.packetId ?? 'x'}`;
@@ -1998,27 +2006,24 @@ function ChatPanel({
     });
   }, []);
 
-  const toggleStar = useCallback(
-    (msg: ChatMessage) => {
-      const starId = msgStarId(msg);
-      setStarred((prev) => {
-        if (prev.some((s) => s.starId === starId)) return prev.filter((s) => s.starId !== starId);
-        const entry: StarredMessage = {
-          starId,
-          timestamp: msg.timestamp,
-          payload: msg.payload,
-          sender_name: msg.sender_name ?? '',
-          sender_id: msg.sender_id,
-          viewKey,
-          channel: msg.channel,
-          to: msg.to ?? null,
-          starredAt: Date.now(),
-        };
-        return [...prev, entry];
-      });
-    },
-    [viewKey],
-  );
+  const toggleStar = useStableCallback((msg: ChatMessage) => {
+    const starId = msgStarId(msg);
+    setStarred((prev) => {
+      if (prev.some((s) => s.starId === starId)) return prev.filter((s) => s.starId !== starId);
+      const entry: StarredMessage = {
+        starId,
+        timestamp: msg.timestamp,
+        payload: msg.payload,
+        sender_name: msg.sender_name ?? '',
+        sender_id: msg.sender_id,
+        viewKey,
+        channel: msg.channel,
+        to: msg.to ?? null,
+        starredAt: Date.now(),
+      };
+      return [...prev, entry];
+    });
+  });
 
   function formatTime(ts: number): string {
     return formatDisplayTime(ts, { use24Hour: use24HourTime });
@@ -2197,11 +2202,7 @@ function ChatPanel({
    * figure and falls back to the sender's known distance, which is the only
    * thing available for most traffic — see resolveChatHopDisplay.
    */
-  const hopDisplayForMessage = useCallback(
-    (msg: { rxHops?: number; sender_id: number }) =>
-      resolveChatHopDisplay(msg.rxHops, nodes.get(msg.sender_id)?.hops_away),
-    [nodes],
-  );
+  const hopDisplayForMessage = useMemo(() => hopDisplayFor(nodes), [nodes]);
 
   const reticulumDmPathProbe = useReticulumDmPathProbe({
     enabled:

@@ -88,6 +88,7 @@ overrides:
   # vite: GHSA-p4f5-76q4-ffq7 (critical, network-exposed dev server RCE in
   # >=8.3.0 <8.3.7). package.json floors vite at ^8.3.8, which resolves 8.4.x;
   # no override needed while the direct pin holds the floor.
+  # parse5: GHSA-wp8c-jm64-5g84 (jsdom, tests only): floor >=8.1.1, inside jsdom's ^8 range.
   # smol-toml: GHSA-7w5x-hrqm-74c2 (markdownlint-cli2) — floor >=1.7.1.
   # extract-zip (GHSA-7pqw-9j4j-h8q3): no patched release; Electron replaced it
   # with hardened @electron-internal/extract-zip (not the vulnerable package).
@@ -107,6 +108,7 @@ overrides:
   katex: ^0.18.2
   markdown-it@<=14.1.1: '>=14.2.0 <15'
   'markdown-it@>=15.0.0 <15.0.3': ^15.0.3
+  parse5: ^8.1.1
   postcss: ^8.5.25
   shell-quote: ^1.11.0
   smol-toml: ^1.7.1
@@ -154,5 +156,10 @@ auditConfig:
     - GHSA-mpg7-vg3p-wc3m
     - GHSA-qv2w-fc3h-pm27
     - GHSA-rgjp-p5j7-w36x
+    # plist: fixed only in plist 5, which is ESM-only, while @electron/osx-sign and
+    # @electron/universal require() plist ^3. Both run only when packaging macOS builds and
+    # read our own Info.plist and entitlements files. Drop once electron-builder moves to
+    # plist 5 or a fixed 3.x ships.
+    - GHSA-rwwr-mcmf-whxp
     - GHSA-wpwg-r92p-fjjh
     - GHSA-xm6h-2993-3ch9

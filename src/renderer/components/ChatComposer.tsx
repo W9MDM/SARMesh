@@ -24,6 +24,7 @@ import { useReticulumVoiceMemoStore } from '@/renderer/stores/reticulumVoiceMemo
 import type { OutboxEntry, OutboxEntryInput } from '@/shared/electron-api.types';
 import { touch } from '@/shared/touch';
 
+import { useStableCallback } from '../hooks/useStableCallback';
 import {
   isMeshcoreOpenWireCompatEnabled,
   isShareLocationSendWaypointEnabled,
@@ -335,17 +336,20 @@ export function ChatComposer({
     setMentionTabCycleIndex(-1);
   }, []);
 
-  const persistFloodScopeOverride = useCallback(
-    (next: string) => {
-      setFloodScopeOverride(next);
-      floodScopeOverrideRef.current = next;
-      if (!showFloodScopeOverride) return;
-      saveFloodScopeOverride(protocol, viewKey, next);
-    },
-    [protocol, showFloodScopeOverride, viewKey],
-  );
+  // Stable handlers (this one, the two below and insertMention): as useCallbacks with
+  // different deps they held each other's older renders (and the parent props of each),
+  // chaining composer renders on every view or draft change. See
+  // docs/agents/renderer-hooks.md, "Render-scope closure chains". clearSentDraft and
+  // enqueueLocationText stay useCallbacks on purpose: they run after an await and must keep
+  // the view the send started in.
+  const persistFloodScopeOverride = useStableCallback((next: string) => {
+    setFloodScopeOverride(next);
+    floodScopeOverrideRef.current = next;
+    if (!showFloodScopeOverride) return;
+    saveFloodScopeOverride(protocol, viewKey, next);
+  });
 
-  const commitCustomFloodScopeDraft = useCallback(() => {
+  const commitCustomFloodScopeDraft = useStableCallback(() => {
     const normalized = normalizeMeshcoreFloodScopeHashtag(floodScopeCustomDraft);
     if (!isValidMeshcoreFloodScopeHashtag(normalized)) {
       setFloodScopeCustomError(t('chatPanel.floodScopeOverrideCustomInvalid'));
@@ -353,21 +357,18 @@ export function ChatComposer({
     }
     persistFloodScopeOverride(normalized);
     closeFloodScopeMenu();
-  }, [closeFloodScopeMenu, floodScopeCustomDraft, persistFloodScopeOverride, t]);
+  });
 
-  const rememberFloodScopeIfNeeded = useCallback(
-    (override: string) => {
-      // Default (`''`) and Unscoped must not enter the quick-pick list.
-      if (!override || override === FLOOD_SCOPE_OVERRIDE_UNSCOPED) return;
-      if (!isValidMeshcoreFloodScopeHashtag(override)) return;
-      if (onRememberFloodScopePreset) {
-        onRememberFloodScopePreset(override);
-        return;
-      }
-      rememberMeshcoreFloodScopePreset(floodScopePresets, override);
-    },
-    [floodScopePresets, onRememberFloodScopePreset],
-  );
+  const rememberFloodScopeIfNeeded = useStableCallback((override: string) => {
+    // Default (`''`) and Unscoped must not enter the quick-pick list.
+    if (!override || override === FLOOD_SCOPE_OVERRIDE_UNSCOPED) return;
+    if (!isValidMeshcoreFloodScopeHashtag(override)) return;
+    if (onRememberFloodScopePreset) {
+      onRememberFloodScopePreset(override);
+      return;
+    }
+    rememberMeshcoreFloodScopePreset(floodScopePresets, override);
+  });
 
   // Close flood-scope menu on outside click (split button + portaled menu).
   useEffect(() => {
@@ -546,26 +547,23 @@ export function ChatComposer({
       : buildMentionCandidates(nodes, protocol, mentionQuery);
   }, [mentionQuery, mentionCyclePrefix, mentionAdapter, nodes, protocol]);
 
-  const insertMention = useCallback(
-    (name: string) => {
-      const textarea = inputRef.current;
-      const currentInput = inputValueRef.current;
-      const insert = mentionAdapter ? mentionAdapter.formatInsert(name) : `@[${name}] `;
-      const before = currentInput.slice(0, mentionTriggerPos);
-      const after = currentInput.slice(mentionTriggerPos + (mentionQuery?.length ?? 0) + 1);
-      const newVal = before + insert + after;
-      if (newVal.length > maxInputLength) return;
-      setInput(newVal);
-      setMentionQuery(null);
-      clearMentionCycle();
-      requestAnimationFrame(() => {
-        const newCursor = mentionTriggerPos + insert.length;
-        textarea?.focus();
-        textarea?.setSelectionRange(newCursor, newCursor);
-      });
-    },
-    [clearMentionCycle, maxInputLength, mentionAdapter, mentionTriggerPos, mentionQuery],
-  );
+  const insertMention = useStableCallback((name: string) => {
+    const textarea = inputRef.current;
+    const currentInput = inputValueRef.current;
+    const insert = mentionAdapter ? mentionAdapter.formatInsert(name) : `@[${name}] `;
+    const before = currentInput.slice(0, mentionTriggerPos);
+    const after = currentInput.slice(mentionTriggerPos + (mentionQuery?.length ?? 0) + 1);
+    const newVal = before + insert + after;
+    if (newVal.length > maxInputLength) return;
+    setInput(newVal);
+    setMentionQuery(null);
+    clearMentionCycle();
+    requestAnimationFrame(() => {
+      const newCursor = mentionTriggerPos + insert.length;
+      textarea?.focus();
+      textarea?.setSelectionRange(newCursor, newCursor);
+    });
+  });
 
   const clearSentDraft = useCallback(
     (draftSnapshot: string) => {

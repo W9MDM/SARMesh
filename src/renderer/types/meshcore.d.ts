@@ -288,3 +288,15 @@ declare module '@liamcottle/meshcore.js' {
     onDataReceived(value: Uint8Array): Promise<void>;
   }
 }
+
+/** meshcore.js event emitter (base of Connection); imported directly only by its patch test. */
+declare module '@liamcottle/meshcore.js/src/events.js' {
+  type Listener = (...data: unknown[]) => void;
+  export default class EventEmitter {
+    eventListenersMap: Map<string | number, Listener[]>;
+    on(event: string | number, callback: Listener): void;
+    off(event: string | number, callback: Listener): void;
+    once(event: string | number, callback: Listener): void;
+    emit(event: string | number, ...data: unknown[]): void;
+  }
+}

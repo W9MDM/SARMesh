@@ -39,9 +39,13 @@ export function extractIfBlockBody(source: string, condition: string): string {
   return extractBalancedBlock(source, braceIndex);
 }
 
+/** Body of `const name = useCallback(...)` or `const name = useStableCallback(...)`. */
 export function extractUseCallbackBody(source: string, name: string): string {
-  const marker = `const ${name} = useCallback(`;
-  const start = source.indexOf(marker);
+  let start = -1;
+  for (const hook of ['useCallback', 'useStableCallback']) {
+    start = source.indexOf(`const ${name} = ${hook}(`);
+    if (start !== -1) break;
+  }
   if (start === -1) return '';
   const arrowIndex = source.indexOf('=> {', start);
   if (arrowIndex === -1) return '';
