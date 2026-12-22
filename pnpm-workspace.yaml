@@ -81,6 +81,7 @@ overrides:
   # floor >=0.8.15 (electron-builder → app-builder-lib → plist /
   # @electron/osx-sign / @electron/universal still resolve older 0.8.x without
   # an override).
+  # es-toolkit: GHSA-mc5p-3gj7-h877 (recharts), floor >=1.53.1.
   # js-yaml: GHSA-2883-xcg3-v3hh — floor >=4.3.2.
   # baseline-browser-mapping: GHSA-w5vr-8v7q-w6rv — floor >=2.11.0.
   # vitest / @vitest/mocker: GHSA-82fw-gwwq-j7x9 — package.json pins vitest
@@ -101,6 +102,7 @@ overrides:
   cross-spawn: ^7.1.1
   dompurify: ^3.5.0
   electron: ^44.9.1
+  es-toolkit: ^1.53.1
   fast-uri: ^3.1.6
   http-cache-semantics: ^4.3.0
   ip-address: ^10.3.1
