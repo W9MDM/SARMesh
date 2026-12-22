@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Clone rsReticulum + rsLXMF + rsNomad + rsLXST + lrgp-rs (float origin/main by default),
-# then apply sarmesh overlays for rns-stack sidecar builds.
+# Clone rsReticulum + rsLXMF + rsNomad + rsLXST + lrgp-rs at their pinned commits
+# (scripts/lib/ratspeak-stack-pins.sh), then apply sarmesh overlays for rns-stack
+# sidecar builds.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,6 +10,8 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 WORKSPACE_ROOT="${WORKSPACE_ROOT:-${REPO_ROOT}/.rsstack}"
 # shellcheck source=lib/ratspeak-overlay-apply-list.sh
 source "${SCRIPT_DIR}/lib/ratspeak-overlay-apply-list.sh"
+# shellcheck source=lib/ratspeak-stack-pins.sh
+source "${SCRIPT_DIR}/lib/ratspeak-stack-pins.sh"
 
 RNS_DIR="${WORKSPACE_ROOT}/rsReticulum"
 LXMF_DIR="${WORKSPACE_ROOT}/rsLXMF"
@@ -20,13 +23,16 @@ LRGP_DIR="${WORKSPACE_ROOT}/lrgp-rs"
 export RS_RETICULUM_DIR="${RNS_DIR}"
 export RS_LXMF_DIR="${LXMF_DIR}"
 
-# Optional bisect overrides only. Unset or empty → float to origin/main.
-# CI and pnpm run update never set these — open upstream feature PRs are overlays.
-RS_RETICULUM_REF="${RS_RETICULUM_REF:-}"
-RS_LXMF_REF="${RS_LXMF_REF:-}"
-RS_NOMAD_REF="${RS_NOMAD_REF:-}"
-RS_LXST_REF="${RS_LXST_REF:-}"
-RS_LRGP_REF="${RS_LRGP_REF:-}"
+# Every repo defaults to its pin in lib/ratspeak-stack-pins.sh, so a build only
+# changes when that file does. RS_*_REF overrides one pin for a single run: use it
+# to bisect, or to try a candidate before moving the pin. Set a ref to
+# 'origin/main' to float that repo to upstream's tip for the run.
+# CI and pnpm run update never set these; open upstream feature PRs are overlays.
+RS_RETICULUM_REF="${RS_RETICULUM_REF:-${RS_RETICULUM_PIN}}"
+RS_LXMF_REF="${RS_LXMF_REF:-${RS_LXMF_PIN}}"
+RS_NOMAD_REF="${RS_NOMAD_REF:-${RS_NOMAD_PIN}}"
+RS_LXST_REF="${RS_LXST_REF:-${RS_LXST_PIN}}"
+RS_LRGP_REF="${RS_LRGP_REF:-${RS_LRGP_PIN}}"
 
 # Last selected ref from ensure_repo (origin/main, origin/master, or pin).
 ENSURE_REPO_SELECTED_REF=''
@@ -136,7 +142,7 @@ if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
   return 0
 fi
 
-echo "Preparing Ratspeak stack (rsReticulum/rsLXMF/rsNomad/rsLXST/lrgp-rs float origin/main unless RS_*_REF set)..."
+echo "Preparing Ratspeak stack (rsReticulum/rsLXMF/rsNomad/rsLXST/lrgp-rs at their pins unless RS_*_REF set)..."
 ensure_repo "${RNS_DIR}" 'https://github.com/ratspeak/rsReticulum.git' \
   "${RS_RETICULUM_REF}" 'rsReticulum'
 rns_mode="$(format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_RETICULUM_REF}")"
@@ -149,15 +155,15 @@ lxmf_mode="$(format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_LXMF_REF}")"
 
 apply_ratspeak_lxmf_overlays "${SCRIPT_DIR}"
 
-# Float Colorado-Mesh/rsNomad to origin/main (override via RS_NOMAD_REF above).
+# Colorado-Mesh/rsNomad at its pin (override via RS_NOMAD_REF above).
 ensure_repo "${NOMAD_DIR}" 'https://github.com/Colorado-Mesh/rsNomad.git' "${RS_NOMAD_REF}" 'rsNomad'
 nomad_mode="$(format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_NOMAD_REF}")"
 
-# rsLXST (LXST telephony) — required for rns-stack voice; float origin/main unless RS_LXST_REF set.
+# rsLXST (LXST telephony): required for rns-stack voice; pinned unless RS_LXST_REF set.
 ensure_repo "${LXST_DIR}" 'https://github.com/ratspeak/rsLXST.git' "${RS_LXST_REF}" 'rsLXST'
 lxst_mode="$(format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_LXST_REF}")"
 
-# lrgp-rs (LRGP games) — required for rns-stack games; float origin/main unless RS_LRGP_REF set.
+# lrgp-rs (LRGP games): required for rns-stack games; pinned unless RS_LRGP_REF set.
 ensure_repo "${LRGP_DIR}" 'https://github.com/ratspeak/lrgp-rs.git' "${RS_LRGP_REF}" 'lrgp-rs'
 lrgp_mode="$(format_repo_mode "${ENSURE_REPO_SELECTED_REF}" "${RS_LRGP_REF}")"
 
@@ -168,7 +174,7 @@ lxst_sha="$(git -C "${LXST_DIR}" rev-parse HEAD)"
 lrgp_sha="$(git -C "${LRGP_DIR}" rev-parse HEAD)"
 echo "Ratspeak stack ready: rsReticulum @ ${rns_sha:0:12} (${rns_mode}), rsLXMF @ ${lxmf_sha:0:12} (${lxmf_mode}), rsNomad @ ${nomad_sha:0:12} (${nomad_mode}), rsLXST @ ${lxst_sha:0:12} (${lxst_mode}), lrgp-rs @ ${lrgp_sha:0:12} (${lrgp_mode})"
 echo "Ratspeak stack SHAs (full): rsReticulum=${rns_sha} rsLXMF=${lxmf_sha} rsNomad=${nomad_sha} rsLXST=${lxst_sha} lrgp-rs=${lrgp_sha}"
-# Record resolved SHAs for release reproducibility (dev still floats origin/main unless RS_*_REF is set).
+# Record resolved SHAs (they equal the pins unless an RS_*_REF override was set).
 {
   echo "rsReticulum=${rns_sha}"
   echo "rsLXMF=${lxmf_sha}"

@@ -26,24 +26,25 @@ export function resolveBundledSidecarPath(platform, bundleRoot) {
 }
 
 /**
+ * True for a local test build made on a machine without a Rust toolchain.
+ *
+ * SARMESH_ALLOW_MISSING_SIDECAR=1 lets beforePack package without the sidecar,
+ * so the verifiers must skip the bundled-sidecar assertions for that build too.
+ * CI never sets it (src/main/reticulum-sidecar-pins.contract.test.ts), so every
+ * release build still fails here if the sidecar is missing. The verifiers share
+ * this check so the rule lives in one place instead of three.
+ */
+function sidecarIntentionallyAbsent() {
+  return process.env.SARMESH_ALLOW_MISSING_SIDECAR === '1';
+}
+
+/**
  * @param {object} opts
  * @param {string} opts.label
  * @param {string} opts.sidecarPath
  * @param {(message: string) => void} opts.fail
  * @param {number} [opts.minBytes]
  */
-/**
- * True when this build intentionally ships no sidecar.
- *
- * SARMesh does not bundle the Reticulum sidecar: it needed a Rust toolchain and
- * overlay patches against a third-party crate, and upstream drift in that crate
- * blocked releases outright. The packaging verifiers share this check so the
- * decision lives in one place instead of three.
- */
-function sidecarIntentionallyAbsent() {
-  return process.env.SARMESH_ALLOW_MISSING_SIDECAR === '1';
-}
-
 export function assertBundledReticulumSidecar({
   label,
   sidecarPath,
@@ -51,7 +52,9 @@ export function assertBundledReticulumSidecar({
   minBytes = MIN_SIDECAR_BYTES,
 }) {
   if (sidecarIntentionallyAbsent()) {
-    console.debug(`[assert-bundled-reticulum-sidecar] Skipping ${label}: sidecar not shipped.`);
+    console.warn(
+      `[assert-bundled-reticulum-sidecar] Skipping ${label}: SARMESH_ALLOW_MISSING_SIDECAR=1 (local test build).`,
+    );
     return;
   }
   if (!existsSync(sidecarPath)) {

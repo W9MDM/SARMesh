@@ -611,7 +611,8 @@ print_ratspeak_upstream_catalog() {
   done
 }
 
-# Surface new Ratspeak library releases and brand-new org repos (stack floats via clone).
+# Surface new Ratspeak library releases and brand-new org repos (the stack itself is
+# pinned in scripts/lib/ratspeak-stack-pins.sh; check_ratspeak_pins reports its age).
 # Warn only when a published GitHub Release (or vendored file commit) differs from reviewed-ref.
 check_ratspeak_upstream() {
   local has_upstream_warning=0
@@ -620,7 +621,7 @@ check_ratspeak_upstream() {
 
   echo ''
   echo 'Checking Ratspeak upstream published releases and new org repos...'
-  echo '  (tags/main/RCs without a GitHub Release are ignored; rsReticulum/rsLXMF float via clone-ratspeak-stack.sh)'
+  echo '  (tags/main/RCs without a GitHub Release are ignored; the stack is pinned in scripts/lib/ratspeak-stack-pins.sh)'
 
   for entry in "${RATSPEAK_RELEASE_WATCH_ENTRIES[@]}"; do
     IFS='|' read -r repo stub label reviewed <<< "${entry}"
@@ -739,6 +740,66 @@ process.stdin.on("end", () => {
     echo '  Ratspeak upstream watch complete (reviewed baselines current; no new-repo warnings).'
   fi
 }
+
+# Report how far each pinned Ratspeak stack repo trails upstream main. Pins move on
+# purpose (reticulum-sidecar/patches/README.md "Moving a pin"), so this informs and
+# does not set HAS_WARNING: a pin that is behind still builds exactly as before.
+check_ratspeak_pins() {
+  local pins_file='scripts/lib/ratspeak-stack-pins.sh'
+  if [ ! -f "${pins_file}" ]; then
+    return 0
+  fi
+  # shellcheck source=lib/ratspeak-stack-pins.sh
+  source "${pins_file}"
+  echo ''
+  echo 'Ratspeak stack pins (scripts/lib/ratspeak-stack-pins.sh) vs upstream main:'
+  local entry repo sha body rc ahead
+  for entry in \
+    "ratspeak/rsReticulum|${RS_RETICULUM_PIN:-}" \
+    "ratspeak/rsLXMF|${RS_LXMF_PIN:-}" \
+    "Colorado-Mesh/rsNomad|${RS_NOMAD_PIN:-}" \
+    "ratspeak/rsLXST|${RS_LXST_PIN:-}" \
+    "ratspeak/lrgp-rs|${RS_LRGP_PIN:-}"; do
+    IFS='|' read -r repo sha <<< "${entry}"
+    if [ -z "${sha}" ]; then
+      echo "  ${repo}: no pin set"
+      continue
+    fi
+    rc=0
+    body="$(github_api_get "repos/${repo}/compare/${sha}...main")" || rc=$?
+    if [ "${rc}" -eq 2 ]; then
+      warn_github_api_rate_limit_once
+    fi
+    ahead="$(
+      printf '%s' "${body}" | node -e '
+let s = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (c) => { s += c; });
+process.stdin.on("end", () => {
+  try {
+    const n = JSON.parse(s).ahead_by;
+    if (Number.isInteger(n) && n >= 0) process.stdout.write(String(n));
+  } catch {
+    // catch-no-log-ok unparseable compare body: reported as unknown below
+  }
+});
+'
+    )"
+    if [ -z "${ahead}" ]; then
+      echo "  ${repo}: pinned ${sha:0:12} (could not compare with upstream main)"
+    elif [ "${ahead}" = '0' ]; then
+      echo "  ${repo}: pinned ${sha:0:12} (upstream main has nothing newer)"
+    else
+      echo "  ${repo}: pinned ${sha:0:12}, upstream main is ${ahead} commits ahead"
+    fi
+  done
+  echo '  To move a pin, follow "Moving a pin" in reticulum-sidecar/patches/README.md.'
+}
+
+if [ "${UPDATE_SH_TEST_HOOK:-}" = 'pins-only' ]; then
+  check_ratspeak_pins
+  exit 0
+fi
 
 if [ "${UPDATE_SH_TEST_HOOK:-}" = 'upstream-catalog-only' ]; then
   print_ratspeak_upstream_catalog
@@ -859,6 +920,7 @@ done
 check_pinned_majors
 check_ratspeak_patches
 check_ratspeak_upstream
+check_ratspeak_pins
 
 if [ "${HAS_WARNING}" -eq 0 ]; then
   echo 'No updates to watched packages — safe to proceed.'

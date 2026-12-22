@@ -3,22 +3,24 @@ name: Reticulum sidecar
 permissions:
   contents: read
 
-# Float rsReticulum / rsLXMF / rsNomad to origin/main; open feature PRs are overlays
-# (see reticulum-sidecar/patches/README.md — ReplyFile #26, LXMF attachments #7).
+# The Ratspeak stack is pinned (scripts/lib/ratspeak-stack-pins.sh) and so is Rust
+# (reticulum-sidecar/rust-toolchain.toml); open upstream feature PRs are overlays
+# (see reticulum-sidecar/patches/README.md: ReplyFile #26, LXMF attachments #7).
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    # No tag trigger: SARMesh releases no longer build or ship the sidecar, so
-    # this must not run — and fail on upstream overlay drift — against a release
-    # tag. It still runs on demand and when sidecar sources change.
+    tags: ['v*']
     paths:
       - 'reticulum-sidecar/**'
       - '.github/workflows/reticulum-sidecar.yaml'
       - 'scripts/build-reticulum-sidecar-release.mjs'
       - 'scripts/clone-ratspeak-stack.sh'
       - 'scripts/ensure-rsReticulum-patches.sh'
+      - 'scripts/apply-rsReticulum-*.sh'
       - 'scripts/apply-rsLXMF-*.sh'
+      - 'scripts/lib/ratspeak-*.sh'
+      - 'scripts/lib/apply-ratspeak-overlay.sh'
   pull_request:
     paths:
       - 'reticulum-sidecar/**'
@@ -26,7 +28,10 @@ on:
       - 'scripts/build-reticulum-sidecar-release.mjs'
       - 'scripts/clone-ratspeak-stack.sh'
       - 'scripts/ensure-rsReticulum-patches.sh'
+      - 'scripts/apply-rsReticulum-*.sh'
       - 'scripts/apply-rsLXMF-*.sh'
+      - 'scripts/lib/ratspeak-*.sh'
+      - 'scripts/lib/apply-ratspeak-overlay.sh'
 
 jobs:
   lint:
@@ -41,6 +46,7 @@ jobs:
         run: bash scripts/clone-ratspeak-stack.sh
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
         with:
+          toolchain: 1.98.1
           components: clippy, rustfmt
       - name: Install Linux BLE build deps
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
@@ -57,7 +63,7 @@ jobs:
       - name: cargo clippy (rns-stack)
         working-directory: reticulum-sidecar
         run: >-
-          cargo clippy --all-targets
+          cargo clippy --locked --all-targets
           --features rns-stack,rns-ble,rns-rnode-tcp
           -- -D warnings
 
@@ -87,13 +93,14 @@ jobs:
         run: bash scripts/clone-ratspeak-stack.sh
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
         with:
+          toolchain: 1.98.1
           targets: ${{ matrix.target }}
       - name: Test sidecar (stub)
         working-directory: reticulum-sidecar
-        run: cargo test
+        run: cargo test --locked
       - name: Build sidecar (stub)
         working-directory: reticulum-sidecar
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
@@ -129,16 +136,17 @@ jobs:
         run: bash scripts/clone-ratspeak-stack.sh
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
         with:
+          toolchain: 1.98.1
           targets: ${{ matrix.target }}
       - name: Install Linux BLE build deps
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
       - name: Test sidecar (rns-stack)
         working-directory: reticulum-sidecar
-        run: cargo test --features rns-stack,rns-ble,rns-rnode-tcp
+        run: cargo test --locked --features rns-stack,rns-ble,rns-rnode-tcp
       - name: Build sidecar (rns-stack)
         working-directory: reticulum-sidecar
-        run: cargo build --release --target ${{ matrix.target }} --features rns-stack,rns-ble,rns-rnode-tcp
+        run: cargo build --locked --release --target ${{ matrix.target }} --features rns-stack,rns-ble,rns-rnode-tcp
       - name: Upload rns-stack artifact
         uses: actions/upload-artifact@v7
         with:
@@ -161,6 +169,7 @@ jobs:
         run: bash scripts/clone-ratspeak-stack.sh
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
         with:
+          toolchain: 1.98.1
           targets: aarch64-pc-windows-msvc
       # Swatinem/rust-cache v2.9.2
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
@@ -172,7 +181,7 @@ jobs:
       # Host tests run in the Windows x64 stub matrix job.
       - name: Build WoA sidecar (stub)
         working-directory: reticulum-sidecar
-        run: cargo build --release --target aarch64-pc-windows-msvc
+        run: cargo build --locked --release --target aarch64-pc-windows-msvc
       - uses: actions/upload-artifact@v7
         with:
           name: mesh-client-reticulum-win-arm64
@@ -192,6 +201,7 @@ jobs:
         run: bash scripts/clone-ratspeak-stack.sh
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
         with:
+          toolchain: 1.98.1
           targets: aarch64-pc-windows-msvc
       # Swatinem/rust-cache v2.9.2
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
@@ -203,7 +213,7 @@ jobs:
       # Host tests run in the Windows x64 full-stack matrix job.
       - name: Build WoA sidecar (rns-stack)
         working-directory: reticulum-sidecar
-        run: cargo build --release --target aarch64-pc-windows-msvc --features rns-stack,rns-ble,rns-rnode-tcp
+        run: cargo build --locked --release --target aarch64-pc-windows-msvc --features rns-stack,rns-ble,rns-rnode-tcp
       - uses: actions/upload-artifact@v7
         with:
           name: mesh-client-reticulum-rns-win-arm64

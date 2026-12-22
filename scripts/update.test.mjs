@@ -606,6 +606,46 @@ exit 0
       expect(result.stdout).toContain('src/renderer/lib/reticulum/lxmface.ts');
     });
 
+    it('wires check_ratspeak_pins after the upstream release watch', () => {
+      expect(updateScript).toContain('check_ratspeak_pins()');
+      expect(updateScript).toContain('scripts/lib/ratspeak-stack-pins.sh');
+      const upstreamCall = updateScript.lastIndexOf('\ncheck_ratspeak_upstream\n');
+      const pinsCall = updateScript.lastIndexOf('\ncheck_ratspeak_pins\n');
+      expect(upstreamCall).toBeGreaterThanOrEqual(0);
+      expect(pinsCall).toBeGreaterThan(upstreamCall);
+    });
+
+    it('pins-only reports how far each pin trails upstream main without warning', () => {
+      const fixture = prepareUpstreamGhFixture('release', {
+        compare: { ahead_by: 42, files: [] },
+      });
+      const result = runUpdate([], {
+        UPDATE_SH_TEST_HOOK: 'pins-only',
+        PATH: `${fixture.binDir}:${process.env.PATH ?? ''}`,
+      });
+      expect(result.status, result.stderr || result.stdout).toBe(0);
+      const pins = readFileSync(path.join(repoRoot, 'scripts/lib/ratspeak-stack-pins.sh'), 'utf8');
+      const rnsPin = /^RS_RETICULUM_PIN='([0-9a-f]{40})'$/m.exec(pins)?.[1];
+      expect(rnsPin).toBeDefined();
+      expect(result.stdout).toContain(
+        `ratspeak/rsReticulum: pinned ${rnsPin.slice(0, 12)}, upstream main is 42 commits ahead`,
+      );
+      for (const repo of ['rsLXMF', 'rsNomad', 'rsLXST', 'lrgp-rs']) {
+        expect(result.stdout).toContain(`/${repo}: pinned `);
+      }
+      expect(result.stdout).not.toContain('WARNING:');
+    });
+
+    it('pins-only stays non-fatal when the compare body is unusable', () => {
+      const fixture = prepareUpstreamGhFixture('release', { compare: { message: 'Not Found' } });
+      const result = runUpdate([], {
+        UPDATE_SH_TEST_HOOK: 'pins-only',
+        PATH: `${fixture.binDir}:${process.env.PATH ?? ''}`,
+      });
+      expect(result.status, result.stderr || result.stdout).toBe(0);
+      expect(result.stdout).toContain('(could not compare with upstream main)');
+    });
+
     it('runs cargo clean after a successful rebuild when CLEAN_SIDECAR_TARGET=1', () => {
       const fixture = prepareRebuildFixture({ buildExit: 0 });
       const result = runUpdate(

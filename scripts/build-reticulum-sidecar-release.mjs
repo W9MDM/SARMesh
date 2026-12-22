@@ -46,8 +46,12 @@ function run(cmd, args, extraEnv = {}) {
 }
 
 function runSidecarTests() {
-  console.debug(`[build-reticulum-sidecar-release] cargo test --features ${SIDECAR_FEATURES}`);
-  run('cargo', ['test', '--features', SIDECAR_FEATURES]);
+  console.debug(
+    `[build-reticulum-sidecar-release] cargo test --locked --features ${SIDECAR_FEATURES}`,
+  );
+  // --locked: build exactly the committed Cargo.lock (the crates.io half of the
+  // sidecar's pins; the Ratspeak half is scripts/lib/ratspeak-stack-pins.sh).
+  run('cargo', ['test', '--locked', '--features', SIDECAR_FEATURES]);
 }
 
 function cloneRatspeakStack() {
@@ -101,11 +105,11 @@ function cargoEnvForTarget(cargoTarget) {
 /** @param {string} cargoTarget @param {import('./reticulum-sidecar-staging.mjs').ElectronPlatform} platform @param {import('./reticulum-sidecar-staging.mjs').SidecarArchKey} archKey */
 function buildAndStage(cargoTarget, platform, archKey) {
   console.debug(
-    `[build-reticulum-sidecar-release] cargo build --release --target ${cargoTarget} (${platform}-${archKey})`,
+    `[build-reticulum-sidecar-release] cargo build --locked --release --target ${cargoTarget} (${platform}-${archKey})`,
   );
   run(
     'cargo',
-    ['build', '--release', '--target', cargoTarget, '--features', SIDECAR_FEATURES],
+    ['build', '--locked', '--release', '--target', cargoTarget, '--features', SIDECAR_FEATURES],
     cargoEnvForTarget(cargoTarget),
   );
 
