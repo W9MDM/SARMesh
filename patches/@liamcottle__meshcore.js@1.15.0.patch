@@ -15,7 +15,7 @@ index 9142fbc9fda24c07082d63ced24117a35b29dc93..2f8cf2d68d1c32c1d7cc489f33527c9a
  
      readCString(maxLength) {
 diff --git a/src/connection/connection.js b/src/connection/connection.js
-index 8d7365431d912bc97d59c2d572d227482e180927..e6d18b6ac0d584a38c860a1ad6b3f13e325da0a7 100644
+index 8d7365431d912bc97d59c2d572d227482e180927..7a059199dfb6f150efc5eeca3e012c7810efee7a 100644
 --- a/src/connection/connection.js
 +++ b/src/connection/connection.js
 @@ -338,6 +338,14 @@ class Connection extends EventEmitter {
@@ -164,7 +164,20 @@ index 8d7365431d912bc97d59c2d572d227482e180927..e6d18b6ac0d584a38c860a1ad6b3f13e
          });
      }
  
-@@ -2318,6 +2387,33 @@ class Connection extends EventEmitter {
+@@ -1957,8 +2026,10 @@ class Connection extends EventEmitter {
+                     reject();
+                 }
+ 
+-                // listen for events
+-                this.once(Constants.ResponseCodes.Stats, onStats);
++                // listen for events. Stats uses on(), not once(): onStats skips replies of another
++                // stats type and removes itself on its own reply, so with once() a concurrent request
++                // of another type (core vs radio vs packets) unhooked it and the promise never settled
++                this.on(Constants.ResponseCodes.Stats, onStats);
+                 this.once(Constants.ResponseCodes.Err, onErr);
+ 
+                 // send get stats
+@@ -2318,6 +2389,33 @@ class Connection extends EventEmitter {
          });
      }
  
@@ -198,3 +211,31 @@ index 8d7365431d912bc97d59c2d572d227482e180927..e6d18b6ac0d584a38c860a1ad6b3f13e
      async setAutoAddContacts() {
          return await this.setOtherParams(false);
      }
+diff --git a/src/events.js b/src/events.js
+index 606fff2ed2e4374d24a9170d583fc617bd1b8c12..e7c86ce2e769ab97cdce5fcc915c8c83fbce0f40 100644
+--- a/src/events.js
++++ b/src/events.js
+@@ -18,9 +18,11 @@ class EventEmitter {
+ 
+     off(event, callback) {
+ 
+-        // remove callback from listeners for this event
++        // remove callback from listeners for this event, including a once() wrapper around it:
++        // request helpers register with once() and clean up with off(event, originalCallback), so
++        // without this the unused wrappers (usually Err) pile up for the whole session
+         if(this.eventListenersMap.has(event)){
+-            const callbacks = this.eventListenersMap.get(event).filter(cb => cb !== callback);
++            const callbacks = this.eventListenersMap.get(event).filter(cb => cb !== callback && cb.listener !== callback);
+             this.eventListenersMap.set(event, callbacks);
+         }
+ 
+@@ -39,6 +41,9 @@ class EventEmitter {
+ 
+         };
+ 
++        // remember the original callback so off(event, callback) can remove this wrapper
++        internalCallback.listener = callback;
++
+         // listen to this event
+         this.on(event, internalCallback);
+ 
