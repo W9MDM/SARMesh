@@ -80,6 +80,7 @@ import {
   upgradeMeshcoreCrossTransportMessage,
 } from '../hooks/meshcore/meshcoreHookPreamble';
 import { openMeshCoreTransport } from '../hooks/openMeshCoreTransport';
+import { useStableCallback } from '../hooks/useStableCallback';
 import {
   getAppSettingsRaw,
   isMeshcoreOpenWireCompatEnabled,
@@ -185,6 +186,7 @@ import {
   meshcoreUserMessageKey,
   serializeMeshcoreUserMessage,
 } from '../lib/meshcore/meshcoreMessageI18n';
+import { meshcoreNodeGettersFor } from '../lib/meshcore/meshcoreNodeGetters';
 import {
   MESHCORE_PATH_UPDATED_CONTACTS_REBUILD_DEBOUNCE_MS,
   rebuildMeshcoreContactsAfterPathUpdated,
@@ -895,7 +897,8 @@ export function useMeshcoreRuntime() {
   }, []);
 
   /** Fetch and update local radio stats (core, radio, packet). Called by requestRefresh and on connect. */
-  const fetchAndUpdateLocalStats = useCallback(async () => {
+  // Stable (like the room/CLI/post actions below): see the note above sendMessage.
+  const fetchAndUpdateLocalStats = useStableCallback(async () => {
     // OpenHop accepted dead bridge — companion RPCs only reopen on user TX.
     if (isMeshcoreTcpOpenHopDeadAccepted()) return;
     const conn = connRef.current;
@@ -1021,7 +1024,7 @@ export function useMeshcoreRuntime() {
       });
     }
     meshcoreLastDataReceivedRef.current = Date.now();
-  }, [state.myNodeNum]);
+  });
 
   const buildNodesFromContactsRef = useRef<
     | ((
@@ -4312,7 +4315,10 @@ export function useMeshcoreRuntime() {
     await finalizeDriverDisconnect({ disconnectDriver: true });
   }, [finalizeDriverDisconnect]);
 
-  const sendMessage = useCallback(
+  // Stable action callbacks (sendMessage, refreshContacts, setNodeFavorited, importContact): as
+  // useCallbacks their deps changed with traffic and chained old runtime renders together.
+  // See docs/agents/renderer-hooks.md, "Render-scope closure chains".
+  const sendMessage = useStableCallback(
     async (text: string, channelIdx: number, destNodeId?: number, replyId?: number) => {
       if (destNodeId !== undefined) {
         if (!connRef.current) {
@@ -4605,16 +4611,9 @@ export function useMeshcoreRuntime() {
         }
       }
     },
-    [
-      addMessage,
-      readMeshcoreMessages,
-      selfInfo,
-      fetchAndUpdateLocalStats,
-      runMeshcoreUserTxWithLiveTcp,
-    ],
   );
 
-  const refreshContacts = useCallback(async () => {
+  const refreshContacts = useStableCallback(async () => {
     if (!connRef.current) return;
     try {
       // Mark all existing contacts as not on radio before refreshing
@@ -4652,13 +4651,7 @@ export function useMeshcoreRuntime() {
     } catch (e) {
       console.error('[useMeshcoreRuntime] refreshContacts error ' + errLikeToLogString(e));
     }
-  }, [
-    buildNodesFromContacts,
-    meshcorePreviousNodesBaselineForBuild,
-    selfInfo,
-    applyMeshcoreNodesToUi,
-    deferMeshcoreDbContactMerge,
-  ]);
+  });
 
   const sendAdvert = useCallback(async () => {
     const conn = connRef.current;
@@ -4706,26 +4699,23 @@ export function useMeshcoreRuntime() {
     await applyMeshcoreFloodScope(conn, hashtag);
   }, []);
 
-  const applyMeshcorePathHashMode = useCallback(
-    async (mode: MeshcorePathHashMode) => {
-      const conn = connRef.current;
-      if (!conn) throw new Error('Not connected to radio');
-      if (!isMeshcorePathHashMode(mode)) {
-        throw new Error('Invalid path hash mode');
-      }
-      const fw = state.firmwareVersion;
-      if (mode !== 0 && !meshcoreFirmwareSupportsMultibytePathHash(fw)) {
-        throw new Error('Path hash mode requires companion firmware v1.14.0 or newer');
-      }
-      if (typeof conn.setPathHashMode === 'function') {
-        await conn.setPathHashMode(mode);
-      } else {
-        await setMeshcorePathHashModeOnRadio(conn, mode);
-      }
-      setState((prev) => ({ ...prev, pathHashMode: mode }));
-    },
-    [state.firmwareVersion],
-  );
+  const applyMeshcorePathHashMode = useStableCallback(async (mode: MeshcorePathHashMode) => {
+    const conn = connRef.current;
+    if (!conn) throw new Error('Not connected to radio');
+    if (!isMeshcorePathHashMode(mode)) {
+      throw new Error('Invalid path hash mode');
+    }
+    const fw = state.firmwareVersion;
+    if (mode !== 0 && !meshcoreFirmwareSupportsMultibytePathHash(fw)) {
+      throw new Error('Path hash mode requires companion firmware v1.14.0 or newer');
+    }
+    if (typeof conn.setPathHashMode === 'function') {
+      await conn.setPathHashMode(mode);
+    } else {
+      await setMeshcorePathHashModeOnRadio(conn, mode);
+    }
+    setState((prev) => ({ ...prev, pathHashMode: mode }));
+  });
 
   const syncClock = useCallback(async () => {
     if (!connRef.current) return;
@@ -6036,7 +6026,7 @@ export function useMeshcoreRuntime() {
     [ensureNodePubKey, resolveMeshcoreConn],
   );
 
-  const sendRepeaterCliCommand = useCallback(
+  const sendRepeaterCliCommand = useStableCallback(
     async (
       nodeId: number,
       command: string,
@@ -6310,13 +6300,6 @@ export function useMeshcoreRuntime() {
         );
       }
     },
-    [
-      addCliHistoryEntry,
-      bumpMeshcoreNodeLastHeardFromRpc,
-      ensureNodePubKey,
-      meshcoreTraceResults,
-      resolveMeshcoreConn,
-    ],
   );
 
   const resolveRoomLoginHopsForNode = useCallback((nodeId: number): number => {
@@ -6745,7 +6728,7 @@ export function useMeshcoreRuntime() {
     }
   }, [loginRoom]);
 
-  const runRoomSyncSchedulerTick = useCallback(async (): Promise<void> => {
+  const runRoomSyncSchedulerTick = useStableCallback(async (): Promise<void> => {
     if (!connRef.current || (state.status !== 'configured' && state.status !== 'connected')) {
       return;
     }
@@ -6758,7 +6741,7 @@ export function useMeshcoreRuntime() {
     } finally {
       roomSyncSchedulerInFlightRef.current = false;
     }
-  }, [state.status, runRoomSyncSchedulerTickBody]);
+  });
 
   const runRoomAutoLoginOnConnect = useCallback(async (): Promise<void> => {
     await runMeshcoreRoomAutoLoginSingleFlight(async () => {
@@ -6897,166 +6880,158 @@ export function useMeshcoreRuntime() {
     };
   }, [state.status, runRoomSyncSchedulerTick]);
 
-  const sendRoomPost = useCallback(
-    async (nodeId: number, text: string): Promise<void> => {
-      const pubKey = pubKeyMapRef.current.get(nodeId);
-      const conn = connRef.current;
-      if (!pubKey) {
-        throw new Error('Room not found (no encryption key)');
+  const sendRoomPost = useStableCallback(async (nodeId: number, text: string): Promise<void> => {
+    const pubKey = pubKeyMapRef.current.get(nodeId);
+    const conn = connRef.current;
+    if (!pubKey) {
+      throw new Error('Room not found (no encryption key)');
+    }
+    if (!conn) {
+      throw new Error(MESHCORE_ERR_NOT_CONNECTED);
+    }
+    if (meshcoreIsRoomLoginQueued(nodeId)) {
+      meshcoreCancelRoomLogin(nodeId);
+    }
+    if (!meshcoreRoomCanPost(nodeId)) {
+      const relogged = await meshcoreRoomTryRelogin(conn, nodeId, pubKey, 'post', {
+        hopsAway: resolveRoomLoginHopsForNode(nodeId),
+        companionTransport: meshcoreConnectTypeRef.current,
+      });
+      if (!relogged || !meshcoreRoomCanPost(nodeId)) {
+        throw new Error('Room session expired — log in again to post');
       }
-      if (!conn) {
-        throw new Error(MESHCORE_ERR_NOT_CONNECTED);
-      }
-      if (meshcoreIsRoomLoginQueued(nodeId)) {
-        meshcoreCancelRoomLogin(nodeId);
-      }
-      if (!meshcoreRoomCanPost(nodeId)) {
-        const relogged = await meshcoreRoomTryRelogin(conn, nodeId, pubKey, 'post', {
-          hopsAway: resolveRoomLoginHopsForNode(nodeId),
-          companionTransport: meshcoreConnectTypeRef.current,
-        });
-        if (!relogged || !meshcoreRoomCanPost(nodeId)) {
-          throw new Error('Room session expired — log in again to post');
-        }
-      }
-      const sentAt = Date.now();
-      const tempMsg: ChatMessage = {
-        sender_id: myNodeNumRef.current,
-        sender_name: selfInfo?.name ?? 'Me',
-        payload: text,
-        meshcoreDedupeKey: text,
-        channel: MESHCORE_ROOM_MESSAGE_CHANNEL,
-        timestamp: sentAt,
-        status: 'sending',
-        roomServerId: nodeId,
-        to: nodeId,
+    }
+    const sentAt = Date.now();
+    const tempMsg: ChatMessage = {
+      sender_id: myNodeNumRef.current,
+      sender_name: selfInfo?.name ?? 'Me',
+      payload: text,
+      meshcoreDedupeKey: text,
+      channel: MESHCORE_ROOM_MESSAGE_CHANNEL,
+      timestamp: sentAt,
+      status: 'sending',
+      roomServerId: nodeId,
+      to: nodeId,
+    };
+    const storeId = meshcoreIdentityIdRef.current;
+    const canonicalId = addMessage(tempMsg);
+    try {
+      const hopsAway = resolveRoomLoginHopsForNode(nodeId);
+      console.debug(
+        `[useMeshcoreRuntime] sendRoomPost mode=post txtType=${MESHCORE_TXT_TYPE_PLAIN} bodyLen=${new TextEncoder().encode(text).length} room=0x${nodeId.toString(16)} hops=${hopsAway} transport=${meshcoreConnectTypeRef.current ?? 'unknown'}`,
+      );
+      const session = meshcoreGetRoomSession(nodeId);
+      const postOpts = {
+        hopsAway,
+        companionTransport: meshcoreConnectTypeRef.current,
       };
-      const storeId = meshcoreIdentityIdRef.current;
-      const canonicalId = addMessage(tempMsg);
+      const postTimeoutMs = computeRoomPostTotalTimeoutMs(hopsAway, meshcoreConnectTypeRef.current);
+      const runPostRpc = <T>(fn: () => Promise<T>): Promise<T> =>
+        withTimeout(repeaterRemoteRpcRef.current(fn), postTimeoutMs, 'sendRoomPost');
+      const sendOnce = async (): Promise<{ expectedAckCrc?: number; estTimeout?: number }> => {
+        const activeConn = connRef.current;
+        if (!activeConn) {
+          throw new Error(MESHCORE_ERR_NOT_CONNECTED);
+        }
+        return sendMeshcoreRoomPostWithSentWait(activeConn, pubKey, text, postOpts);
+      };
+      let result: { expectedAckCrc?: number; estTimeout?: number };
       try {
-        const hopsAway = resolveRoomLoginHopsForNode(nodeId);
-        console.debug(
-          `[useMeshcoreRuntime] sendRoomPost mode=post txtType=${MESHCORE_TXT_TYPE_PLAIN} bodyLen=${new TextEncoder().encode(text).length} room=0x${nodeId.toString(16)} hops=${hopsAway} transport=${meshcoreConnectTypeRef.current ?? 'unknown'}`,
-        );
-        const session = meshcoreGetRoomSession(nodeId);
-        const postOpts = {
-          hopsAway,
-          companionTransport: meshcoreConnectTypeRef.current,
-        };
-        const postTimeoutMs = computeRoomPostTotalTimeoutMs(
-          hopsAway,
-          meshcoreConnectTypeRef.current,
-        );
-        const runPostRpc = <T>(fn: () => Promise<T>): Promise<T> =>
-          withTimeout(repeaterRemoteRpcRef.current(fn), postTimeoutMs, 'sendRoomPost');
-        const sendOnce = async (): Promise<{ expectedAckCrc?: number; estTimeout?: number }> => {
-          const activeConn = connRef.current;
-          if (!activeConn) {
-            throw new Error(MESHCORE_ERR_NOT_CONNECTED);
-          }
-          return sendMeshcoreRoomPostWithSentWait(activeConn, pubKey, text, postOpts);
-        };
-        let result: { expectedAckCrc?: number; estTimeout?: number };
-        try {
-          result = await runPostRpc(sendOnce);
-        } catch (firstErr: unknown) {
-          const postErr = meshcoreRoomPostSendErrorMessage(firstErr);
-          const adminPassword = session?.adminPassword?.trim() ?? '';
-          if (
-            adminPassword.length > 0 &&
-            meshcoreUserMessageKey(postErr) === 'meshcore.errors.roomPost.badState' &&
-            connRef.current
-          ) {
-            console.debug(
-              `[useMeshcoreRuntime] sendRoomPost mode=admin-retry txtType=${MESHCORE_TXT_TYPE_PLAIN} bodyLen=${new TextEncoder().encode(text).length} room=0x${nodeId.toString(16)} hops=${hopsAway} transport=${meshcoreConnectTypeRef.current ?? 'unknown'}`,
-            );
-            await runPostRpc(async () => {
-              const activeConn = connRef.current;
-              if (!activeConn) return;
-              await meshcoreRoomLogin(activeConn, nodeId, pubKey, adminPassword, {
-                guestPassword: meshcoreRoomEffectiveGuestPassword(session?.guestPassword ?? ''),
-                adminPassword,
-                hopsAway,
-                companionTransport: meshcoreConnectTypeRef.current,
-                forceRelogin: true,
-              });
-            });
-            result = await runPostRpc(sendOnce);
-          } else {
-            throw firstErr;
-          }
-        }
-        void fetchAndUpdateLocalStats().catch((e: unknown) => {
-          console.warn(
-            '[useMeshcoreRuntime] fetchAndUpdateLocalStats (room post) error ' +
-              errLikeToLogString(e),
+        result = await runPostRpc(sendOnce);
+      } catch (firstErr: unknown) {
+        const postErr = meshcoreRoomPostSendErrorMessage(firstErr);
+        const adminPassword = session?.adminPassword?.trim() ?? '';
+        if (
+          adminPassword.length > 0 &&
+          meshcoreUserMessageKey(postErr) === 'meshcore.errors.roomPost.badState' &&
+          connRef.current
+        ) {
+          console.debug(
+            `[useMeshcoreRuntime] sendRoomPost mode=admin-retry txtType=${MESHCORE_TXT_TYPE_PLAIN} bodyLen=${new TextEncoder().encode(text).length} room=0x${nodeId.toString(16)} hops=${hopsAway} transport=${meshcoreConnectTypeRef.current ?? 'unknown'}`,
           );
-        });
-        const acked: ChatMessage = {
-          ...tempMsg,
-          status: 'acked',
-          packetId: result?.expectedAckCrc,
-        };
-        if (storeId) {
-          upsertMeshcoreMessageWithDedup(storeId, acked);
-          if (canonicalId) {
-            updateMessageStatus(storeId, canonicalId, 'acked');
-          }
+          await runPostRpc(async () => {
+            const activeConn = connRef.current;
+            if (!activeConn) return;
+            await meshcoreRoomLogin(activeConn, nodeId, pubKey, adminPassword, {
+              guestPassword: meshcoreRoomEffectiveGuestPassword(session?.guestPassword ?? ''),
+              adminPassword,
+              hopsAway,
+              companionTransport: meshcoreConnectTypeRef.current,
+              forceRelogin: true,
+            });
+          });
+          result = await runPostRpc(sendOnce);
+        } else {
+          throw firstErr;
         }
-        setMessages((prev) =>
-          prev.map((m) =>
-            m === tempMsg || (m.timestamp === sentAt && m.status === 'sending') ? acked : m,
-          ),
+      }
+      void fetchAndUpdateLocalStats().catch((e: unknown) => {
+        console.warn(
+          '[useMeshcoreRuntime] fetchAndUpdateLocalStats (room post) error ' +
+            errLikeToLogString(e),
         );
+      });
+      const acked: ChatMessage = {
+        ...tempMsg,
+        status: 'acked',
+        packetId: result?.expectedAckCrc,
+      };
+      if (storeId) {
+        upsertMeshcoreMessageWithDedup(storeId, acked);
+        if (canonicalId) {
+          updateMessageStatus(storeId, canonicalId, 'acked');
+        }
+      }
+      setMessages((prev) =>
+        prev.map((m) =>
+          m === tempMsg || (m.timestamp === sentAt && m.status === 'sending') ? acked : m,
+        ),
+      );
+      void window.electronAPI.db.saveMeshcoreMessage(messageToDbRow(acked)).catch((e: unknown) => {
+        console.warn(
+          '[useMeshcoreRuntime] saveMeshcoreMessage (room post) error ' + errLikeToLogString(e),
+        );
+      });
+      if (acked.packetId == null) {
         void window.electronAPI.db
-          .saveMeshcoreMessage(messageToDbRow(acked))
+          .updateMeshcoreMessageStatusByKey(
+            myNodeNumRef.current,
+            sentAt,
+            MESHCORE_ROOM_MESSAGE_CHANNEL,
+            text,
+            'acked',
+          )
           .catch((e: unknown) => {
             console.warn(
-              '[useMeshcoreRuntime] saveMeshcoreMessage (room post) error ' + errLikeToLogString(e),
+              '[useMeshcoreRuntime] updateMeshcoreMessageStatusByKey (room post) error ' +
+                errLikeToLogString(e),
             );
           });
-        if (acked.packetId == null) {
-          void window.electronAPI.db
-            .updateMeshcoreMessageStatusByKey(
-              myNodeNumRef.current,
-              sentAt,
-              MESHCORE_ROOM_MESSAGE_CHANNEL,
-              text,
-              'acked',
-            )
-            .catch((e: unknown) => {
-              console.warn(
-                '[useMeshcoreRuntime] updateMeshcoreMessageStatusByKey (room post) error ' +
-                  errLikeToLogString(e),
-              );
-            });
-        }
-        void setMeshcoreRoomLastPostAt(nodeId, sentAt).catch((e: unknown) => {
-          console.warn(
-            '[useMeshcoreRuntime] setMeshcoreRoomLastPostAt failed ' + errLikeToLogString(e),
-          );
-        });
-      } catch (e: unknown) {
-        const errMsg = meshcoreRoomPostSendErrorStored(e);
-        const failed: ChatMessage = { ...tempMsg, status: 'failed', error: errMsg };
-        if (storeId) {
-          upsertMeshcoreMessageWithDedup(storeId, failed);
-          if (canonicalId) {
-            updateMessageStatus(storeId, canonicalId, 'failed', errMsg);
-          }
-        }
-        setMessages((prev) =>
-          prev.map((m) =>
-            m === tempMsg || (m.timestamp === sentAt && m.status === 'sending') ? failed : m,
-          ),
-        );
-        throw new Error(errMsg);
       }
-    },
-    [addMessage, fetchAndUpdateLocalStats, resolveRoomLoginHopsForNode, selfInfo?.name],
-  );
+      void setMeshcoreRoomLastPostAt(nodeId, sentAt).catch((e: unknown) => {
+        console.warn(
+          '[useMeshcoreRuntime] setMeshcoreRoomLastPostAt failed ' + errLikeToLogString(e),
+        );
+      });
+    } catch (e: unknown) {
+      const errMsg = meshcoreRoomPostSendErrorStored(e);
+      const failed: ChatMessage = { ...tempMsg, status: 'failed', error: errMsg };
+      if (storeId) {
+        upsertMeshcoreMessageWithDedup(storeId, failed);
+        if (canonicalId) {
+          updateMessageStatus(storeId, canonicalId, 'failed', errMsg);
+        }
+      }
+      setMessages((prev) =>
+        prev.map((m) =>
+          m === tempMsg || (m.timestamp === sentAt && m.status === 'sending') ? failed : m,
+        ),
+      );
+      throw new Error(errMsg);
+    }
+  });
 
-  const sendRoomAdminCliCommand = useCallback(
+  const sendRoomAdminCliCommand = useStableCallback(
     async (
       nodeId: number,
       command: string,
@@ -7066,7 +7041,6 @@ export function useMeshcoreRuntime() {
       // sendRepeaterCliCommand so callers need not branch on hw_model.
       return sendRepeaterCliCommand(nodeId, command, opts);
     },
-    [sendRepeaterCliCommand],
   );
 
   const applyMeshcoreTelemetryPrivacyPolicy = useCallback(
@@ -7461,55 +7435,52 @@ export function useMeshcoreRuntime() {
     return { imported: validEntries.length, skipped, errors };
   }, []);
 
-  const setNodeFavorited = useCallback(
-    async (nodeId: number, favorited: boolean) => {
-      const storeId =
-        meshcoreIdentityIdRef.current ??
-        getIdentityIdForProtocol('meshcore') ??
-        resolveMeshcoreStoreIdentityId();
-      const storeRecord = storeId ? useNodeStore.getState().nodes[storeId]?.[nodeId] : undefined;
-      // Local nodes map can lead the identity store briefly after commit; don't no-op favoriting.
-      const localNode = nodes.get(nodeId);
-      if (!storeRecord && !localNode) return;
+  const setNodeFavorited = useStableCallback(async (nodeId: number, favorited: boolean) => {
+    const storeId =
+      meshcoreIdentityIdRef.current ??
+      getIdentityIdForProtocol('meshcore') ??
+      resolveMeshcoreStoreIdentityId();
+    const storeRecord = storeId ? useNodeStore.getState().nodes[storeId]?.[nodeId] : undefined;
+    // Local nodes map can lead the identity store briefly after commit; don't no-op favoriting.
+    const localNode = nodes.get(nodeId);
+    if (!storeRecord && !localNode) return;
 
-      const prevFav = storeRecord?.favorited ?? localNode?.favorited ?? false;
+    const prevFav = storeRecord?.favorited ?? localNode?.favorited ?? false;
+    if (storeId) {
+      patchNodeFavorited(storeId, nodeId, favorited);
+    }
+    setNodes((prev) => {
+      const n = prev.get(nodeId) ?? localNode;
+      if (!n) return prev;
+      const next = new Map(prev);
+      next.set(nodeId, { ...n, favorited });
+      return next;
+    });
+    const pk = pubKeyMapRef.current.get(nodeId) ?? storeRecord?.publicKey;
+    const hex =
+      pk != null
+        ? Array.from(pk)
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('')
+        : meshcoreSyntheticPlaceholderPubKeyHex(nodeId);
+    try {
+      await window.electronAPI.db.updateMeshcoreContactFavorited(nodeId, favorited, hex);
+    } catch (e) {
+      console.warn(
+        '[useMeshcoreRuntime] updateMeshcoreContactFavorited error ' + errLikeToLogString(e),
+      );
       if (storeId) {
-        patchNodeFavorited(storeId, nodeId, favorited);
+        patchNodeFavorited(storeId, nodeId, prevFav);
       }
       setNodes((prev) => {
         const n = prev.get(nodeId) ?? localNode;
         if (!n) return prev;
         const next = new Map(prev);
-        next.set(nodeId, { ...n, favorited });
+        next.set(nodeId, { ...n, favorited: prevFav });
         return next;
       });
-      const pk = pubKeyMapRef.current.get(nodeId) ?? storeRecord?.publicKey;
-      const hex =
-        pk != null
-          ? Array.from(pk)
-              .map((b) => b.toString(16).padStart(2, '0'))
-              .join('')
-          : meshcoreSyntheticPlaceholderPubKeyHex(nodeId);
-      try {
-        await window.electronAPI.db.updateMeshcoreContactFavorited(nodeId, favorited, hex);
-      } catch (e) {
-        console.warn(
-          '[useMeshcoreRuntime] updateMeshcoreContactFavorited error ' + errLikeToLogString(e),
-        );
-        if (storeId) {
-          patchNodeFavorited(storeId, nodeId, prevFav);
-        }
-        setNodes((prev) => {
-          const n = prev.get(nodeId) ?? localNode;
-          if (!n) return prev;
-          const next = new Map(prev);
-          next.set(nodeId, { ...n, favorited: prevFav });
-          return next;
-        });
-      }
-    },
-    [nodes, resolveMeshcoreStoreIdentityId],
-  );
+    }
+  });
 
   const sendReaction = useCallback(
     async (glyph: string, replyId: number, channel: number) => {
@@ -7661,21 +7632,18 @@ export function useMeshcoreRuntime() {
   );
 
   // ─── MeshCore Contact Import/Export ───────────────────────────
-  const importContact = useCallback(
-    async (advertBytes: Uint8Array): Promise<boolean> => {
-      const conn = connRef.current;
-      if (!conn) return false;
-      try {
-        await conn.importContact(advertBytes);
-        await refreshContacts();
-        return true;
-      } catch (e: unknown) {
-        console.warn('[useMeshcoreRuntime] importContact error ' + errLikeToLogString(e));
-        return false;
-      }
-    },
-    [refreshContacts],
-  );
+  const importContact = useStableCallback(async (advertBytes: Uint8Array): Promise<boolean> => {
+    const conn = connRef.current;
+    if (!conn) return false;
+    try {
+      await conn.importContact(advertBytes);
+      await refreshContacts();
+      return true;
+    } catch (e: unknown) {
+      console.warn('[useMeshcoreRuntime] importContact error ' + errLikeToLogString(e));
+      return false;
+    }
+  });
 
   const exportContact = useCallback(
     async (nodeId: number): Promise<Uint8Array | null> => {
@@ -7859,7 +7827,7 @@ export function useMeshcoreRuntime() {
     }
   }, []);
 
-  const ensureMeshcoreMqttIdentity = useCallback(async (): Promise<boolean> => {
+  const ensureMeshcoreMqttIdentity = useStableCallback(async (): Promise<boolean> => {
     if (meshcoreIdentityHasFullKeyPair()) return true;
     const conn = connRef.current;
     const publicKey = selfInfoRef.current?.publicKey;
@@ -7879,7 +7847,7 @@ export function useMeshcoreRuntime() {
       maybeAutoLaunchMeshcoreMqttAfterIdentity();
     }
     return ok;
-  }, [maybeAutoLaunchMeshcoreMqttAfterIdentity, state.status]);
+  });
 
   // ─── MeshCore Waiting Messages ───────────────────────────────────
   const getWaitingMessages = useCallback(async (): Promise<unknown[] | null> => {
@@ -7914,9 +7882,9 @@ export function useMeshcoreRuntime() {
   const noopAsync = useCallback(async () => {}, []);
   const noopVoid = useCallback(() => {}, []);
 
-  const requestRefresh = useCallback(async () => {
+  const requestRefresh = useStableCallback(async () => {
     await fetchAndUpdateLocalStats();
-  }, [fetchAndUpdateLocalStats]);
+  });
 
   const refreshOurPositionNoop = useCallback(async () => {
     const myNode = getIdentityNode(meshcoreIdentityIdRef.current, myNodeNumRef.current);
@@ -8012,13 +7980,8 @@ export function useMeshcoreRuntime() {
     });
   }, [nodes, state.myNodeNum]);
 
-  const getNodes = useCallback(() => nodes, [nodes]);
-  const getFullNodeLabel = useCallback(
-    (id: number) => nodes.get(id)?.long_name ?? id.toString(16).toUpperCase(),
-    [nodes],
-  );
-  const getPickerStyleNodeLabel = useCallback(
-    (id: number) => nodes.get(id)?.long_name ?? id.toString(16).toUpperCase(),
+  const { getNodes, getFullNodeLabel, getPickerStyleNodeLabel } = useMemo(
+    () => meshcoreNodeGettersFor(nodes),
     [nodes],
   );
   const refreshNodesFromDb = useCallback(async () => {

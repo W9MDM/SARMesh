@@ -390,6 +390,17 @@ export function isMeshcoreDmExcludedHwModel(hwModel: string | undefined): boolea
   return hwModel != null && MESHCORE_HW_MODELS_EXCLUDED_FROM_CONTACT_GROUPS.has(hwModel);
 }
 
+/**
+ * `excludeDmPeer` predicate over a node map (Chat unread / DM peer filtering).
+ * Built here rather than inline in a component so the closure captures only `nodes`: an inline
+ * closure keeps its whole render alive (docs/agents/renderer-hooks.md, "Render-scope closure chains").
+ */
+export function meshcoreExcludeDmPeerFor(
+  nodes: ReadonlyMap<number, Pick<MeshNode, 'hw_model'>>,
+): (peer: number) => boolean {
+  return (peer: number) => isMeshcoreDmExcludedHwModel(nodes.get(peer)?.hw_model);
+}
+
 interface MeshCoreContact {
   publicKey: Uint8Array;
   type: number;

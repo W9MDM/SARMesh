@@ -41,6 +41,17 @@ describe('sourceContractTestHelpers', () => {
     expect(body).toContain('reconnectGenerationRef.current += 1');
   });
 
+  it('extractUseCallbackBody finds useStableCallback bodies too', () => {
+    const source = `
+      const sendRepeaterCliCommand = useStableCallback(async (nodeId: number) => {
+        await runMeshcoreRepeaterRpcOnce('cli', nodeId);
+      });
+    `;
+    expect(extractUseCallbackBody(source, 'sendRepeaterCliCommand')).toContain(
+      "runMeshcoreRepeaterRpcOnce('cli', nodeId)",
+    );
+  });
+
   it('extractUseCallbackBody returns empty string when marker is missing', () => {
     expect(extractUseCallbackBody('const x = 1;', 'missing')).toBe('');
   });
