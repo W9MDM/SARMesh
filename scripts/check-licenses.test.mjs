@@ -12,6 +12,8 @@ import {
   parseSeeLicenseInFilename,
   splitSpdxTopLevel,
   unwrapSpdxParens,
+  VERIFIED_UNINSTALLED_LICENSES,
+  verifiedUninstalledLicense,
 } from './check-licenses.mjs';
 
 describe('unwrapSpdxParens', () => {
@@ -297,6 +299,84 @@ describe('enrichPnpmLicensesJson', () => {
       },
     );
     expect(Object.keys(enriched)).toEqual(['GPL-3.0-only']);
+  });
+
+  /** pnpm 12.10 shape for an optional package whose failed install was removed. */
+  const removedOptional = (version) => ({
+    Unknown: [
+      {
+        name: '@stoprocent/bluetooth-hci-socket',
+        versions: [version],
+        paths: [path.join('/repo', 'node_modules', '@stoprocent', 'bluetooth-hci-socket')],
+        license: 'Unknown',
+      },
+    ],
+  });
+  const emptyDisk = {
+    root: '/repo',
+    existsSync: () => false,
+    readFileSync: (p) => {
+      throw new Error(`missing ${p}`);
+    },
+  };
+
+  it('uses the verified license of a removed optional package version', () => {
+    const enriched = enrichPnpmLicensesJson(removedOptional('2.3.0'), emptyDisk);
+    expect(Object.keys(enriched)).toEqual(['MIT']);
+    expect(evaluatePnpmLicensesJson(enriched).violations).toEqual([]);
+  });
+
+  it('keeps an unverified version of a removed optional package Unknown', () => {
+    const enriched = enrichPnpmLicensesJson(removedOptional('2.4.0'), emptyDisk);
+    expect(Object.keys(enriched)).toEqual(['Unknown']);
+    expect(evaluatePnpmLicensesJson(enriched).violations).toEqual([
+      expect.objectContaining({ name: '@stoprocent/bluetooth-hci-socket', license: 'Unknown' }),
+    ]);
+  });
+
+  it('prefers the license on disk over the verified table', () => {
+    const dir = path.join('/repo', 'node_modules', '@stoprocent', 'bluetooth-hci-socket');
+    const files = new Map([
+      [path.join(dir, 'package.json'), JSON.stringify({ license: 'GPL-2.0-only' })],
+    ]);
+    const enriched = enrichPnpmLicensesJson(removedOptional('2.3.0'), {
+      root: '/repo',
+      existsSync: (p) => files.has(p),
+      readFileSync: (p) => {
+        const v = files.get(p);
+        if (v == null) throw new Error(`missing ${p}`);
+        return v;
+      },
+    });
+    expect(Object.keys(enriched)).toEqual(['GPL-2.0-only']);
+  });
+});
+
+describe('verifiedUninstalledLicense', () => {
+  const table = { 'pkg@1.0.0': 'MIT', 'pkg@1.1.0': 'MIT', 'pkg@2.0.0': 'ISC' };
+
+  it('requires every listed version to be verified with one license', () => {
+    expect(verifiedUninstalledLicense({ name: 'pkg', versions: ['1.0.0', '1.1.0'] }, table)).toBe(
+      'MIT',
+    );
+    expect(verifiedUninstalledLicense({ name: 'pkg', versions: ['1.0.0', '1.2.0'] }, table)).toBe(
+      null,
+    );
+    expect(verifiedUninstalledLicense({ name: 'pkg', versions: ['1.0.0', '2.0.0'] }, table)).toBe(
+      null,
+    );
+  });
+
+  it('returns null without a name or versions', () => {
+    expect(verifiedUninstalledLicense({ versions: ['1.0.0'] }, table)).toBe(null);
+    expect(verifiedUninstalledLicense({ name: 'pkg', versions: [] }, table)).toBe(null);
+    expect(verifiedUninstalledLicense({ name: 'pkg' }, table)).toBe(null);
+  });
+
+  it('only lists licenses the policy allows', () => {
+    for (const license of Object.values(VERIFIED_UNINSTALLED_LICENSES)) {
+      expect(isLicenseAllowed(license)).toBe(true);
+    }
   });
 });
 
