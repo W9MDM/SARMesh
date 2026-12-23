@@ -160,7 +160,15 @@ afterEach(() => {
   }
 });
 
-describe('apply-rsLXMF-file-attachments-list.sh', () => {
+/**
+ * Each test makes a git repo and runs the overlay script through bash, some twice.
+ * Vitest's 5s default is not enough when the full suite runs in parallel on Windows:
+ * the v1.2.5 release commit's pre-commit timed out a repeated-run test that passed
+ * minutes earlier. Set at the describe level so tests added later inherit it.
+ */
+const TIMEOUT_MS = 30_000;
+
+describe('apply-rsLXMF-file-attachments-list.sh', { timeout: TIMEOUT_MS }, () => {
   it('fails when rsLXMF checkout is missing', () => {
     const missing = path.join(
       mkdtempSync(path.join(os.tmpdir(), 'mesh-file-attachments-missing-checkout-')),

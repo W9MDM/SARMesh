@@ -100,7 +100,15 @@ afterEach(() => {
   }
 });
 
-describe('apply-rsReticulum-announce-rebroadcast-exclude-rf.sh', () => {
+/**
+ * Each test makes a git repo and runs the overlay script through bash, some twice.
+ * Vitest's 5s default is not enough when the full suite runs in parallel on Windows:
+ * the v1.2.5 release commit's pre-commit timed out a repeated-run test that passed
+ * minutes earlier. Set at the describe level so tests added later inherit it.
+ */
+const TIMEOUT_MS = 30_000;
+
+describe('apply-rsReticulum-announce-rebroadcast-exclude-rf.sh', { timeout: TIMEOUT_MS }, () => {
   it('inlines iface_is_rf_sink and skips RF sinks in announce rebroadcast only', () => {
     const patch = readFileSync(PATCH_FILE, 'utf8');
     expect(patch).toContain('fn iface_is_rf_sink');
