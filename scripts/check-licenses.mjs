@@ -13,6 +13,12 @@
  * `package.json` from the hoisted `node_modules/<name>` tree (and any existing
  * reported path) before evaluating the allowlist.
  *
+ * Second failure point: pnpm 12.10+ deletes an optional dependency whose install
+ * script fails (a native addon on a machine without a C++ toolchain), so it is
+ * listed as `Unknown` with no package.json left on disk. Fallback:
+ * `VERIFIED_UNINSTALLED_LICENSES`, exact `name@version` entries checked against
+ * the npm registry. Any other version stays `Unknown` and fails the check.
+ *
  * SPDX `OR`: allowed if any clause is allowed (caller may choose that license).
  * SPDX `AND`: allowed only if every clause is allowed.
  *
@@ -63,6 +69,38 @@ export const ALLOWED_LICENSE_IDS = Object.freeze([
   'CC-BY-3.0',
   'CC-BY-4.0',
 ]);
+
+/**
+ * Licenses of exact package versions that may be missing from node_modules on a
+ * dev machine, each checked with `npm view <name>@<version> license` when added.
+ * Used only when pnpm reports `Unknown` and nothing on disk names a license.
+ */
+export const VERIFIED_UNINSTALLED_LICENSES = Object.freeze({
+  // Optional HCI transport of @stoprocent/noble. On Windows without MSVC its
+  // node-gyp-build install fails and pnpm 12.10 removes it.
+  '@stoprocent/bluetooth-hci-socket@2.3.0': 'MIT',
+});
+
+/**
+ * License from `VERIFIED_UNINSTALLED_LICENSES` when every listed version of the
+ * entry has the same verified license; otherwise null.
+ *
+ * @param {Record<string, unknown>} entry pnpm `licenses list` package entry
+ * @param {Readonly<Record<string, string>>} [table]
+ * @returns {string | null}
+ */
+export function verifiedUninstalledLicense(entry, table = VERIFIED_UNINSTALLED_LICENSES) {
+  if (typeof entry.name !== 'string' || !Array.isArray(entry.versions)) return null;
+  const versions = entry.versions.filter((v) => typeof v === 'string');
+  if (versions.length === 0) return null;
+  const found = new Set();
+  for (const version of versions) {
+    const key = `${entry.name}@${version}`;
+    if (!Object.hasOwn(table, key)) return null;
+    found.add(table[key]);
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
 
 /**
  * Split an SPDX expression on a top-level operator (ignores parentheses).
@@ -327,7 +365,7 @@ function readLicenseFromPackageDir(packageDir, io = {}, declaredLicense = null) 
  * Repair pnpm 12 hoisted `licenses list` output that marks every package Unknown.
  *
  * @param {Record<string, unknown>} licensesJson
- * @param {{ root?: string, readFileSync?: typeof fs.readFileSync, existsSync?: typeof fs.existsSync }} [options]
+ * @param {{ root?: string, readFileSync?: typeof fs.readFileSync, existsSync?: typeof fs.existsSync, verifiedLicenses?: Readonly<Record<string, string>> }} [options]
  * @returns {Record<string, unknown>}
  */
 export function enrichPnpmLicensesJson(licensesJson, options = {}) {
@@ -375,6 +413,9 @@ export function enrichPnpmLicensesJson(licensesJson, options = {}) {
         }
         if (fromDisk && fromDisk.trim()) resolved = fromDisk.trim();
         else if (!resolved || /^SEE LICENSE IN /i.test(resolved)) resolved = 'Unknown';
+        if (/^unknown$/i.test(resolved)) {
+          resolved = verifiedUninstalledLicense(rec, options.verifiedLicenses) ?? resolved;
+        }
       }
 
       rec.license = resolved;
