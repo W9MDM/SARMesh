@@ -112,3 +112,47 @@ describe('Reticulum sidecar pins (contract)', () => {
     expect(script).toMatch(/\['build', '--locked', '--release', '--target', cargoTarget/);
   });
 });
+
+/** Every `name@version` locked in reticulum-sidecar/Cargo.lock, grouped by crate name. */
+function lockedCrateVersions(): Map<string, string[]> {
+  const lock = readRepoFile('reticulum-sidecar', 'Cargo.lock');
+  const versions = new Map<string, string[]>();
+  for (const match of lock.matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"$/gm)) {
+    versions.set(match[1], [...(versions.get(match[1]) ?? []), match[2]]);
+  }
+  return versions;
+}
+
+function versionAtLeast(version: string, floor: string): boolean {
+  const a = version.split('-')[0].split('.').map(Number);
+  const b = floor.split('.').map(Number);
+  for (let i = 0; i < b.length; i += 1) {
+    if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) > b[i];
+  }
+  return true;
+}
+
+describe('Reticulum sidecar crate advisory floors (contract)', () => {
+  // Locked versions below these carry RustSec advisories that a patch release fixed.
+  // Cargo.lock moves only on purpose, so keep a lock refresh from walking them back.
+  it.each([
+    ['serde_json', '1.0.157', 'RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659'],
+    ['tokio', '1.53.3', 'RUSTSEC-2026-0386'],
+    ['rustix', '1.1.6', 'RUSTSEC-2026-0486'],
+  ])('locks %s at %s or later (%s)', (crate, floor) => {
+    const locked = lockedCrateVersions().get(crate);
+    expect(locked, `${crate} in Cargo.lock`).toBeDefined();
+    for (const version of locked!) {
+      expect(versionAtLeast(version, floor), `${crate} ${version} >= ${floor}`).toBe(true);
+    }
+  });
+
+  it('compares versions numerically', () => {
+    expect(versionAtLeast('1.0.157', '1.0.157')).toBe(true);
+    expect(versionAtLeast('1.0.160', '1.0.157')).toBe(true);
+    expect(versionAtLeast('1.0.150', '1.0.157')).toBe(false);
+    expect(versionAtLeast('1.55.0', '1.53.3')).toBe(true);
+    expect(versionAtLeast('1.52.3', '1.53.3')).toBe(false);
+    expect(versionAtLeast('2.0.0', '1.53.3')).toBe(true);
+  });
+});

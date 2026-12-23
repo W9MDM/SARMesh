@@ -89,6 +89,7 @@ Install coverage tooling once: `cargo install cargo-llvm-cov`.
 - **CI coverage** (`tests.yaml`): `cargo llvm-cov --fail-under-lines 45` when sidecar paths change (ratchet toward ~52%; ignores `rsReticulum`/`rsLXMF`/`rsNomad` path deps).
 - **Ratspeak / Nomad / LXST / LRGP siblings:** `scripts/clone-ratspeak-stack.sh` checks out `rsReticulum` / `rsLXMF` / `rsNomad` / `rsLXST` / `lrgp-rs` at their pins (`RS_*_REF` overrides one for a single run); overlays must apply for rsReticulum/rsLXMF.
 - **Locked builds:** CI runs every sidecar `cargo` build, test and clippy with `--locked`, so `Cargo.lock` is part of the pin.
+- **Advisory floors:** `serde_json` (1.0.157), `tokio` (1.53.3) and `rustix` (1.1.6) are locked at or above the patch releases that fixed their RustSec advisories; `src/main/reticulum-sidecar-pins.contract.test.ts` fails if a lock refresh goes below them. Update one crate with `cargo update -p <crate>` from this directory with the pinned Ratspeak stack cloned, then check that `cargo metadata --locked` accepts the lock.
 
 ## API
 
